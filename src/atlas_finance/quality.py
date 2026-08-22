@@ -49,7 +49,7 @@ def validate_prices(prices: pl.DataFrame) -> QualityReport:
             errors=(f"missing required columns: {', '.join(missing)}",),
         )
 
-    null_cells = sum(prices.get_column(column).null_count() for column in prices.columns)
+    null_cells = sum(prices.get_column(column).null_count() for column in REQUIRED_PRICE_COLUMNS)
     duplicate_keys = int(prices.select(["symbol", "date", "source"]).is_duplicated().sum())
     nonpositive_prices = int(
         prices.select(

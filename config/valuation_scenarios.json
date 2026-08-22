@@ -1,0 +1,30 @@
+{
+  "model": "EPS exit-multiple present value",
+  "purpose": "Exploratory sensitivity analysis; never a target price or recommendation.",
+  "scenarios": [
+    {
+      "scenario_id": "bear",
+      "name": "Bear",
+      "eps_growth_pct": -5.0,
+      "exit_pe": 14.0,
+      "discount_rate_pct": 12.0,
+      "horizon_years": 5
+    },
+    {
+      "scenario_id": "base",
+      "name": "Base",
+      "eps_growth_pct": 5.0,
+      "exit_pe": 20.0,
+      "discount_rate_pct": 10.0,
+      "horizon_years": 5
+    },
+    {
+      "scenario_id": "bull",
+      "name": "Bull",
+      "eps_growth_pct": 10.0,
+      "exit_pe": 26.0,
+      "discount_rate_pct": 9.0,
+      "horizon_years": 5
+    }
+  ]
+}

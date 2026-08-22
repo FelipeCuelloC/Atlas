@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-finance"
-version = "0.1.0"
+version = "0.3.0"
 description = "Local-first, auditable investment intelligence research platform."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -41,3 +41,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/atlas_finance/report.py" = ["E501"]
+"src/atlas_finance/company_report.py" = ["E501"]
+"src/atlas_finance/company_research.py" = ["E501"]
+"src/atlas_finance/terminal.py" = ["E501"]
+"src/atlas_finance/audit.py" = ["E501"]

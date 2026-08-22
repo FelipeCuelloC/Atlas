@@ -1,0 +1,23 @@
+{
+  "cik": "1234567",
+  "entityType": "operating",
+  "sic": "3571",
+  "sicDescription": "Electronic Computers",
+  "name": "ATLAS DEMO CORP",
+  "tickers": ["ATLS"],
+  "exchanges": ["Nasdaq"],
+  "fiscalYearEnd": "1231",
+  "stateOfIncorporation": "DE",
+  "category": "Large accelerated filer",
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001234567-25-000010", "0001234567-25-000004", "0001234567-24-000099"],
+      "filingDate": ["2025-05-01", "2025-02-15", "2024-11-03"],
+      "reportDate": ["2025-03-31", "2024-12-31", "2024-09-30"],
+      "acceptanceDateTime": ["2025-05-01T16:05:00.000Z", "2025-02-15T16:10:00.000Z", "2024-11-03T16:15:00.000Z"],
+      "form": ["10-Q", "10-K", "8-K"],
+      "primaryDocument": ["atls-20250331.htm", "atls-20241231.htm", "atls-event.htm"],
+      "primaryDocDescription": ["Quarterly report", "Annual report", "Current report"]
+    }
+  }
+}

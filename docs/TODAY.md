@@ -24,3 +24,18 @@ Al cierre de esta jornada Atlas debe poder, con un único comando y sin internet
 
 Dejar estas piezas fuera hoy no reduce la ambición: evita que un sistema grande crezca sobre datos,
 evaluaciones o controles defectuosos.
+
+## Jornada 2 · Primer analista empresarial
+
+Definición de terminado:
+
+1. Resolver un ticker estadounidense a su CIK oficial.
+2. Obtener formularios recientes y hechos XBRL desde las API públicas de SEC.
+3. Cumplir identificación y límites de acceso, con máximo tres solicitudes por expediente fresco.
+4. Conservar cada respuesta original con hora de observación y SHA-256.
+5. Normalizar perfil, formularios y métricas seleccionadas en DuckDB sin perder procedencia.
+6. Generar un expediente HTML y archivos CSV con enlaces a formularios.
+7. Poder repetir el flujo completamente offline desde la caché verificada.
+8. Superar pruebas deterministas sin depender de internet.
+
+Fuera de alcance: valoración, recomendación, consenso, precios, noticias, transcripciones y trading.

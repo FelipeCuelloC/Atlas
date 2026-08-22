@@ -1,6 +1,0 @@
-duckdb<2,>=1.1
-polars<2,>=1.0
-
-[dev]
-pytest<10,>=8
-ruff<1,>=0.9

@@ -1,0 +1,7 @@
+{
+  "fields": ["cik", "name", "ticker", "exchange"],
+  "data": [
+    [1234567, "ATLAS DEMO CORP", "ATLS", "Nasdaq"],
+    [7654321, "SECOND DEMO CORP", "SCND", "NYSE"]
+  ]
+}

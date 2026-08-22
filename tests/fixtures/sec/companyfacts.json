@@ -1,0 +1,101 @@
+{
+  "cik": 1234567,
+  "entityName": "ATLAS DEMO CORP",
+  "facts": {
+    "us-gaap": {
+      "RevenueFromContractWithCustomerExcludingAssessedTax": {
+        "label": "Revenue",
+        "units": {
+          "USD": [
+            {"start": "2024-01-01", "end": "2024-12-31", "val": 1000000000, "accn": "0001234567-25-000004", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-15", "frame": "CY2024"},
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 300000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      },
+      "NetIncomeLoss": {
+        "label": "Net Income",
+        "units": {
+          "USD": [
+            {"start": "2024-01-01", "end": "2024-12-31", "val": 120000000, "accn": "0001234567-25-000004", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-02-15", "frame": "CY2024"},
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 36000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      },
+      "OperatingIncomeLoss": {
+        "label": "Operating Income",
+        "units": {
+          "USD": [
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 45000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      },
+      "Assets": {
+        "label": "Assets",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 2500000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1I"}
+          ]
+        }
+      },
+      "Liabilities": {
+        "label": "Liabilities",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 900000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1I"}
+          ]
+        }
+      },
+      "StockholdersEquity": {
+        "label": "Stockholders Equity",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 1600000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1I"}
+          ]
+        }
+      },
+      "CashAndCashEquivalentsAtCarryingValue": {
+        "label": "Cash",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 400000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1I"}
+          ]
+        }
+      },
+      "NetCashProvidedByUsedInOperatingActivities": {
+        "label": "Operating Cash Flow",
+        "units": {
+          "USD": [
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 52000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      },
+      "PaymentsToAcquirePropertyPlantAndEquipment": {
+        "label": "Capital Expenditures",
+        "units": {
+          "USD": [
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 11000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      },
+      "EarningsPerShareDiluted": {
+        "label": "Diluted EPS",
+        "units": {
+          "USD/shares": [
+            {"start": "2025-01-01", "end": "2025-03-31", "val": 0.36, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1"}
+          ]
+        }
+      }
+    },
+    "dei": {
+      "EntityCommonStockSharesOutstanding": {
+        "label": "Shares Outstanding",
+        "units": {
+          "shares": [
+            {"end": "2025-04-25", "val": 100000000, "accn": "0001234567-25-000010", "fy": 2025, "fp": "Q1", "form": "10-Q", "filed": "2025-05-01", "frame": "CY2025Q1I"},
+            {"end": "2025-05-01", "val": 999, "accn": "0001234567-25-000011", "fy": 2025, "fp": "Q1", "form": "8-K", "filed": "2025-05-02", "frame": "CY2025Q1I"}
+          ]
+        }
+      }
+    }
+  }
+}

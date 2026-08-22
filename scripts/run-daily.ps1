@@ -1,0 +1,34 @@
+param(
+    [string]$AsOf = (Get-Date -Format 'yyyy-MM-dd'),
+
+    [string]$Watchlist = 'config\watchlist.json',
+
+    [string]$OllamaModel = 'qwen3:4b',
+
+    [switch]$OllamaAll,
+
+    [switch]$Offline,
+
+    [switch]$AdjustedMarket,
+
+    [ValidateSet('tiingo', 'alpha-vantage')]
+    [string]$MarketProvider = 'tiingo',
+
+    [string]$Runtime = '.atlas-runtime'
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'local-secrets.ps1')
+Import-AtlasLocalSecrets -Runtime $Runtime
+$arguments = @(
+    '--runtime', $Runtime, 'daily', '--watchlist', $Watchlist,
+    '--as-of', $AsOf, '--ollama-model', $OllamaModel,
+    '--market-provider', $MarketProvider
+)
+if ($Offline) { $arguments += '--offline' }
+if ($AdjustedMarket -and $MarketProvider -eq 'alpha-vantage') {
+    $arguments += '--adjusted-market'
+}
+if ($OllamaAll) { $arguments += '--ollama-all' }
+
+& '.\.venv\Scripts\python.exe' -m atlas_finance @arguments

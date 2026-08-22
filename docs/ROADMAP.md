@@ -2,15 +2,21 @@
 
 ## Fase 0 · Cimientos confiables
 
-- Almacén local, contratos de datos, control temporal, simulador mínimo y manifiestos.
-- Primeras fuentes reales en modo lectura: precios y SEC.
-- CI, análisis estático y escaneo de dependencias.
+- [x] Almacén local, contratos de datos, control temporal, simulador mínimo y manifiestos.
+- [x] Primera fuente real en modo lectura: SEC/EDGAR con caché, hashes y expediente HTML.
+- [x] Fuentes reales de precios desacopladas; Tiingo EOD gratuito es el proveedor predeterminado.
+- [x] CI en Windows y vigilancia automática de dependencias.
+- [x] Escaneo de vulnerabilidades y secretos en CI.
+- [x] Normalizador SEC inicial con corte temporal, cinco años, ocho trimestres y auditoría.
 
 ## Fase 1 · Analista aumentado
 
 - Perfil temporal por empresa: estados financieros, eventos, tesis, riesgos y evidencia.
 - Terminal local con búsqueda, comparaciones, alertas y explicación de cada cifra.
 - Registro de hipótesis y resultado posterior para medir la calidad de nuestras decisiones.
+
+La especificación ejecutable de esta fase vive en `docs/STAGE_2.md` bajo el nombre de producto
+"Atlas Analyst Workbench".
 
 ## Fase 2 · Laboratorio cuantitativo
 
