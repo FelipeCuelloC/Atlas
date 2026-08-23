@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_observe_alert_no_orders",
+  "market_warning_calendar_days": 5,
+  "market_blocking_calendar_days": 10,
+  "minimum_market_symbols": 5,
+  "minimum_free_disk_gb": 2.0,
+  "lock_stale_minutes": 180
+}

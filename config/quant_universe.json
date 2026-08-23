@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "universe_id": "atlas_us_large_cap_pilot",
+  "label": "Atlas US large-cap pilot",
+  "membership_mode": "current_snapshot_backfill",
+  "survivorship_controlled": false,
+  "delistings_included": false,
+  "research_policy": "diagnostic_only_no_investment_claim",
+  "memberships": [
+    {"symbol": "AAPL", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "MSFT", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "GOOGL", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "AMZN", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "META", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "NVDA", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "COST", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "HD", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "UNH", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"},
+    {"symbol": "CAT", "valid_from": null, "valid_to": null, "observed_at": "2026-08-22", "source_reference": "config/watchlist.json"}
+  ]
+}

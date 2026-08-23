@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_no_automatic_aum",
+  "trailing_adv_sessions": 20,
+  "minimum_adv_observations": 10,
+  "participation_limit": 0.01,
+  "aum_scenarios_usd": [100000, 1000000, 10000000],
+  "cost_scenarios_bps": [0, 5, 10, 25]
+}

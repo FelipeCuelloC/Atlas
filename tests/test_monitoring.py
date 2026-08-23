@@ -99,6 +99,26 @@ def test_hypotheses_are_measured_against_sourced_metric_and_deadline() -> None:
     assert counts == {"open": 0, "met": 1, "not_met": 1, "needs_definition": 0}
 
 
+def test_unmet_hypothesis_resolves_on_its_deadline() -> None:
+    evaluated, _counts = evaluate_hypotheses(
+        [
+            {
+                "hypothesis_id": "deadline",
+                "statement": "Operating margin reaches 20%",
+                "metric_id": "operating_margin",
+                "operator": ">=",
+                "threshold": 20,
+                "deadline": "2026-08-21",
+                "status": "open",
+            }
+        ],
+        snapshot=_snapshot(13.0),
+        as_of=date(2026, 8, 21),
+    )
+
+    assert evaluated[0]["status"] == "not_met"
+
+
 def test_explainable_alert_rows_can_be_persisted(tmp_path: Path) -> None:
     alerts = detect_research_alerts(
         ticker="ATLS",

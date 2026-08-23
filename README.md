@@ -151,8 +151,13 @@ Para agregar una hipótesis humana que Atlas pueda medir en las versiones siguie
 ```powershell
 .\scripts\run-thesis-add.ps1 AAPL `
   -Statement "El margen operativo se mantiene por encima de 25%" `
-  -Metric operating_margin -Operator '>=' -Threshold 25 -Deadline 2027-12-31
+  -Metric operating_margin -Operator '>=' -Threshold 25 -Deadline 2027-12-31 `
+  -Confidence 0.65
 ```
+
+`-Confidence` registra una probabilidad humana previa entre 0,01 y 0,99. Puede omitirse, pero la
+hipótesis no participará en métricas de calibración hasta haber nacido con una probabilidad
+explícita. Atlas nunca la infiere retrospectivamente.
 
 ## Watchlist diaria y Ollama
 
@@ -185,6 +190,84 @@ La auditoría convierte la definición de terminado en controles medibles y decl
 
 Consulta el [universo y los criterios del piloto](docs/PILOT_10_COMPANIES.md). Un estado
 `incomplete` significa que faltan fuentes o cobertura; nunca se maquilla como éxito.
+
+## Laboratorio cuantitativo
+
+Atlas v0.11 conserva el torneo, el universo temporal, la capacidad, el Statistical Evidence Lab,
+el ledger prospectivo, Research Operations, la cartera sombra y el Decision Journal, y añade una
+Research Work Queue que deduplica y prioriza trabajo sin ejecutarlo. El piloto
+actual sigue marcado como snapshot retroproyectado y el cohorte estadístico como retrospectivo:
+Atlas no finge que ya adquirimos delistings ni que registrar una prueba después de ver resultados
+la convierte en confirmatoria. Ninguna corrida elige ganador, significancia, promoción o AUM automáticamente:
+
+```powershell
+.\scripts\run-stage3-quant.ps1
+.\scripts\run-stage4-tournament.ps1
+.\scripts\run-stage5-capacity.ps1
+.\scripts\run-stage6-evidence.ps1
+.\scripts\run-stage7-forward-validation.ps1
+.\scripts\run-stage8-research-ops.ps1
+.\scripts\run-stage9-shadow-portfolio.ps1
+.\scripts\run-stage10-decision-journal.ps1
+.\scripts\run-stage11-work-queue.ps1
+```
+
+Los artefactos quedan en `.atlas-runtime\artifacts\quant\<run-id>`. `summary.json`,
+`latest_portfolio.json`, `tournament.json`, `monitoring.json`, `universe_contract.json` y
+`capacity.json`, `statistical_evidence.json` y `forward_validation.json` están pensados para que el frontend
+los lea sin duplicar lógica. Cada estrategia conserva decisiones, curva, posiciones, operaciones y
+métricas en su propia subcarpeta. Un estado `research_ready` no significa `investment_ready`: el
+universo actual aún tiene sesgo de supervivencia y el ADV diario no representa impacto real. No
+existe conexión con un bróker. Consulta el [contrato de la etapa 3](docs/STAGE_3.md), el [contrato
+v0.4](docs/STAGE_4.md), el [contrato v0.5](docs/STAGE_5.md) y el
+[contrato v0.6](docs/STAGE_6.md), el [contrato v0.7](docs/STAGE_7.md), el
+[contrato v0.8](docs/STAGE_8.md), el [contrato v0.9](docs/STAGE_9.md) y el
+[contrato v0.10](docs/STAGE_10.md) y el [contrato v0.11](docs/STAGE_11.md).
+
+Después de revisar el script, puede instalarse una tarea de Windows que ejecute diariamente el
+torneo sobre los datos ya almacenados:
+
+```powershell
+.\scripts\install-stage4-task.ps1
+.\scripts\install-stage5-task.ps1
+.\scripts\install-stage6-task.ps1
+.\scripts\install-stage7-task.ps1
+.\scripts\install-stage8-task.ps1
+.\scripts\install-stage9-task.ps1
+.\scripts\install-stage10-task.ps1
+.\scripts\install-stage11-task.ps1
+```
+
+Las tareas no se instalan solas. Sin parámetros, v0.8 procesa el almacén existente; con
+`-RefreshResearch` ejecuta primero la actualización diaria usando únicamente las credenciales
+locales ya configuradas. Una condición crítica registra diagnóstico y termina sin lanzar Quant Lab.
+La tarea v0.9 añade después la conciliación nocional: nunca carga credenciales de broker ni envía
+órdenes.
+La tarea v0.10 sella además el scorekeeping de hipótesis; no inventa datos cuando la muestra está
+vacía y tampoco se instala automáticamente.
+La tarea v0.11 crea únicamente propuestas trazables. Identifica borradores candidatos para Ollama,
+pero no llama al modelo, no usa red, no cambia código y tampoco se instala automáticamente.
+
+## Conectar el frontend local
+
+Atlas proyecta terminal, expedientes, evidencia, experimentos y auditorías mediante una API de
+solo lectura que escucha exclusivamente en tu propia laptop:
+
+```powershell
+.\scripts\run-api.ps1
+```
+
+Instala una sola vez las dependencias de la interfaz y arráncala en una segunda terminal:
+
+```powershell
+.\scripts\setup-frontend.ps1
+.\scripts\run-frontend.ps1
+```
+
+Abre `http://127.0.0.1:5173`. El frontend usa `http://127.0.0.1:8765/api`, muestra un modo de
+demostración explícito cuando la API no está disponible y no necesita acceso directo a DuckDB,
+rutas de Windows ni credenciales. Consulta el [contrato de la API local](docs/LOCAL_API_CONTRACT.md)
+y la [guía del frontend](frontend/README.md).
 
 ## Una sola carpeta local
 

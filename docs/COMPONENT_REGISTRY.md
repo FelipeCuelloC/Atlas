@@ -42,3 +42,20 @@ duplicaría millones de líneas, mezclaría licencias y volvería imposible mant
 
 Cada adopción futura requiere un ADR con: problema, alternativas, licencia, costo operativo,
 superficie de seguridad, prueba de salida y criterio de éxito.
+
+## Componentes internos ya medidos
+
+| Componente | Papel | Estado |
+|---|---|---|
+| `quant.universe` | membresía temporal y puerta de supervivencia | adoptado en v0.5 |
+| `quant.capacity` | ADV causal, escenarios AUM y robustez de costos | adoptado en v0.5 |
+| `quant.evidence` | OOS purgado, bootstrap por bloques y búsqueda múltiple | adoptado en v0.6 |
+| `quant.forward_validation` | ledger prospectivo y reconciliación de horizontes | adoptado en v0.7 |
+| `research_ops` | health checks, exclusión, alertas e historial operativo | adoptado en v0.8 |
+| `shadow_portfolio` | cuentas nocionales, fricción y replay contable | adoptado en v0.9 |
+| `decision_journal` | scorekeeping temporal y calibración de hipótesis humanas | adoptado en v0.10 |
+| `research_work_queue` | deduplicación y prioridad de propuestas trazables | adoptado en v0.11 |
+
+Estos módulos mantienen el contrato mínimo dentro del núcleo. Un framework externo solo los
+reemplazará si conserva sus invariantes y supera una comparación reproducible de operación,
+mantenimiento y resultados.

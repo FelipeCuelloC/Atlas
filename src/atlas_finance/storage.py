@@ -826,6 +826,25 @@ class Warehouse:
             ).fetchone()
         return json.loads(row[0]) if row is not None else None
 
+    def latest_theses(self, *, as_of: str | None = None) -> list[dict[str, object]]:
+        date_filter = "WHERE as_of_date <= CAST(? AS DATE)" if as_of is not None else ""
+        parameters = [as_of] if as_of is not None else []
+        with self.connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT thesis_json
+                FROM thesis_versions
+                {date_filter}
+                QUALIFY row_number() OVER (
+                    PARTITION BY upper(ticker)
+                    ORDER BY version DESC
+                ) = 1
+                ORDER BY upper(ticker)
+                """,
+                parameters,
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
     def record_thesis_version(
         self,
         *,

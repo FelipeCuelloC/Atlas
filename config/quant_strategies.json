@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "comparison_policy": "research_only_no_automatic_winner",
+  "strategies": [
+    {
+      "strategy_id": "factor_momentum_low_volatility",
+      "label": "Momentum + baja volatilidad",
+      "description": "Línea base Atlas: momentum de 63/252 sesiones y baja volatilidad.",
+      "role": "candidate",
+      "weights": {
+        "momentum_short_rank": 0.35,
+        "momentum_long_rank": 0.45,
+        "low_volatility_rank": 0.20
+      }
+    },
+    {
+      "strategy_id": "factor_momentum",
+      "label": "Momentum puro",
+      "description": "Control de ablación que elimina el componente de baja volatilidad.",
+      "role": "candidate",
+      "weights": {
+        "momentum_short_rank": 0.45,
+        "momentum_long_rank": 0.55
+      }
+    },
+    {
+      "strategy_id": "factor_low_volatility",
+      "label": "Baja volatilidad",
+      "description": "Control defensivo ordenado únicamente por volatilidad realizada.",
+      "role": "candidate",
+      "weights": {
+        "low_volatility_rank": 1.0
+      }
+    },
+    {
+      "strategy_id": "factor_quality_growth",
+      "label": "Calidad + crecimiento point-in-time",
+      "description": "Combina señales de mercado con fundamentales SEC disponibles antes de decidir.",
+      "role": "candidate",
+      "weights": {
+        "low_volatility_rank": 0.10,
+        "operating_margin_rank": 0.25,
+        "net_margin_rank": 0.15,
+        "revenue_growth_rank": 0.30,
+        "return_on_assets_rank": 0.20
+      }
+    }
+  ]
+}

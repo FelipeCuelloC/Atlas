@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_append_only_no_orders",
+  "strategy_id": "factor_momentum_low_volatility",
+  "horizons_sessions": [21, 63, 126],
+  "entry_cost_bps": 5.0,
+  "minimum_positions": 3
+}

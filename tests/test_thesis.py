@@ -45,6 +45,7 @@ def test_human_can_add_versioned_measurable_hypothesis(tmp_path: Path) -> None:
         threshold=12.0,
         deadline=date(2027, 12, 31),
         as_of=date(2026, 8, 21),
+        confidence_probability=0.7,
     )
 
     assert outcome.version == 1
@@ -52,6 +53,7 @@ def test_human_can_add_versioned_measurable_hypothesis(tmp_path: Path) -> None:
     thesis = Warehouse(outcome.warehouse_path).latest_thesis("ATLS")
     assert thesis is not None
     assert thesis["hypotheses"][0]["status"] == "open"
+    assert thesis["hypotheses"][0]["confidence_probability"] == 0.7
     assert thesis["hypothesis_outcomes"]["open"] == 1
     assert thesis["recommendation"] is None
 
@@ -69,6 +71,23 @@ def test_hypothesis_rejects_unknown_metric(tmp_path: Path) -> None:
             threshold=1.0,
             deadline=date(2027, 12, 31),
             as_of=date(2026, 8, 21),
+        )
+
+
+def test_hypothesis_rejects_invalid_confidence(tmp_path: Path) -> None:
+    _dossier(tmp_path)
+
+    with pytest.raises(ThesisError, match="Confidence probability"):
+        add_thesis_hypothesis(
+            tmp_path,
+            ticker="ATLS",
+            statement="An overconfident hypothesis",
+            metric_id="operating_margin",
+            operator=">",
+            threshold=1.0,
+            deadline=date(2027, 12, 31),
+            as_of=date(2026, 8, 21),
+            confidence_probability=1.0,
         )
 
 

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "policy": "paper_only_no_broker_no_orders",
+  "initial_notional_usd": 100000.0,
+  "entry_fee_bps": 5.0,
+  "buy_slippage_bps": 2.0,
+  "minimum_positions": 3,
+  "maximum_position_weight": 0.4,
+  "allow_short": false,
+  "allow_leverage": false,
+  "currency": "USD"
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "Atlas Stage 3 factor baseline",
+  "price_field": "adjusted_close",
+  "universe_policy": "current_watchlist_research_only",
+  "features": {
+    "momentum_short_sessions": 63,
+    "momentum_long_sessions": 252,
+    "volatility_sessions": 63,
+    "momentum_short_weight": 0.35,
+    "momentum_long_weight": 0.45,
+    "low_volatility_weight": 0.2
+  },
+  "portfolio": {
+    "top_n": 3,
+    "min_positions": 3,
+    "min_history_sessions": 253,
+    "weighting": "inverse_volatility",
+    "max_weight": 0.45,
+    "long_only": true
+  },
+  "execution": {
+    "rebalance_frequency": "month_end",
+    "execution_lag_sessions": 1,
+    "execution_price": "next_session_close"
+  },
+  "costs": {
+    "commission_bps": 2.0,
+    "slippage_bps": 3.0
+  },
+  "validation": {
+    "minimum_train_sessions": 756,
+    "test_sessions": 252,
+    "purge_sessions": 21,
+    "embargo_sessions": 5,
+    "label_horizon_sessions": 21
+  }
+}

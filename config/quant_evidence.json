@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_no_significance_or_selection_claim",
+  "cohort_id": "atlas_quant_v06_retrospective_cohort",
+  "registration_status": "retrospective_not_preregistered",
+  "registered_at": "2026-08-22T00:00:00Z",
+  "evaluation_start": "2004-01-01",
+  "prior_exposure_to_results": true,
+  "primary_metric": "oos_mean_daily_return",
+  "null_daily_mean": 0.0,
+  "confidence_level": 0.95,
+  "bootstrap_samples": 500,
+  "block_size_sessions": 21,
+  "random_seed": 20260822,
+  "minimum_oos_observations": 252,
+  "declared_total_trials": 8,
+  "strategy_ids": [
+    "factor_momentum_low_volatility",
+    "factor_momentum",
+    "factor_low_volatility",
+    "factor_quality_growth"
+  ]
+}

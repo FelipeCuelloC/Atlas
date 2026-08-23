@@ -191,7 +191,7 @@ def evaluate_hypotheses(
         deadline = _parse_deadline(item.get("deadline"))
         if condition_met:
             status = "met"
-        elif deadline is not None and as_of > deadline:
+        elif deadline is not None and as_of >= deadline:
             status = "not_met"
         else:
             status = "open"

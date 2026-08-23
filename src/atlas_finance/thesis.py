@@ -49,6 +49,7 @@ def add_thesis_hypothesis(
     threshold: float,
     deadline: date,
     as_of: date,
+    confidence_probability: float | None = None,
 ) -> ThesisEditOutcome:
     normalized_ticker = ticker.strip().upper()
     normalized_statement = " ".join(statement.split())
@@ -60,6 +61,11 @@ def add_thesis_hypothesis(
         raise ThesisError("Hypothesis operator must be one of >, >=, < or <=")
     if not math.isfinite(threshold):
         raise ThesisError("Hypothesis threshold must be finite")
+    if confidence_probability is not None and (
+        not math.isfinite(confidence_probability)
+        or not 0.01 <= confidence_probability <= 0.99
+    ):
+        raise ThesisError("Confidence probability must be between 0.01 and 0.99")
     if deadline < as_of:
         raise ThesisError("Hypothesis deadline cannot be before its as_of date")
 
@@ -96,6 +102,8 @@ def add_thesis_hypothesis(
             "threshold": threshold,
             "deadline": deadline.isoformat(),
             "created_as_of": as_of.isoformat(),
+            "confidence_probability": confidence_probability,
+            "confidence_source": "human_supplied" if confidence_probability is not None else None,
             "last_evaluated_as_of": None,
             "observed_value": None,
             "observed_units": None,

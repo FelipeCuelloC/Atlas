@@ -20,10 +20,16 @@ param(
 
     [string]$AsOf = (Get-Date -Format 'yyyy-MM-dd'),
 
+    [Nullable[double]]$Confidence = $null,
+
     [string]$Runtime = '.atlas-runtime'
 )
 
 $ErrorActionPreference = 'Stop'
-& '.\.venv\Scripts\python.exe' -m atlas_finance --runtime $Runtime thesis-add $Ticker `
-    --statement $Statement --metric $Metric --operator $Operator --threshold $Threshold `
-    --deadline $Deadline --as-of $AsOf
+$arguments = @('-m', 'atlas_finance', '--runtime', $Runtime, 'thesis-add', $Ticker,
+    '--statement', $Statement, '--metric', $Metric, '--operator', $Operator,
+    '--threshold', $Threshold, '--deadline', $Deadline, '--as-of', $AsOf)
+if ($null -ne $Confidence) {
+    $arguments += @('--confidence', $Confidence)
+}
+& '.\.venv\Scripts\python.exe' @arguments

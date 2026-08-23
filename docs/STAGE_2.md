@@ -71,7 +71,7 @@ Un hecho SEC no puede usarse antes de su fecha de presentación y observación.
 ### 2E · Terminal y piloto
 
 - [x] Panel local para watchlist, empresa y tesis.
-- [ ] Poblar diez años ajustados del piloto cuando el usuario configure el token gratuito de Tiingo.
+- [x] Piloto poblado con histórico ajustado, dividendos y splits mediante Tiingo gratuito.
 - [x] Auditoría automática de procedencia, tiempo, cobertura y fallos antes del laboratorio
   cuantitativo.
 

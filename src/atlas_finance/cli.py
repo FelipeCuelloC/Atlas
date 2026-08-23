@@ -20,13 +20,26 @@ from atlas_finance.connectors.market_data import MarketDataClient, MarketDataErr
 from atlas_finance.connectors.sec import SecClient, SecError
 from atlas_finance.connectors.tiingo import TiingoClient
 from atlas_finance.daily import DailyRunError, run_daily
+from atlas_finance.decision_journal import DecisionJournalError, update_decision_journal
 from atlas_finance.financials import (
     FinancialNormalizationError,
     build_financial_normalization,
 )
+from atlas_finance.local_api import (
+    DEFAULT_CORS_ORIGINS,
+    LocalApiError,
+    serve_local_api,
+)
 from atlas_finance.market import build_market_history
 from atlas_finance.pipeline import run_demo
+from atlas_finance.quant.pipeline import QuantRunError, run_quant_baseline
+from atlas_finance.research_ops import ResearchOpsError, run_research_operations
+from atlas_finance.research_work_queue import (
+    ResearchWorkQueueError,
+    update_research_work_queue,
+)
 from atlas_finance.runtime import resolve_runtime_root
+from atlas_finance.shadow_portfolio import ShadowPortfolioError, update_shadow_portfolios
 from atlas_finance.storage import Warehouse
 from atlas_finance.terminal import build_terminal
 from atlas_finance.thesis import ThesisError, add_thesis_hypothesis
@@ -308,6 +321,164 @@ def _audit(args: argparse.Namespace, runtime_root: Path) -> int:
     return 0
 
 
+def _quant_run(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_quant_baseline(
+            runtime_root,
+            watchlist_path=args.watchlist,
+            config_path=args.config,
+            as_of=args.as_of,
+            strategies_path=args.strategies,
+            universe_path=args.universe,
+            capacity_path=args.capacity,
+            evidence_path=args.evidence,
+            forward_validation_path=args.forward_validation,
+        )
+    except QuantRunError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "report": str(outcome.report_path),
+                "artifacts": str(outcome.artifact_dir),
+                "warehouse": str(outcome.warehouse_path),
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _research_operations(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_research_operations(
+            runtime_root,
+            as_of=args.as_of,
+            operations_config_path=args.operations_config,
+            watchlist_path=args.watchlist,
+            quant_config_path=args.config,
+            strategies_path=args.strategies,
+            universe_path=args.universe,
+            capacity_path=args.capacity,
+            evidence_path=args.evidence,
+            forward_validation_path=args.forward_validation,
+            shadow_portfolio_path=args.shadow_portfolio,
+            decision_journal_path=args.decision_journal,
+            work_queue_path=args.work_queue,
+        )
+    except ResearchOpsError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success" if outcome.summary["status"] != "blocked" else "blocked",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 2 if outcome.summary["status"] == "blocked" else 0
+
+
+def _shadow_portfolio(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = update_shadow_portfolios(
+            runtime_root,
+            as_of=args.as_of,
+            config_path=args.config,
+        )
+    except ShadowPortfolioError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "summary": outcome.payload,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _decision_journal(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = update_decision_journal(
+            runtime_root,
+            as_of=args.as_of,
+            config_path=args.config,
+        )
+    except DecisionJournalError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _research_work_queue(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = update_research_work_queue(
+            runtime_root,
+            as_of=args.as_of,
+            config_path=args.config,
+        )
+    except ResearchWorkQueueError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _serve(args: argparse.Namespace, runtime_root: Path) -> int:
+    origins = tuple(args.cors_origin) if args.cors_origin else DEFAULT_CORS_ORIGINS
+    try:
+        serve_local_api(
+            runtime_root,
+            host=args.host,
+            port=args.port,
+            allowed_origins=origins,
+        )
+    except KeyboardInterrupt:
+        return 0
+    except (LocalApiError, OSError) as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    return 0
+
+
 def _market_client(
     runtime_root: Path, provider: str, *, adjusted: bool = False
 ) -> MarketDataClient:
@@ -342,6 +513,7 @@ def _thesis_add(args: argparse.Namespace, runtime_root: Path) -> int:
             threshold=args.threshold,
             deadline=args.deadline,
             as_of=args.as_of,
+            confidence_probability=args.confidence,
         )
     except ThesisError as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
@@ -519,6 +691,187 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("config/watchlist.json"),
         help="JSON watchlist; defaults to the Stage 2 pilot",
     )
+    quant_parser = subparsers.add_parser(
+        "quant-run", help="run the research-only quantitative evidence pipeline"
+    )
+    quant_parser.add_argument(
+        "--watchlist",
+        type=Path,
+        default=Path("config/watchlist.json"),
+        help="JSON watchlist backed by stored adjusted market history",
+    )
+    quant_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/quant_baseline.json"),
+        help="versioned quantitative assumptions",
+    )
+    quant_parser.add_argument(
+        "--strategies",
+        type=Path,
+        default=Path("config/quant_strategies.json"),
+        help="versioned candidate strategy registry",
+    )
+    quant_parser.add_argument(
+        "--universe",
+        type=Path,
+        default=Path("config/quant_universe.json"),
+        help="versioned temporal universe membership contract",
+    )
+    quant_parser.add_argument(
+        "--capacity",
+        type=Path,
+        default=Path("config/quant_capacity.json"),
+        help="versioned liquidity, AUM-scenario and friction assumptions",
+    )
+    quant_parser.add_argument(
+        "--evidence",
+        type=Path,
+        default=Path("config/quant_evidence.json"),
+        help="versioned OOS and multiple-testing evidence contract",
+    )
+    quant_parser.add_argument(
+        "--forward-validation",
+        type=Path,
+        default=Path("config/quant_forward_validation.json"),
+        help="versioned prospective ledger and horizon-evaluation contract",
+    )
+    quant_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="hard market-data cutoff for the experiment",
+    )
+    operations_parser = subparsers.add_parser(
+        "research-ops",
+        help="run one idempotent research-only operational cycle",
+    )
+    operations_parser.add_argument(
+        "--operations-config",
+        type=Path,
+        default=Path("config/research_operations.json"),
+        help="versioned operational health and guardrail contract",
+    )
+    operations_parser.add_argument(
+        "--watchlist",
+        type=Path,
+        default=Path("config/watchlist.json"),
+    )
+    operations_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/quant_baseline.json"),
+    )
+    operations_parser.add_argument(
+        "--strategies",
+        type=Path,
+        default=Path("config/quant_strategies.json"),
+    )
+    operations_parser.add_argument(
+        "--universe",
+        type=Path,
+        default=Path("config/quant_universe.json"),
+    )
+    operations_parser.add_argument(
+        "--capacity",
+        type=Path,
+        default=Path("config/quant_capacity.json"),
+    )
+    operations_parser.add_argument(
+        "--evidence",
+        type=Path,
+        default=Path("config/quant_evidence.json"),
+    )
+    operations_parser.add_argument(
+        "--forward-validation",
+        type=Path,
+        default=Path("config/quant_forward_validation.json"),
+    )
+    operations_parser.add_argument(
+        "--shadow-portfolio",
+        type=Path,
+        default=Path("config/shadow_portfolio.json"),
+        help="paper-only notional, friction and exposure contract",
+    )
+    operations_parser.add_argument(
+        "--decision-journal",
+        type=Path,
+        default=Path("config/decision_journal.json"),
+        help="human hypothesis scorekeeping and calibration contract",
+    )
+    operations_parser.add_argument(
+        "--work-queue",
+        type=Path,
+        default=Path("config/research_work_queue.json"),
+        help="proposal-only task extraction and delegation contract",
+    )
+    operations_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="hard operational cutoff; defaults to today",
+    )
+    shadow_parser = subparsers.add_parser(
+        "shadow-portfolio",
+        help="reconcile paper-only accounts from sealed forward forecasts",
+    )
+    shadow_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/shadow_portfolio.json"),
+    )
+    shadow_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="valuation cutoff; defaults to today",
+    )
+    decision_parser = subparsers.add_parser(
+        "decision-journal",
+        help="seal and score human-authored hypotheses without recommendations",
+    )
+    decision_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/decision_journal.json"),
+    )
+    decision_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="journal cutoff; defaults to today",
+    )
+    work_parser = subparsers.add_parser(
+        "work-queue",
+        help="build a deduplicated proposal-only queue from stored research gaps",
+    )
+    work_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/research_work_queue.json"),
+    )
+    work_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="queue cutoff; defaults to today",
+    )
+    serve_parser = subparsers.add_parser(
+        "serve", help="start the loopback-only read API for the Atlas frontend"
+    )
+    serve_parser.add_argument(
+        "--host",
+        choices=("127.0.0.1", "localhost", "::1"),
+        default="127.0.0.1",
+        help="loopback interface; network exposure is intentionally unsupported",
+    )
+    serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--cors-origin",
+        action="append",
+        default=None,
+        help="allowed local frontend origin; repeat for more than one",
+    )
     thesis_parser = subparsers.add_parser(
         "thesis-add", help="add a human-authored measurable hypothesis to a versioned thesis"
     )
@@ -533,6 +886,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--operator", required=True, choices=(">", ">=", "<", "<="), help="comparison operator"
     )
     thesis_parser.add_argument("--threshold", required=True, type=float)
+    thesis_parser.add_argument(
+        "--confidence",
+        type=float,
+        default=None,
+        help="human probability from 0.01 to 0.99; required for later calibration scoring",
+    )
     thesis_parser.add_argument("--deadline", required=True, type=_iso_date)
     thesis_parser.add_argument("--as-of", type=_iso_date, default=date.today())
     return parser
@@ -555,6 +914,18 @@ def main() -> None:
         raise SystemExit(_terminal(args, runtime_root))
     if args.command == "audit":
         raise SystemExit(_audit(args, runtime_root))
+    if args.command == "quant-run":
+        raise SystemExit(_quant_run(args, runtime_root))
+    if args.command == "research-ops":
+        raise SystemExit(_research_operations(args, runtime_root))
+    if args.command == "shadow-portfolio":
+        raise SystemExit(_shadow_portfolio(args, runtime_root))
+    if args.command == "decision-journal":
+        raise SystemExit(_decision_journal(args, runtime_root))
+    if args.command == "work-queue":
+        raise SystemExit(_research_work_queue(args, runtime_root))
+    if args.command == "serve":
+        raise SystemExit(_serve(args, runtime_root))
     if args.command == "thesis-add":
         raise SystemExit(_thesis_add(args, runtime_root))
     actions = {"doctor": _doctor, "demo": _demo, "status": _status}

@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "policy": "proposal_only_no_autonomous_execution",
+  "maximum_tasks_per_snapshot": 200,
+  "local_llm_batch_limit": 20
+}

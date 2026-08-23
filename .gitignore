@@ -8,6 +8,9 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
 .env
 .env.*
 !.env.example

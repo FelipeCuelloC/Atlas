@@ -30,4 +30,5 @@ $trigger = New-ScheduledTaskTrigger -Daily -At $At
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
-    -Settings $settings -Description 'Atlas daily local research; never sends broker orders.'
+    -Settings $settings -Description 'Atlas daily local research; never sends broker orders.' `
+    -Force
