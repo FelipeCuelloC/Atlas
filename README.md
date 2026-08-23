@@ -1,243 +1,365 @@
 # Atlas
 
-Atlas es un sistema local de inteligencia para inversiones: convierte datos y documentos en
-investigaciones reproducibles, señales evaluadas, decisiones trazables y, mucho más adelante,
-operaciones simuladas o reales bajo controles estrictos.
+### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
-La primera versión **no intenta adivinar el mercado**. Su propósito es construir el laboratorio
-que nos permita medir con honestidad qué ideas funcionan, cuáles fallan y por qué.
+[![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-0.21.0-35d0aa)
+![Python](https://img.shields.io/badge/Python-3.12-3776ab)
+![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
+![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
 
-## Capacidades actuales
+Atlas reúne datos empresariales, mercado, documentos, investigación cuantitativa, inteligencia
+mundial, memoria temporal y agentes locales en un solo laboratorio reproducible. Su objetivo no es
+“adivinar la bolsa”, sino construir una ventaja de investigación que pueda medirse, refutarse y
+mejorarse sin perder procedencia ni control de riesgo.
 
-Atlas contiene seis rutas verticales:
+La visión de largo plazo combina tres ideas:
+
+- la profundidad de una plataforma de datos y decisiones basada en entidades, relaciones y linaje;
+- la velocidad de un terminal financiero que permita explorar, comparar y reaccionar;
+- una fábrica privada de investigación que trabaje continuamente, delegue tareas acotadas a modelos
+  locales y aprenda de resultados reales bajo supervisión humana.
+
+> **Estado de seguridad:** Atlas es software de investigación. No constituye asesoría financiera,
+> no promete rendimientos, no contiene un adaptador de bróker y no puede enviar órdenes reales.
+
+## La meta
+
+Construir un escritorio de inversión capaz de convertir información heterogénea en decisiones
+explicables y carteras evaluadas con honestidad temporal:
 
 ```text
-laboratorio offline -> calidad -> señal rezagada -> simulación -> informe auditable
-SEC/EDGAR -> caché con hash -> hechos y formularios -> DuckDB -> expediente empresarial
-mercado EOD -> caché sin credencial -> calidad temporal -> DuckDB -> resumen trazable
-hechos SEC -> corte as-of -> 5 años/8 trimestres -> pruebas -> paquete financiero auditable
-fuentes mundiales -> grafo temporal -> eventos/relaciones -> exposición trazable -> auditoría
-grafo sellado -> cuatro agentes Ollama -> propuestas citadas -> revisión humana obligatoria
-pronóstico sellado -> paper prospectivo -> reconciliación independiente -> límites -> revisión
+información -> evidencia verificable -> hipótesis -> experimento -> decisión -> resultado -> aprendizaje
 ```
 
-La simulación usa precios sintéticos claramente identificados. El expediente empresarial usa datos
-oficiales de SEC, pero presenta hechos tal como fueron reportados: no emite recomendaciones ni se
-conecta a un bróker.
+El éxito de Atlas no se medirá por la cantidad de modelos instalados ni por un backtest llamativo.
+Se medirá por calidad de datos, rendimiento verdaderamente fuera de muestra después de costos,
+calibración de pronósticos, control de pérdidas, estabilidad operativa y tiempo humano ahorrado.
 
-## Puesta en marcha (Windows)
+La ambición final es un equipo de investigación aumentado que pueda trabajar durante horas sin
+supervisión continua, pero que nunca pueda convertir una propuesta del modelo en movimiento de
+capital sin atravesar controles deterministas y aprobación humana.
+
+## Dónde estamos
+
+**Corte del estado: 23 de agosto de 2026 · Atlas v0.21.0**
+
+| Dimensión | Estado verificable |
+|---|---|
+| Fases 0–1 | Cerradas: cimientos de datos y Analyst Workbench local |
+| Fase 2 | Cerrada en alcance `research-only`: laboratorio cuantitativo y Research Operations |
+| Fase 3 | Cerrada en alcance `research-only`: grafo temporal e inteligencia mundial |
+| Fase 4 | **En curso:** infraestructura paper terminada; acumulación prospectiva pendiente |
+| Evidencia paper | 0/63 sesiones elegibles para el primer pronóstico al corte documentado |
+| Madurez | 0/3 pronósticos maduros y 0/3 evaluaciones forward completas |
+| Identidad local | `owner` inscrito en la instalación principal; `risk_officer` independiente pendiente |
+| Reconciliación | Implementación independiente disponible; cero discrepancias en el último ciclo |
+| Ejecución | Bróker inexistente, trading real deshabilitado y cero órdenes enviadas |
+
+El software de Fase 4 ya puede observar una cartera sombra, registrar sesiones futuras, reconstruir
+su contabilidad, detectar huecos, aplicar límites y evaluar una compuerta de promoción. Lo que falta
+no puede resolverse con más backfill: Atlas debe atravesar sesiones de mercado futuras y conservar
+evidencia continua.
+
+El estado de cada instalación vive fuera de Git. Puede consultarse en cualquier momento con:
 
 ```powershell
-C:\Users\felip\Python312\python.exe -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.lock
-.\.venv\Scripts\python.exe -m atlas_finance doctor
-.\.venv\Scripts\python.exe -m atlas_finance demo
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime operator-status
+.\scripts\run-phase4.ps1
 ```
 
-Al terminar, abre el archivo `report.html` cuya ubicación aparece en pantalla.
+## Qué puede hacer hoy
 
-Como alternativa, `scripts/setup.ps1` prepara y verifica todo; después basta ejecutar:
+| Área | Capacidad actual | Frontera de confianza |
+|---|---|---|
+| Inteligencia empresarial | Expedientes SEC/EDGAR, hechos XBRL, formularios, estados y ratios con corte temporal | Los hechos reportados no equivalen a una recomendación |
+| Mercado | Precios EOD, ajustes, dividendos, splits, calidad, caché y linaje | El proveedor y la base de ajuste siempre quedan declarados |
+| Research Workbench | Evidencia documental citable, escenarios, alertas, tesis versionadas y watchlist | Toda conclusión y tesis requiere juicio humano |
+| Quant Lab | Walk-forward, folds purgados, costos, factores, torneo, estrés, capacidad y optimización robusta | `research_ready` no significa `investment_ready` |
+| Evidencia prospectiva | Ledger forward encadenado, causal e idempotente | Solo sesiones posteriores pueden madurar un pronóstico |
+| Research Operations | Salud, frescura, locks, heartbeat, alertas e historial de ejecuciones | Puede bloquear o proponer; no puede reparar ni operar |
+| Cartera sombra | Entradas nocionales, fricción, valuaciones y replay contable | No importa credenciales ni código de bróker |
+| Decision Journal | Scorekeeping de hipótesis humanas con Brier y log-loss | No inventa probabilidad ni resolución ausente |
+| Agentes locales | Borradores Ollama sobre evidencia sellada y citas verificadas | No aceptan tareas, cambian código ni se autoevalúan |
+| Inteligencia mundial | Grafo temporal, comercio, eventos y caminos explicables de exposición | La presión es diagnóstica; no es probabilidad ni señal |
+| Operación paper | Continuidad, reconciliación independiente, límites, kill switch y separación de roles | El máximo estado es `review_ready_execution_disabled` |
+| Terminal local | Control Center, empresas, evidencia, Quant Lab, World Intelligence y operaciones | API de solo lectura y disponible únicamente en loopback |
+
+El piloto empresarial inicial cubre **AAPL, MSFT, GOOGL, AMZN, META, NVDA, COST, HD, UNH y CAT**.
+Se excluyeron deliberadamente bancos, aseguradoras financieras y REITs hasta contar con contratos
+sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPANIES.md).
+
+## Lo que Atlas no afirma
+
+- No predice con certeza el precio futuro de una acción.
+- No convierte correlación histórica en causalidad ni rentabilidad esperada.
+- No selecciona automáticamente un “ganador” entre estrategias.
+- No trata una corrida retrospectiva como evidencia prospectiva.
+- No suma eventos correlacionados como probabilidades independientes.
+- No permite que un LLM apruebe su propio trabajo.
+- No sustituye sesiones omitidas por backfill para aparentar madurez.
+- No puede conectarse a un bróker ni custodiar capital en v0.21.
+
+## Arquitectura
+
+Atlas es un monolito modular local: suficientemente sencillo para una laptop, con fronteras que
+permiten separar servicios cuando exista una necesidad medida.
+
+```mermaid
+flowchart LR
+    subgraph Fuentes
+        SEC[SEC / EDGAR]
+        MKT[Tiingo EOD]
+        WB[World Bank]
+        WD[Wikidata]
+        UN[UN Comtrade]
+        GD[GDELT]
+    end
+
+    subgraph Nucleo[Atlas Core]
+        ING[Ingesta idempotente]
+        DATA[(DuckDB + archivos)]
+        QA[Calidad, tiempo y linaje]
+        RES[Investigación y evidencia]
+        QUANT[Quant Lab]
+        WORLD[Grafo temporal mundial]
+        OPS[Research Operations]
+        RISK[Paper, reconciliación y riesgo]
+    end
+
+    subgraph Experiencia
+        API[API local de solo lectura]
+        UI[Atlas Terminal]
+        HUMAN[Revisión humana]
+        OLLAMA[Ollama local]
+    end
+
+    SEC --> ING
+    MKT --> ING
+    WB --> ING
+    WD --> ING
+    UN --> ING
+    GD --> ING
+    ING --> DATA --> QA
+    QA --> RES
+    QA --> QUANT
+    QA --> WORLD
+    RES --> OPS
+    QUANT --> OPS
+    WORLD --> RES
+    OPS --> RISK
+    RES <--> OLLAMA
+    RES --> API
+    QUANT --> API
+    WORLD --> API
+    RISK --> API --> UI --> HUMAN
+    HUMAN -. aprobación explícita .-> RISK
+```
+
+### Capas
+
+1. **Fuentes:** adaptadores pequeños y reemplazables.
+2. **Ingesta:** captura idempotente de payload, publicación, observación y hash.
+3. **Almacén:** DuckDB para consulta local y archivos inmutables para evidencia.
+4. **Calidad y linaje:** barreras fail-closed antes de investigar.
+5. **Investigación:** documentos, features, señales, modelos y experimentos.
+6. **Memoria:** tesis, entidades, relaciones y eventos con vigencia temporal.
+7. **Riesgo y cartera:** restricciones independientes de quien propone la idea.
+8. **Operación:** coordinación, alertas, continuidad y conciliación.
+9. **Terminal:** explicación y observación; nunca lógica financiera oculta.
+10. **Ejecución:** frontera aislada que todavía no existe en esta versión.
+
+Cada artefacto importante conserva fuente, configuración, corte temporal, manifiesto y hashes. La
+[arquitectura completa](docs/ARCHITECTURE.md) y las [decisiones ADR](docs/adr/) explican por qué.
+
+## Roadmap completo
+
+Leyenda: ✅ cerrado en su alcance declarado · 🟡 en curso · ⬜ futuro condicionado.
+
+| Fase | Objetivo | Estado | Resultado |
+|---|---|---:|---|
+| 0 · Cimientos confiables | Datos locales, temporalidad, manifiestos, SEC y mercado | ✅ | Base reproducible y auditable |
+| 1 · Analista aumentado | Expediente, estados, documentos, tesis y terminal | ✅ | Analyst Workbench local |
+| 2 · Laboratorio cuantitativo | Evaluación causal, capacidad, evidencia, operación de research y agentes locales | ✅ | Cerrada como `research-only` |
+| 3 · Inteligencia mundial | Grafo temporal, exposición y célula de agentes especializados | ✅ | Cerrada como `research-only` |
+| 4 · Operación controlada | Paper continuo, reconciliación, límites, identidad y madurez | 🟡 | Código operativo; evidencia futura en acumulación |
+| 5 · Piloto mínimo reversible | Integración sandbox, ciclo de órdenes y microcapital con doble aprobación | ⬜ | Solo tras cerrar Fase 4 y una tarea explícita |
+| 6 · Portfolio Intelligence OS | Multi-estrategia, atribución, escenarios, riesgo agregado y capital budgeting | ⬜ | Escala disciplinada, no complejidad por sí misma |
+| 7 · Fábrica continua de investigación | Radar de fuentes/repositorios, memoria ampliada y agentes que proponen mejoras | ⬜ | Aprendizaje operativo medido y revisable |
+| 8 · Plataforma escalable | Workers distribuidos opcionales, colaboración, permisos y observabilidad avanzada | ⬜ | Migrar fuera de la laptop solo cuando las métricas lo exijan |
+
+### Entregas 1–21
+
+| Entrega | Hito | Resultado |
+|---:|---|---|
+| 1 | [Laboratorio offline](docs/TODAY.md) | Precios sintéticos rotulados, calidad, señal rezagada, simulación e informe |
+| 2 | [Atlas Analyst Workbench](docs/STAGE_2.md) | SEC, mercado, financials, evidencia, tesis y terminal |
+| 3 | [Laboratorio cuantitativo](docs/STAGE_3.md) | Primera línea base causal con walk-forward y costos |
+| 4 | [Torneo y vigilancia](docs/STAGE_4.md) | Registro de estrategias, fundamentales point-in-time y degradación |
+| 5 | [Universo temporal y capacidad](docs/STAGE_5.md) | Membresía efectiva, ADV y robustez de fricción |
+| 6 | [Statistical Evidence Lab](docs/STAGE_6.md) | OOS purgado, bootstrap por bloques y búsqueda múltiple |
+| 7 | [Forward Validation Ledger](docs/STAGE_7.md) | Pronósticos prospectivos encadenados y reconciliables |
+| 8 | [Research Operations](docs/STAGE_8.md) | Ciclo observable, idempotente y bloqueante ante datos deficientes |
+| 9 | [Shadow Portfolio](docs/STAGE_9.md) | Cuenta nocional causal y replay contable sin bróker |
+| 10 | [Decision Journal](docs/STAGE_10.md) | Calibración temporal de hipótesis humanas |
+| 11 | [Research Work Queue](docs/STAGE_11.md) | Cola deduplicada de propuestas, separada de ejecución |
+| 12 | [Local Research Draft Worker](docs/STAGE_12.md) | Borradores Ollama citados sobre evidencia sellada |
+| 13 | [Human Draft Review Bench](docs/STAGE_13.md) | Utilidad, exactitud, citas y tiempo ahorrado medidos por personas |
+| 14 | [Evidence Relevance Gate](docs/STAGE_14.md) | Bloqueo determinista de evidencia insuficiente antes del modelo |
+| 15 | [Evidence-Aware Batch Planner](docs/STAGE_15.md) | Priorización y diversidad antes de gastar inferencia local |
+| 16 | [Cierre de Quant Lab](docs/STAGE_16.md) | Cohorte histórica, optimización robusta e impacto de mercado |
+| 17 | [Grafo temporal mundial](docs/STAGE_17.md) | Entidades, relaciones y eventos consultables point-in-time |
+| 18 | [Propagación de exposición](docs/STAGE_18.md) | Caminos dirigidos, vigentes y explicables |
+| 19 | [Cierre de World Intelligence](docs/STAGE_19.md) | Cuatro agentes especializados y pantalla mundial |
+| 20 | [Fundaciones paper](docs/STAGE_20.md) | Sesiones, reconciliación independiente, límites y promoción bloqueada |
+| 21 | [Identidad y continuidad](docs/STAGE_21.md) | Roles ligados al SO y detección fail-closed de sesiones omitidas |
+
+### La compuerta actual de Fase 4
+
+Antes de siquiera diseñar un piloto real, Atlas exige simultáneamente:
+
+- 63 sesiones prospectivas elegibles por cada pronóstico maduro;
+- 3 pronósticos maduros;
+- 3 evaluaciones forward completas con al menos 21 sesiones;
+- 84 días calendario reales desde el inicio de la evidencia;
+- captura completa y a tiempo de todas las sesiones esperadas;
+- cero discrepancias contables y cero límites duros violados;
+- `owner` y `risk_officer` ligados a dos identidades distintas del sistema operativo;
+- aprobaciones humanas vigentes sobre el fingerprint exacto de la evidencia.
+
+Cumplir todos los requisitos no activa trading. Solo permite declarar
+`review_ready_execution_disabled` y abrir una decisión humana separada sobre la siguiente fase.
+
+### Horizonte estratégico posterior
+
+Las fases futuras son una dirección, no una promesa ni autorización:
+
+1. **Fase 5 — piloto mínimo reversible.** Empezaría en sandbox/paper del bróker, añadiría un modelo
+   explícito de órdenes y estados, reconciliación externa, límites de capital y pérdida extremadamente
+   bajos, doble aprobación, kill switch ensayado y procedimiento de incidentes. Cualquier uso de
+   dinero real sería otra decisión consciente.
+2. **Fase 6 — Portfolio Intelligence OS.** Unificaría múltiples estrategias y clases de activo,
+   atribución, escenarios macro, liquidez, correlaciones cambiantes, presupuestos de riesgo y
+   asignación de capital. La promoción seguiría basada en evidencia y capacidad.
+3. **Fase 7 — fábrica de investigación.** Vigilaría nuevas fuentes, papers y repositorios; evaluaría
+   licencia, seguridad, mantenimiento y valor incremental; propondría experimentos y mediría si los
+   agentes realmente ahorran tiempo o elevan calidad.
+4. **Fase 8 — escala selectiva.** Separaría workers, almacenamiento y orquestación solo cuando la
+   laptop sea un límite medido. Añadiría colaboración, permisos, lineage operativo y recuperación,
+   preservando una ruta local y un plan de salida para cada servicio.
+
+La [hoja de ruta canónica](docs/ROADMAP.md) mantiene los compromisos ejecutables actuales. Ninguna
+fase futura sustituye la obligación de demostrar valor neto fuera de muestra y seguridad operativa.
+
+## Puesta en marcha
+
+### Requisitos
+
+- Windows 10/11 y PowerShell para los scripts incluidos.
+- Python 3.12.
+- Node.js LTS con `pnpm` o `npm` para el frontend.
+- Ollama es opcional y solo se usa para borradores locales.
+- Una identificación SEC y un token Tiingo gratuito son necesarios para poblar datos reales.
+
+### Instalación del núcleo
+
+Desde la raíz del repositorio:
 
 ```powershell
+.\scripts\setup.ps1 -Python python
 .\scripts\run-demo.ps1
 ```
 
-## Primer expediente empresarial real
+El setup crea `.venv`, instala las dependencias bloqueadas, revisa el entorno y ejecuta las pruebas.
+El demo funciona sin internet con precios sintéticos explícitamente identificados.
 
-SEC exige que las herramientas automáticas se identifiquen con una aplicación y un correo de
-contacto. La variable solo vive en la terminal actual y no se guarda en Git:
+Instalación manual equivalente:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m atlas_finance doctor
+.\.venv\Scripts\python.exe -m pytest
+```
+
+### Datos empresariales y mercado
+
+SEC exige identificar la aplicación y un correo de contacto. La variable vive únicamente en la
+terminal actual:
 
 ```powershell
 $env:SEC_USER_AGENT = "Atlas Research nombre@dominio.com"
 .\scripts\run-company.ps1 AAPL
-```
-
-El comando descarga únicamente el índice ticker/CIK, el historial reciente de formularios y los
-hechos XBRL de la empresa. Conserva la respuesta original, su hash SHA-256 y la hora de observación;
-después genera:
-
-```text
-.atlas-runtime\
-├── raw\sec\                         # respuestas originales y metadatos
-├── data\atlas.duckdb                # empresas, formularios y hechos normalizados
-└── artifacts\companies\AAPL\...    # HTML, CSV y manifiesto de procedencia
-```
-
-Para repetir el análisis sin red usando la caché:
-
-```powershell
-.\scripts\run-company.ps1 AAPL -Offline
-```
-
-Para ver las investigaciones y expedientes más recientes:
-
-```powershell
-.\.venv\Scripts\python.exe -m atlas_finance status
-```
-
-Consulta [el contrato de datos SEC](docs/SEC_DATA_CONTRACT.md) antes de interpretar cifras.
-
-## Estados financieros normalizados
-
-Después de crear el expediente SEC, Atlas puede convertir sus hechos XBRL en una historia financiera
-larga con corte temporal explícito:
-
-```powershell
 .\scripts\run-financials.ps1 AAPL -AsOf 2026-08-21
+.\scripts\run-research.ps1 AAPL -AsOf 2026-08-21
 ```
 
-El resultado conserva un índice de fuentes, cifras normalizadas, ratios con fórmulas e insumos,
-conflictos, alertas y pruebas. La taxonomía inicial es deliberadamente parcial y no habilita todavía
-una recomendación o DCF. Consulta [el contrato financiero](docs/FINANCIAL_DATA_CONTRACT.md) para
-interpretar unidades y derivaciones.
-
-## Precios diarios reales
-
-El proveedor predeterminado es Tiingo EOD. Su plan individual gratuito cubre holgadamente los diez
-emisores piloto y entrega histórico, cierre ajustado, dividendos y splits. Crea una cuenta gratuita,
-copia el token y guárdalo cifrado con Windows DPAPI:
+Para Tiingo, el prompt cifra el token localmente mediante Windows DPAPI y nunca lo imprime:
 
 ```powershell
 .\scripts\set-tiingo-key.ps1
 .\scripts\run-prices.ps1 AAPL
-```
-
-El prompt oculta la clave. El archivo cifrado queda bajo `.atlas-runtime`, fuera de Git, y los
-scripts nunca imprimen el valor. Como alternativa temporal, la variable
-`TIINGO_API_KEY` de la sesión tiene prioridad sobre el archivo local.
-
-Tiingo siempre queda identificado como serie con OHLCV bruto, cierre ajustado y acciones
-corporativas. La regla temporal es `next_bar`. Atlas solo declara una investigación
-`research_grade` cuando existen al menos diez años y campos corporativos completos. Una vez creada
-la caché, puede repetirse sin red:
-
-```powershell
-.\scripts\run-prices.ps1 AAPL -Offline
-```
-
-Alpha Vantage sigue disponible como alternativa explícita con
-`-Provider alpha-vantage`; su modalidad ajustada puede exigir un plan pago.
-
-Para completar de una vez los diez emisores, regenerar las investigaciones, actualizar el terminal
-y ejecutar la auditoría:
-
-```powershell
 .\scripts\run-stage2-free-data.ps1
 ```
 
-Consulta [el contrato de mercado](docs/MARKET_DATA_CONTRACT.md) y el diseño de
-[Atlas Analyst Workbench](docs/STAGE_2.md).
+Después de poblar la caché, los flujos aceptan `-Offline`. Consulta los contratos de
+[SEC](docs/SEC_DATA_CONTRACT.md), [mercado](docs/MARKET_DATA_CONTRACT.md),
+[financials](docs/FINANCIAL_DATA_CONTRACT.md) y
+[evidencia documental](docs/DOCUMENT_EVIDENCE_CONTRACT.md) antes de interpretar resultados.
 
-## Investigación unificada
+### Terminal local
 
-Una vez guardados el expediente SEC y, de ser posible, los precios del ticker:
-
-```powershell
-.\scripts\run-research.ps1 AAPL -AsOf 2026-08-21
-```
-
-El comando añade el último 10-K, 10-Q y 8-K disponible al corte, crea fragmentos citables y combina
-mercado, estados, ratios, alertas y preguntas abiertas en un reporte HTML. También genera un
-`thesis.json` deliberadamente vacío: ninguna tesis o recomendación se inventa sin revisión humana.
-La ejecución puede repetirse con `-Offline` después de poblar la caché. Consulta el
-[contrato de evidencia documental](docs/DOCUMENT_EVIDENCE_CONTRACT.md).
-
-La investigación incluye una sensibilidad determinista —no un precio objetivo— con supuestos
-editables en `config/valuation_scenarios.json`. También compara snapshots para explicar formularios
-nuevos y desviaciones materiales. Consulta el
-[contrato de analítica y monitoreo](docs/ANALYTICS_MONITORING_CONTRACT.md).
-
-Para agregar una hipótesis humana que Atlas pueda medir en las versiones siguientes:
+En una terminal:
 
 ```powershell
-.\scripts\run-thesis-add.ps1 AAPL `
-  -Statement "El margen operativo se mantiene por encima de 25%" `
-  -Metric operating_margin -Operator '>=' -Threshold 25 -Deadline 2027-12-31 `
-  -Confidence 0.65
+.\scripts\run-api.ps1
 ```
 
-`-Confidence` registra una probabilidad humana previa entre 0,01 y 0,99. Puede omitirse, pero la
-hipótesis no participará en métricas de calibración hasta haber nacido con una probabilidad
-explícita. Atlas nunca la infiere retrospectivamente.
+En otra:
 
-## Watchlist diaria y Ollama
+```powershell
+.\scripts\setup-frontend.ps1
+.\scripts\run-frontend.ps1
+```
 
-Atlas incluye un piloto de diez compañías no financieras. Este comando revisa lo disponible,
-actualiza las fuentes cuando hay credenciales y crea tareas para cualquier hueco:
+Abre `http://127.0.0.1:5173/#/overview`. La interfaz consume
+`http://127.0.0.1:8765/api`, una API de solo lectura que escucha exclusivamente en la laptop. Si la
+API no está disponible, el frontend lo identifica claramente como modo demo.
+
+Vistas principales:
+
+- **Overview:** salud, cobertura y estado general.
+- **Companies:** expedientes empresariales y evidencia.
+- **Evidence:** tesis, documentos y Decision Journal.
+- **Quant:** experimentos, capacidad, estadística e impacto.
+- **World:** grafo, eventos, comercio, exposición y agentes.
+- **Operations:** automatización, cartera sombra y compuerta de Fase 4.
+
+Consulta el [contrato de la API](docs/LOCAL_API_CONTRACT.md) y la
+[guía del frontend](frontend/README.md).
+
+## Flujos operativos
+
+<details>
+<summary><strong>Investigación diaria y delegación local</strong></summary>
 
 ```powershell
 .\scripts\run-daily.ps1
+.\scripts\run-stage8-research-ops.ps1
+.\scripts\run-stage11-work-queue.ps1
+.\scripts\run-stage14-evidence-preflight.ps1 -AsOf 2026-08-22
+.\scripts\run-stage12-local-drafts.ps1
 ```
 
-Ollama solo redacta borradores citados a partir de fragmentos SEC. Sus salidas quedan sin revisar y
-no pueden calcular, recomendar ni operar. Por defecto trabaja solo si existen cambios materiales;
-usa `-OllamaAll` para forzar las diez lecturas. Para una corrida sin red usa `-Offline`; para instalar
-una tarea diaria de Windows, revisa y ejecuta `scripts/install-daily-task.ps1`. Consulta el
-[contrato de delegación local](docs/OLLAMA_DELEGATION_CONTRACT.md).
+La cola solo propone. El preflight bloquea evidencia irrelevante sin llamar al modelo. Ollama solo
+redacta un lote pequeño de borradores citados; una persona debe revisarlos explícitamente con
+`run-draft-review.ps1`.
 
-## Terminal y auditoría
+</details>
 
-Genera y abre el panel local de watchlist, investigaciones y tesis:
-
-```powershell
-.\scripts\run-terminal.ps1
-```
-
-La auditoría convierte la definición de terminado en controles medibles y declara cada hueco:
-
-```powershell
-.\scripts\run-stage2-audit.ps1
-```
-
-Consulta el [universo y los criterios del piloto](docs/PILOT_10_COMPANIES.md). Un estado
-`incomplete` significa que faltan fuentes o cobertura; nunca se maquilla como éxito.
-
-## Fase 4: operación paper controlada
-
-Atlas v0.21 continúa la acumulación prospectiva sin conectar un bróker. Un ciclo actualiza la cartera
-sombra, registra sesiones futuras válidas, repite la contabilidad con una implementación
-independiente, verifica que no falten sesiones, aplica límites duros y mide cuánto falta para una
-revisión humana:
-
-```powershell
-.\scripts\run-phase4.ps1
-```
-
-La pantalla **Operaciones** muestra sesiones elegibles, pronósticos maduros, discrepancias, límites,
-kill switch y la compuerta de promoción. El umbral actual exige 63 sesiones por cada uno de tres
-pronósticos, tres evaluaciones forward y 84 días calendario. Cumplirlo no activa trading: v0.21
-mantiene bróker, ejecución real, promoción automática y órdenes deshabilitados.
-
-Los roles sensibles ya no son etiquetas libres: `owner` y `risk_officer` se ligan a identidades
-distintas del sistema operativo y solo se exponen fingerprints. La inscripción es consciente y no
-se realiza durante el setup; consulta `atlas operator-status` y
-[la especificación v0.21](docs/STAGE_21.md) antes de registrar personas.
-
-Para recopilar evidencia diariamente se puede revisar y ejecutar
-`scripts/install-phase4-task.ps1`. El instalador no se ejecuta durante el setup y la tarea solo corre
-el ciclo paper. Consulta [las fundaciones v0.20](docs/STAGE_20.md) y
-[el endurecimiento v0.21](docs/STAGE_21.md).
-
-## Laboratorio cuantitativo
-
-Atlas v0.16 conserva el torneo, el universo temporal, la capacidad, el Statistical Evidence Lab,
-el ledger prospectivo, Research Operations, la cartera sombra y el Decision Journal, y añade una
-Research Work Queue que deduplica y prioriza trabajo. Un worker local puede convertir hasta tres
-propuestas elegibles en borradores citados y pendientes de revisión usando Ollama. También añade
-un ledger de evaluación humana para medir utilidad, calidad de citas y tiempo ahorrado sin aceptar
-borradores ni completar tareas. Antes de contactar al modelo, una compuerta determinista exige
-relevancia mínima y permite diagnosticar la cola con cero llamadas a Ollama. Además, v0.15
-inspecciona todas las candidatas y planifica solo un lote diverso por ticker y familia.
-
-v0.16 cierra la Fase 2 con una cohorte histórica reproducible de veinte valores: excluye tickers
-reciclados, verifica identidad y cobertura, conserva snapshots crudos, calcula nueve retornos
-terminales y fuerza la liquidación cuando una posición desaparece. También añade optimización
-walk-forward con límites de activo, sector, liquidez y volatilidad, más escenarios de spread,
-impacto no lineal e intradía. La cohorte estadística sigue siendo retrospectiva y la curva intradía
-es declarada, no observada. Ninguna corrida elige ganador, significancia, promoción o AUM
-automáticamente:
+<details>
+<summary><strong>Laboratorio cuantitativo</strong></summary>
 
 ```powershell
 .\scripts\run-stage3-quant.ps1
@@ -245,146 +367,147 @@ automáticamente:
 .\scripts\run-stage5-capacity.ps1
 .\scripts\run-stage6-evidence.ps1
 .\scripts\run-stage7-forward-validation.ps1
-.\scripts\run-stage8-research-ops.ps1
 .\scripts\run-stage9-shadow-portfolio.ps1
 .\scripts\run-stage10-decision-journal.ps1
-.\scripts\run-stage11-work-queue.ps1
-.\scripts\run-stage12-local-drafts.ps1
-.\scripts\run-stage14-evidence-preflight.ps1 -AsOf 2026-08-22
 .\scripts\run-stage16-lifecycle-quant.ps1
 ```
 
-Después de revisar manualmente un borrador puede registrarse feedback medible con
-`.\scripts\run-draft-review.ps1`; consulta el contrato v0.13 antes de usarlo.
-El preflight v0.15 puede repetirse en cualquier momento: no consume un intento del worker ni llama
-al modelo. Además muestra qué tareas quedaron planificadas, diferidas o bloqueadas.
+Todas las estrategias comparten calendario, costos y contratos temporales. Ningún resultado elige
+capital, AUM o promoción automáticamente.
 
-Los artefactos quedan en `.atlas-runtime\artifacts\quant\<run-id>`. `summary.json`,
-`latest_portfolio.json`, `tournament.json`, `monitoring.json`, `universe_contract.json` y
-`capacity.json`, `optimization.json`, `execution_impact.json`, `statistical_evidence.json` y
-`forward_validation.json` están pensados para que el frontend
-los lea sin duplicar lógica. Cada estrategia conserva decisiones, curva, posiciones, operaciones y
-métricas en su propia subcarpeta. Un estado `research_ready` no significa `investment_ready`: el
-snapshot actual conserva sesgo de supervivencia; la cohorte v0.16 lo controla dentro de la cobertura
-del proveedor, pero no representa el mercado completo. ADV diario y curvas declaradas tampoco
-equivalen a impacto real. No existe conexión con un bróker. Consulta el
-[contrato de la etapa 3](docs/STAGE_3.md), el [contrato
-v0.4](docs/STAGE_4.md), el [contrato v0.5](docs/STAGE_5.md) y el
-[contrato v0.6](docs/STAGE_6.md), el [contrato v0.7](docs/STAGE_7.md), el
-[contrato v0.8](docs/STAGE_8.md), el [contrato v0.9](docs/STAGE_9.md) y el
-[contrato v0.10](docs/STAGE_10.md), el [contrato v0.11](docs/STAGE_11.md) y el
-[contrato v0.12](docs/STAGE_12.md), el [contrato v0.13](docs/STAGE_13.md) y el
-[contrato v0.14](docs/STAGE_14.md), el [contrato v0.15](docs/STAGE_15.md) y el
-[cierre v0.16](docs/STAGE_16.md).
+</details>
 
-Después de revisar el script, puede instalarse una tarea de Windows que ejecute diariamente el
-torneo sobre los datos ya almacenados:
-
-```powershell
-.\scripts\install-stage4-task.ps1
-.\scripts\install-stage5-task.ps1
-.\scripts\install-stage6-task.ps1
-.\scripts\install-stage7-task.ps1
-.\scripts\install-stage8-task.ps1
-.\scripts\install-stage9-task.ps1
-.\scripts\install-stage10-task.ps1
-.\scripts\install-stage11-task.ps1
-.\scripts\install-stage12-task.ps1
-```
-
-Las tareas no se instalan solas. Sin parámetros, v0.8 procesa el almacén existente; con
-`-RefreshResearch` ejecuta primero la actualización diaria usando únicamente las credenciales
-locales ya configuradas. Una condición crítica registra diagnóstico y termina sin lanzar Quant Lab.
-La tarea v0.9 añade después la conciliación nocional: nunca carga credenciales de broker ni envía
-órdenes.
-La tarea v0.10 sella además el scorekeeping de hipótesis; no inventa datos cuando la muestra está
-vacía y tampoco se instala automáticamente.
-La tarea v0.11 crea únicamente propuestas trazables. Identifica borradores candidatos para Ollama,
-pero no llama al modelo, no usa red, no cambia código y tampoco se instala automáticamente.
-La tarea v0.12 llama solo al Ollama local con paquetes SEC sellados. Sus salidas son borradores
-citados sin revisar: no acepta propuestas, no completa tareas y tampoco se instala automáticamente.
-v0.13 no añade una tarea programada: la evaluación debe ser realizada y confirmada por una persona.
-v0.14 tampoco instala una tarea: el preflight puede incorporarse al ciclo v0.12 cuando exista una
-nueva cola sellada, y siempre permanece sin modelo ni red externa.
-v0.15 comparte ese mismo comando y añade planificación; mostrar un lote no lo ejecuta.
-
-## Inteligencia mundial
-
-Atlas v0.19 integra World Bank, Wikidata, UN Comtrade y GDELT sin servicios premium. Construye un
-grafo temporal de compañías, personas, valores, países, industrias, materias primas y eventos;
-después calcula caminos de exposición con fuente, confianza y vigencia. El índice resultante es un
-diagnóstico de presión, no una probabilidad, predicción o recomendación.
-
-Una sola ejecución construye el grafo y llama a cuatro agentes especializados mediante Ollama
-local. Todos los borradores quedan sin revisar y no completan trabajo ni modifican una tesis:
+<details>
+<summary><strong>Inteligencia mundial</strong></summary>
 
 ```powershell
 .\scripts\run-stage19-world.ps1
-```
-
-Después de la primera descarga puede repetirse sin internet:
-
-```powershell
 .\scripts\run-stage19-world.ps1 -Offline
 ```
 
-GDELT proporciona codificación automática CAMEO. Atlas limita el piloto a eventos entre actores de
-dos países diferentes y los rotula como reportes que requieren verificación humana; conserva el
-código y la URL originales. Consulta el [grafo temporal](docs/STAGE_17.md), la
-[propagación de exposición](docs/STAGE_18.md) y el [cierre de la Fase 3](docs/STAGE_19.md).
+World Bank, Wikidata, UN Comtrade y GDELT alimentan un grafo con procedencia y vigencia. Los eventos
+CAMEO son reportes automatizados que requieren verificación humana.
 
-## Conectar el frontend local
+</details>
 
-Atlas proyecta terminal, expedientes, evidencia, experimentos y auditorías mediante una API de
-solo lectura que escucha exclusivamente en tu propia laptop:
+<details>
+<summary><strong>Operación paper controlada</strong></summary>
 
 ```powershell
-.\scripts\run-api.ps1
+.\scripts\run-phase4.ps1
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime operator-status
 ```
 
-Instala una sola vez las dependencias de la interfaz y arráncala en una segunda terminal:
+El ciclo registra únicamente evidencia futura elegible. Los instaladores de tareas programadas son
+explícitos y no se ejecutan durante el setup. La programación paper no contiene credenciales de
+bróker ni crea órdenes.
 
-```powershell
-.\scripts\setup-frontend.ps1
-.\scripts\run-frontend.ps1
-```
+</details>
 
-Abre `http://127.0.0.1:5173/#/world`. El frontend usa `http://127.0.0.1:8765/api`, muestra un modo de
-demostración explícito cuando la API no está disponible y no necesita acceso directo a DuckDB,
-rutas de Windows ni credenciales. Consulta el [contrato de la API local](docs/LOCAL_API_CONTRACT.md)
-y la [guía del frontend](frontend/README.md).
+## Datos, privacidad y portabilidad
 
-## Una sola carpeta local
-
-Todo Atlas vive dentro de una sola carpeta local. El código puede subirse a GitHub, mientras que el
-entorno y el estado operativo permanecen en subcarpetas ignoradas por Git:
+El código y el estado operativo se mantienen separados:
 
 ```text
-C:\Users\felip\Desktop\Atlas\
-├── src\                       # código que sí va a GitHub
-├── .venv\                     # entorno local, ignorado
-└── .atlas-runtime\            # datos e informes, ignorados
-    ├── data\atlas.duckdb
-    └── artifacts\runs\<run-id>\
+Atlas\
+├── src\                         # núcleo Python versionado
+├── frontend\                    # terminal React/TypeScript
+├── config\                      # políticas declarativas versionadas
+├── docs\                        # contratos, etapas y ADR
+├── tests\                       # pruebas deterministas
+├── .venv\                       # entorno local; ignorado por Git
+└── .atlas-runtime\              # datos, ledgers y artefactos; ignorado por Git
+    ├── raw\                     # payloads originales y metadatos
+    ├── data\atlas.duckdb       # almacén analítico local
+    └── artifacts\              # informes, corridas y manifiestos
 ```
 
-Para separar los datos en el futuro, todavía puedes definir `ATLAS_HOME`:
+`.atlas-runtime` nunca debe subirse a GitHub. Credenciales, archivos `.env`, identificadores crudos
+del sistema operativo y datos personales tampoco pertenecen al repositorio. Para mover únicamente
+el estado mutable a otro disco:
 
 ```powershell
 $env:ATLAS_HOME = "D:\AtlasData"
 .\scripts\run-demo.ps1
 ```
 
-## Principios
+La API no entrega secretos ni rutas absolutas, rechaza escrituras y solo acepta hosts loopback.
 
-- Local primero y reproducible.
-- Cada dato, transformación, modelo y decisión debe tener procedencia.
-- Separación absoluta entre investigación y ejecución.
-- Evaluación temporal sin fuga de información y con costos.
-- Nada opera dinero real sin una aprobación humana explícita y límites independientes.
-- Los repositorios descargados son referencias o dependencias candidatas; no se copian completos.
+## Tecnología
 
-Consulta [la arquitectura](docs/ARCHITECTURE.md), [el objetivo de hoy](docs/TODAY.md) y
-[el registro de componentes](docs/COMPONENT_REGISTRY.md).
+| Capa | Base actual |
+|---|---|
+| Núcleo | Python 3.12 |
+| Transformación | Polars |
+| Consulta local | DuckDB |
+| Interfaz | React 19, TypeScript y Vite |
+| Modelos locales | Ollama, opcional y confinado a borradores |
+| Automatización | PowerShell y Programador de tareas de Windows |
+| Calidad | Pytest, Ruff y CI en Ubuntu/Windows |
+| Datos gratuitos | SEC/EDGAR, Tiingo EOD, World Bank, Wikidata, UN Comtrade y GDELT |
 
-> Atlas es software de investigación. No constituye asesoría financiera ni promete rendimientos.
+Atlas evita desplegar de inicio bases vectoriales, orquestadores o plataformas ML pesadas. Un
+componente externo solo se adopta mediante adaptador si supera una comparación reproducible de
+valor, seguridad, licencia y costo operativo. Consulta el
+[registro de componentes](docs/COMPONENT_REGISTRY.md).
+
+## Métricas que importan
+
+| Familia | Pregunta que debe responder Atlas |
+|---|---|
+| Integridad | ¿Cada cifra puede rastrearse hasta una fuente y un corte temporal? |
+| Cobertura | ¿Qué datos faltan y qué conclusiones quedan bloqueadas por ello? |
+| Evidencia | ¿El resultado se mantiene fuera de muestra y después de costos? |
+| Robustez | ¿Sobrevive a parámetros, cohortes, liquidez y escenarios adversos? |
+| Decisión | ¿Las probabilidades humanas están bien calibradas? |
+| Agentes | ¿Los borradores ahorran tiempo sin degradar citas ni exactitud? |
+| Operación | ¿Cada sesión fue capturada a tiempo y reconciliada sin diferencias? |
+| Riesgo | ¿Los límites detienen el sistema antes de que una idea se convierta en daño? |
+
+## Principios no negociables
+
+- **Local primero:** la laptop es la plataforma inicial y la nube es una optimización futura.
+- **Point-in-time:** publicación, observación, vigencia e ingesta son tiempos diferentes.
+- **Procedencia completa:** cada transformación conserva una ruta de evidencia.
+- **Fail closed:** ausencia, corrupción o ambigüedad bloquean; nunca se maquillan como éxito.
+- **Separación de funciones:** agentes proponen, controles permiten y personas aprueban.
+- **Complejidad ganada:** toda dependencia debe justificar memoria, costo y mantenimiento.
+- **No autopromoción:** ningún modelo, estrategia o agente puede declararse listo por sí mismo.
+- **Ejecución reversible:** cualquier futura ampliación empieza pequeña, observable y detenible.
+
+## Verificación y contribuciones
+
+Antes de proponer un cambio:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check . --no-cache
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider
+```
+
+Reglas esenciales:
+
+1. Las pruebas de la lógica central deben ser deterministas y no depender de internet.
+2. Ningún cambio puede introducir fuga temporal o perder linaje.
+3. Datos, secretos y artefactos generados permanecen fuera de Git.
+4. Una integración externa requiere licencia revisada, propietario, versión, health check y salida.
+5. Trading real solo puede discutirse mediante una tarea explícita y revisión humana separada.
+
+## Guía de documentación
+
+| Documento | Uso |
+|---|---|
+| [Roadmap](docs/ROADMAP.md) | Alcance aceptado y pendientes por fase |
+| [Arquitectura](docs/ARCHITECTURE.md) | Capas, contratos e invariantes |
+| [Seguridad](docs/SAFETY.md) | Fronteras entre investigación, propuesta, control y ejecución |
+| [Etapa 21](docs/STAGE_21.md) | Identidad local y continuidad prospectiva |
+| [API local](docs/LOCAL_API_CONTRACT.md) | Endpoints de solo lectura y límites |
+| [Componentes](docs/COMPONENT_REGISTRY.md) | Qué se adopta, evalúa o descarta |
+| [Historial de jornadas](docs/TODAY.md) | Definiciones de terminado de cada incremento |
+| [ADR](docs/adr/) | Decisiones técnicas y criterios para evolucionar |
+
+---
+
+**Atlas busca elevar la calidad de las decisiones, no fabricar certeza donde no existe.**
+
+Software de investigación experimental. Los resultados históricos y simulados no garantizan
+resultados futuros.
