@@ -24,4 +24,4 @@ jobs:
       - name: Static analysis
         run: python -m ruff check . --no-cache
       - name: Tests
-        run: python -m pytest -p no:cacheprovider --basetemp .atlas-runtime/pytest
+        run: python -m pytest -p no:cacheprovider --basetemp "${{ runner.temp }}/atlas-pytest"
