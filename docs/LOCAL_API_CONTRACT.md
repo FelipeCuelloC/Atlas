@@ -24,7 +24,7 @@ servicio premium. Por defecto vive en `http://127.0.0.1:8765/api`.
 | Endpoint | Proyección |
 |---|---|
 | `GET /api` | Contrato y recursos permitidos |
-| `GET /api/health` | Disponibilidad del runtime, almacén, terminal y corridas cuantitativas |
+| `GET /api/health` | Disponibilidad del runtime, almacén, terminal y corridas cuantitativas y mundiales |
 | `GET /api/status` | Resumen para el Control Center |
 | `GET /api/watchlist` | Empresas y cobertura del terminal |
 | `GET /api/companies/{ticker}` | Expediente y recursos disponibles |
@@ -32,16 +32,30 @@ servicio premium. Por defecto vive en `http://127.0.0.1:8765/api`.
 | `GET /api/quant/runs` | Registro de experimentos cuantitativos |
 | `GET /api/quant/runs/{run_id}` | Configuración, torneo, monitoreo, métricas, auditoría, estrés y linaje de una corrida |
 | `GET /api/quant/runs/{run_id}/{table}` | Curvas, folds, decisiones, comparación de estrategias, fundamentales point-in-time, posiciones u operaciones simuladas |
+| `GET /api/world/runs` | Registro de corridas del grafo y propagación mundial |
+| `GET /api/world/latest` | Último resumen, auditoría, previews y agentes asociados |
+| `GET /api/world/runs/{run_id}` | Detalle sellado de una corrida mundial |
+| `GET /api/world/runs/{run_id}/{table}` | Fuentes, entidades, relaciones, eventos, comercio, exposición o riesgo paginados |
+| `GET /api/world-agents/runs` | Historial de células de agentes especializados |
+| `GET /api/world-agents/latest` | Últimas propuestas, paquetes de evidencia y auditoría |
 | `GET /api/audits/latest` | Última auditoría de la etapa 2 |
 | `GET /api/automation/runs` | Historial de actualizaciones diarias |
 | `GET /api/operations/runs` | Historial de ciclos Research Operations |
 | `GET /api/operations/latest` | Última salud, alertas, auditoría y manifiesto operativo |
 | `GET /api/shadow/runs` | Historial de conciliaciones de cartera sombra |
 | `GET /api/shadow/latest` | Últimas cuentas, auditoría y manifiesto nocionales |
+| `GET /api/phase4/runs` | Historial de ciclos paper controlados |
+| `GET /api/phase4/latest` | Sesiones, reconciliación, límites y compuerta de promoción del último ciclo |
 | `GET /api/decisions/runs` | Historial de snapshots del Decision Journal |
 | `GET /api/decisions/latest` | Hipótesis, calibración y auditoría del último corte |
 | `GET /api/work/runs` | Historial de snapshots de la cola de investigación |
 | `GET /api/work/latest` | Propuestas, fuentes y auditoría de la última cola |
+| `GET /api/drafts/runs` | Historial de lotes del worker local |
+| `GET /api/drafts/latest` | Borradores citados, rechazos y auditoría del último lote |
+| `GET /api/draft-preflight/runs` | Historial de compuertas de relevancia sin modelo |
+| `GET /api/draft-preflight/latest` | Último ranking, cobertura, plan de lote, bloqueos y auditoría |
+| `GET /api/draft-reviews/runs` | Historial de revisiones humanas selladas |
+| `GET /api/draft-reviews/latest` | Último feedback y métricas agregadas; vacío real si no existe |
 
 Los recursos tabulares aceptan `offset` y `limit`. El límite máximo es 10.000 filas y la respuesta
 incluye `total`, `returned` y `has_more`.
@@ -60,6 +74,28 @@ v0.10 añade el Decision Journal. La API no puede crear, editar, resolver ni cam
 de hipótesis y conserva nulas la conclusión automática y la recomendación.
 v0.11 añade la Research Work Queue. La API puede mostrar propuestas y capacidades candidatas, pero
 no puede aprobarlas, delegarlas, ejecutarlas ni marcarlas como terminadas.
+v0.12 añade los resultados del worker Ollama. La API puede leer borradores y errores, pero no puede
+invocar el modelo, aceptar un borrador ni completar una tarea.
+v0.13 añade el Human Draft Review Bench. La API muestra feedback y métricas, pero no puede registrar,
+corregir ni atribuir una revisión humana.
+v0.14 añade Evidence Relevance Gate. La API muestra el preflight sellado, pero no puede invocar el
+modelo, cambiar umbrales ni desbloquear una tarea.
+v0.15 amplía esa proyección con ranking y estado de todas las candidatas. Mostrar `planned` no
+ejecuta el lote ni consume el presupuesto del worker.
+v0.16 añade `optimized-equity`, `optimization-diagnostics`, `execution-impact-summary`,
+`execution-impact-trades` y `execution-intraday`. El resumen también expone ciclo de vida,
+retornos terminales y salidas forzadas. Son artefactos de simulación: ningún endpoint puede crear
+una orden.
+v0.19 añade World Intelligence. Sus tablas permitidas son `sources`, `entities`, `relations`,
+`events`, `event-links`, `macro-observations`, `trade-flows`, `exposures`, `exposure-paths` y
+`risk-summary`. El preview de la última corrida está acotado y las tablas de exposición permanecen
+paginadas. La API no puede actualizar fuentes, ejecutar agentes, aceptar propuestas ni alterar el
+grafo.
+v0.20 añade la proyección de Fase 4. La API muestra evidencia paper, discrepancias, límites,
+permisos y requisitos de promoción, pero no puede accionar el kill switch, registrar aprobaciones,
+habilitar un bróker ni crear órdenes.
+v0.21 añade `session_continuity` y el estado saneado de `operator_identity`. Solo expone
+fingerprints agregados, estado de inscripción, captura y huecos; nunca el SID/UID original.
 Todas conservan `recommendation: null`, `investment_ready: false` y `live_trading: false`.
 
 ## Arranque

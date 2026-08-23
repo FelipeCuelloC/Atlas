@@ -11,8 +11,13 @@ import {
   demoEquity,
   demoEvidence,
   demoDecisionJournal,
+  demoDraftPreflight,
+  demoDraftReviews,
   demoMarket,
   demoMonthly,
+  demoOptimizedEquity,
+  demoOptimizationDiagnostics,
+  demoExecutionImpact,
   demoFundamentalsPit,
   demoQuantRun,
   demoQuantRuns,
@@ -21,10 +26,13 @@ import {
   demoForwardEvaluations,
   demoOperationsLatest,
   demoOperationsRuns,
+  demoPhase4Latest,
+  demoResearchDrafts,
   demoWorkQueue,
   demoStrategyComparison,
   demoStatus,
   demoWatchlist,
+  demoWorld,
 } from "./demo";
 import { useRemoteData } from "./hooks";
 import type {
@@ -37,6 +45,8 @@ import type {
   FundamentalPitRow,
   CapacitySummaryRow,
   RobustnessCostRow,
+  OptimizationDiagnosticRow,
+  ExecutionImpactSummaryRow,
   StatisticalEvidenceRow,
   ForwardEvaluationRow,
   StrategyComparisonRow,
@@ -44,14 +54,34 @@ import type {
   WatchlistResponse,
 } from "./types";
 
-type PageId = "overview" | "watchlist" | "company" | "quant" | "evidence" | "operations";
+type PageId = "overview" | "watchlist" | "company" | "quant" | "world" | "evidence" | "operations";
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const phase4RequirementLabels: Record<string, string> = {
+  mature_paper_forecasts: "Pronósticos paper maduros",
+  complete_forward_evaluations: "Evaluaciones forward completas",
+  observation_span_calendar_days: "Días calendario observados",
+  independent_reconciliation: "Reconciliación independiente",
+  operational_controls: "Límites operativos",
+  session_continuity: "Continuidad de sesiones",
+  operator_roles_ready: "Identidades owner/riesgo",
+};
+const phase4StatusLabels: Record<string, string> = {
+  collecting_evidence: "Recolectando evidencia",
+  awaiting_human_approvals: "Esperando aprobaciones humanas",
+  review_ready_execution_disabled: "Lista para revisión · ejecución OFF",
+};
+
+function phase4Value(value: number | boolean | null): string {
+  if (typeof value === "boolean") return value ? "Sí" : "No";
+  return value === null ? "Sin dato" : String(value);
+}
 
 const navItems: { id: PageId; label: string; icon: IconName; hint: string }[] = [
   { id: "overview", label: "Control Center", icon: "grid", hint: "Estado general" },
   { id: "watchlist", label: "Watchlist", icon: "briefcase", hint: "10 empresas" },
   { id: "company", label: "Expedientes", icon: "building", hint: "Investigación" },
   { id: "quant", label: "Quant Lab", icon: "chart", hint: "Simulación" },
+  { id: "world", label: "World Intel", icon: "grid", hint: "Grafo temporal" },
   { id: "evidence", label: "Evidencia", icon: "evidence", hint: "Trazabilidad" },
   { id: "operations", label: "Operaciones", icon: "pulse", hint: "Auditoría" },
 ];
@@ -61,6 +91,7 @@ const pageTitles: Record<PageId, { eyebrow: string; title: string; description: 
   watchlist: { eyebrow: "Cobertura", title: "Watchlist", description: "Calidad, vigencia y pendientes de cada expediente." },
   company: { eyebrow: "Inteligencia empresarial", title: "Expedientes", description: "Mercado, tesis, evidencia y valoración en contexto." },
   quant: { eyebrow: "Laboratorio", title: "Quant Lab", description: "Experimentos reproducibles, comparables y sin ejecución real." },
+  world: { eyebrow: "Inteligencia mundial", title: "World Intelligence", description: "Eventos, dependencias y exposición con fuente, confianza y vigencia." },
   evidence: { eyebrow: "Forense", title: "Evidence Explorer", description: "Cada cifra debe poder volver a su fuente." },
   operations: { eyebrow: "Sistema", title: "Operaciones", description: "Salud, actualizaciones y barreras de seguridad." },
 };
@@ -84,17 +115,17 @@ function formatDate(value?: string | null): string {
   return new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "short", year: "numeric" }).format(date);
 }
 
-function formatPercent(value?: number, digits = 1): string {
+function formatPercent(value?: number | null, digits = 1): string {
   return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(digits)}%` : "—";
 }
 
-function formatNumber(value?: number, digits = 1): string {
+function formatNumber(value?: number | null, digits = 1): string {
   return typeof value === "number" && Number.isFinite(value)
     ? new Intl.NumberFormat("es-CO", { maximumFractionDigits: digits }).format(value)
     : "—";
 }
 
-function formatUsd(value?: number): string {
+function formatUsd(value?: number | null): string {
   return typeof value === "number" && Number.isFinite(value)
     ? new Intl.NumberFormat("es-CO", {
         style: "currency",
@@ -177,7 +208,7 @@ function Sidebar({ page, open, onClose }: { page: PageId; open: boolean; onClose
       </nav>
       <div className="sidebar-foot">
         <div className="local-core"><span><StatusDot />Local core</span><small>Datos bajo tu control</small></div>
-        <span className="version">Atlas v0.11 · Work queue</span>
+        <span className="version">Atlas v0.21 · Controlled Paper</span>
       </div>
     </aside>
   );
@@ -356,10 +387,13 @@ function QuantPage() {
   const equityState = useRemoteData((signal) => atlasApi.quantTable<EquityPoint[]>(runId, "equity", signal), demoEquity, runId, hasLiveRun);
   const monthlyState = useRemoteData((signal) => atlasApi.quantTable<EquityPoint[]>(runId, "baseline-monthly", signal), demoMonthly, runId, hasLiveRun);
   const buyHoldState = useRemoteData((signal) => atlasApi.quantTable<EquityPoint[]>(runId, "baseline-buy-hold", signal), demoBuyHold, runId, hasLiveRun);
+  const optimizedEquityState = useRemoteData((signal) => atlasApi.quantTable<EquityPoint[]>(runId, "optimized-equity", signal), demoOptimizedEquity, runId, hasLiveRun);
   const comparisonState = useRemoteData((signal) => atlasApi.quantTable<StrategyComparisonRow[]>(runId, "strategy-comparison", signal), demoStrategyComparison, runId, hasLiveRun);
   const fundamentalsState = useRemoteData((signal) => atlasApi.quantTable<FundamentalPitRow[]>(runId, "fundamentals-pit", signal), demoFundamentalsPit, runId, hasLiveRun);
   const capacityState = useRemoteData((signal) => atlasApi.quantTable<CapacitySummaryRow[]>(runId, "capacity-summary", signal), demoCapacitySummary, runId, hasLiveRun);
   const robustnessState = useRemoteData((signal) => atlasApi.quantTable<RobustnessCostRow[]>(runId, "robustness-cost", signal), demoRobustnessCost, runId, hasLiveRun);
+  const optimizationState = useRemoteData((signal) => atlasApi.quantTable<OptimizationDiagnosticRow[]>(runId, "optimization-diagnostics", signal), demoOptimizationDiagnostics, runId, hasLiveRun);
+  const executionImpactState = useRemoteData((signal) => atlasApi.quantTable<ExecutionImpactSummaryRow[]>(runId, "execution-impact-summary", signal), demoExecutionImpact, runId, hasLiveRun);
   const statisticalEvidenceState = useRemoteData((signal) => atlasApi.quantTable<StatisticalEvidenceRow[]>(runId, "statistical-evidence", signal), demoStatisticalEvidence, runId, hasLiveRun);
   const forwardState = useRemoteData((signal) => atlasApi.quantTable<ForwardEvaluationRow[]>(runId, "forward-evaluations", signal), demoForwardEvaluations, runId, hasLiveRun);
   const summary = runState.data.summary;
@@ -377,6 +411,12 @@ function QuantPage() {
   const highFrictionRows = robustnessState.data.data.filter(
     (row) => row.transaction_cost_bps === 25,
   );
+  const latestOptimization = optimizationState.data.data.at(-1);
+  const optimizedStrategy = summary.optimization?.strategy_id ?? "robust_shrunk_mean_variance";
+  const impactAum = summary.optimization?.design_aum_usd ?? 1000000;
+  const impactRows = executionImpactState.data.data.filter(
+    (row) => row.strategy_id === optimizedStrategy && row.aum_usd === impactAum,
+  );
   const statisticalEvidenceRows = statisticalEvidenceState.data.data;
   const evidenceSummary = summary.evidence ?? {};
   const forwardSummary = summary.forward_validation ?? {};
@@ -384,15 +424,19 @@ function QuantPage() {
     (row) => !forwardSummary.current_forecast_id || row.forecast_id === forwardSummary.current_forecast_id,
   );
   const universeContract = summary.universe_contract ?? {};
+  const securityLifecycle = summary.security_lifecycle ?? {};
   const partialFallback = hasLiveRun && [
     runState,
     equityState,
     monthlyState,
     buyHoldState,
+    optimizedEquityState,
     comparisonState,
     fundamentalsState,
     capacityState,
     robustnessState,
+    optimizationState,
+    executionImpactState,
     statisticalEvidenceState,
     forwardState,
   ].some((state) => state.mode !== "live");
@@ -400,6 +444,7 @@ function QuantPage() {
     { name: "Factor Atlas", color: "#5adcb2", points: extractEquityPoints(equityState.data) },
     { name: "Equal weight mensual", color: "#2997ff", points: extractEquityPoints(monthlyState.data) },
     { name: "Buy & hold", color: "#bf5af2", points: extractEquityPoints(buyHoldState.data) },
+    { name: "Optimización robusta", color: "#ffcf70", points: extractEquityPoints(optimizedEquityState.data) },
   ];
   return (
     <div className="page-grid">
@@ -500,6 +545,32 @@ function QuantPage() {
         <div className="lineage-list">{recentFundamentals.map((row) => <span key={`${row.symbol}-${row.decision_date}`}><b>{row.symbol}</b><span><strong>Corte {formatDate(row.decision_date)}</strong><small>Presentado {formatDate(row.fundamental_filed_date)} · disponible {formatDate(row.fundamental_available_date)}</small></span><code>{row.fundamental_source_hashes.slice(0, 10)}</code></span>)}</div>
         {recentFundamentals.length === 0 ? <EmptyState icon="evidence" title="Sin factores completos" detail="Atlas no rellenará los fundamentales que falten." /> : null}
       </Card>
+      <Card className="span-6 optimization-card">
+        <CardHeader eyebrow="Estimación solo con historia previa" title="Optimización robusta OOS" aside={<Pill tone={summary.optimization?.status === "complete" ? "good" : "warn"}>{humanize(summary.optimization?.status)}</Pill>} />
+        <div className="optimization-hero"><strong>{formatNumber(summary.optimization?.metrics?.sharpe_zero_risk_free, 2)}</strong><span>Sharpe diagnóstico · sin selección automática</span></div>
+        <div className="optimization-facts">
+          <span><b>{formatNumber(latestOptimization?.training_observations, 0)}</b><small>sesiones de entrenamiento</small></span>
+          <span><b>{formatPercent(latestOptimization?.maximum_weight)}</b><small>peso máximo observado</small></span>
+          <span><b>{formatPercent(latestOptimization?.maximum_sector_weight)}</b><small>exposición sectorial máxima</small></span>
+          <span><b>{formatPercent(latestOptimization?.maximum_participation_at_design_aum, 3)}</b><small>participación al AUM de diseño</small></span>
+        </div>
+        <p className="tournament-note"><Icon name="shield" /> Media y covarianza se estiman antes de cada decisión; límites de activo, sector, liquidez y volatilidad son bloqueantes.</p>
+      </Card>
+      <Card className="span-6 impact-card">
+        <CardHeader eyebrow="Spread + raíz cuadrada del impacto" title="Execution Impact Lab" aside={<Pill tone="blue">0 órdenes</Pill>} />
+        <p className="capacity-rule">Curva intradía declarada, no ticks observados. Compara el costo esperado para {formatUsd(impactAum)} de AUM.</p>
+        <div className="impact-scenarios">
+          {impactRows.map((row) => (
+            <article key={`${row.scenario_id}-${row.aum_usd}`}>
+              <span>{humanize(row.scenario_id)}</span>
+              <strong>{formatNumber(row.mean_expected_cost_bps, 1)} bps</strong>
+              <small>máx. {formatNumber(row.maximum_expected_cost_bps, 1)} bps · p95 ADV {formatPercent(row.p95_participation_rate, 3)}</small>
+              <Pill tone={row.breach_rows ? "warn" : "good"}>{row.breach_rows} excesos</Pill>
+            </article>
+          ))}
+        </div>
+        <p className="tournament-note"><Icon name="shield" /> Diagnóstico de ejecución; no genera rutas, fills ni órdenes.</p>
+      </Card>
       <Card className="span-7 capacity-lab-card">
         <CardHeader eyebrow="Liquidez antes de decidir" title="Capacity Lab" aside={<Pill tone="blue">ADV causal</Pill>} />
         <p className="capacity-rule">Cada operación usa únicamente precio y volumen disponibles hasta la fecha de decisión. El límite diagnóstico es {formatPercent(summary.capacity?.participation_limit, 0)} del ADV diario.</p>
@@ -518,8 +589,8 @@ function QuantPage() {
       <Card className="span-5 universe-card">
         <CardHeader eyebrow="Integridad del universo" title="Membresía temporal" aside={<Pill tone={universeContract.survivorship_controlled ? "good" : "warn"}>{universeContract.survivorship_controlled ? "Controlado" : "Abierto"}</Pill>} />
         <div className="universe-mode"><Icon name="evidence" /><span><b>{humanize(universeContract.membership_mode)}</b><small>{universeContract.membership_records ?? 0} registros · {universeContract.symbols ?? 0} símbolos</small></span></div>
-        <div className="universe-facts"><span><b>{universeContract.survivorship_controlled ? "SÍ" : "NO"}</b><small>Supervivencia controlada</small></span><span><b>{universeContract.delistings_included ? "SÍ" : "NO"}</b><small>Delistings incluidos</small></span></div>
-        <p>{universeContract.backfilled_current_snapshot ? "El piloto actual retroproyecta la lista de hoy. El contrato ya puede recibir intervalos históricos, pero Atlas no oculta que esos datos aún faltan." : "Las decisiones respetan los intervalos efectivos declarados por símbolo."}</p>
+        <div className="universe-facts"><span><b>{universeContract.survivorship_controlled ? "SÍ" : "NO"}</b><small>Supervivencia controlada</small></span><span><b>{universeContract.delistings_included ? "SÍ" : "NO"}</b><small>Salidas incluidas</small></span><span><b>{securityLifecycle.verified_exit_events ?? 0}</b><small>Retornos terminales</small></span><span><b>{securityLifecycle.forced_primary_exits ?? 0}</b><small>Salidas realmente forzadas</small></span></div>
+        <p>{universeContract.backfilled_current_snapshot ? "El piloto actual retroproyecta la lista de hoy. Atlas lo conserva como comparación limitada." : `Las decisiones respetan intervalos efectivos y liquidan al último cierre verificado. Estado: ${humanize(securityLifecycle.status)}.`}</p>
       </Card>
       <Card className="span-12 robustness-card">
         <CardHeader eyebrow="Fricción extrema · 25 bps" title="Robustez por estrategia" aside={<Pill tone="purple">Sin selección automática</Pill>} />
@@ -543,6 +614,139 @@ function QuantPage() {
       <Card className="span-7 limitations-card">
         <CardHeader eyebrow="Lo que el número no cuenta" title="Limitaciones conocidas" />
         <ul>{(summary.known_limitations ?? []).map((limitation) => <li key={limitation}><Icon name="shield" /><span>{limitation}</span></li>)}</ul>
+      </Card>
+    </div>
+  );
+}
+
+function WorldIntelligencePage() {
+  const worldState = useRemoteData(atlasApi.latestWorld, demoWorld);
+  const world = worldState.data;
+  const summary = world.summary;
+  const counts = summary.counts;
+  const agents = world.world_agents;
+  const risks = useMemo(
+    () => [...world.risk_summary].sort((a, b) => Math.abs(b.net_pressure) - Math.abs(a.net_pressure)).slice(0, 8),
+    [world.risk_summary],
+  );
+  const events = useMemo(
+    () => [...world.events].sort((a, b) => b.severity - a.severity).slice(0, 6),
+    [world.events],
+  );
+  const tradeFlows = world.trade_flows.filter((flow) => flow.status === "available").slice(0, 6);
+  const entityTypes = Object.entries(summary.entity_types ?? {}).sort(([, a], [, b]) => b - a);
+  const auditPassed = record(world.audit).blocking_checks_passed === true;
+
+  return (
+    <div className="page-grid world-grid">
+      <Card className="span-8 world-hero">
+        <div>
+          <span className="eyebrow"><StatusDot active={auditPassed} /> Corrida mundial verificable</span>
+          <h2>Un mapa causal del mundo,<br /><em>no una bola de cristal.</em></h2>
+          <p>Atlas enlaza hechos públicos, relaciones corporativas y comercio para mostrar por qué una entidad puede estar expuesta. Cada camino conserva su fuente, confianza y vigencia.</p>
+          <div className="world-provider-row">
+            {summary.providers.map((provider) => <span key={provider}>{humanize(provider)}</span>)}
+          </div>
+        </div>
+        <div className="world-graph" aria-label="Capas conectadas del grafo temporal">
+          <i className="graph-edge edge-a" /><i className="graph-edge edge-b" /><i className="graph-edge edge-c" />
+          <span className="graph-core"><AtlasMark /><b>ATLAS</b></span>
+          <span className="graph-node node-company">Empresas</span>
+          <span className="graph-node node-country">Países</span>
+          <span className="graph-node node-event">Eventos</span>
+          <span className="graph-node node-asset">Activos</span>
+        </div>
+      </Card>
+
+      <Card className="span-4 world-audit-card">
+        <CardHeader eyebrow="Trust layer" title="Integridad de la corrida" aside={<Pill tone={auditPassed ? "good" : "warn"}>{auditPassed ? "Aprobada" : "Revisar"}</Pill>} />
+        <div className="world-audit-score"><strong>{auditPassed ? "PASS" : "HOLD"}</strong><span>controles bloqueantes</span></div>
+        <div className="world-run-facts">
+          <span><b>{formatDate(summary.observed_at)}</b><small>observado</small></span>
+          <span><b>{world.tables.length}</b><small>tablas trazables</small></span>
+          <span><b>{summary.orders_sent}</b><small>órdenes</small></span>
+        </div>
+        <code>{summary.run_id}</code>
+      </Card>
+
+      <Card className="span-3 metric-card"><Metric label="Entidades" value={formatNumber(counts.entities, 0)} detail={`${entityTypes.length} tipos canónicos`} tone="mint" /></Card>
+      <Card className="span-3 metric-card"><Metric label="Relaciones" value={formatNumber(counts.relations, 0)} detail="Con confianza y vigencia" tone="blue" /></Card>
+      <Card className="span-3 metric-card"><Metric label="Eventos" value={formatNumber(counts.events, 0)} detail={`${formatNumber(counts.event_links, 0)} enlaces`} tone="amber" /></Card>
+      <Card className="span-3 metric-card"><Metric label="Exposiciones" value={formatNumber(counts.exposures, 0)} detail="Caminos reproducibles" tone="purple" /></Card>
+
+      <Card className="span-7 world-risk-card">
+        <CardHeader eyebrow="Exposure radar" title="Presión diagnóstica por entidad" aside={<Pill tone="warn">No es probabilidad</Pill>} />
+        <div className="risk-list">
+          {risks.map((risk) => {
+            const magnitude = Math.min(Math.abs(risk.net_pressure), 1);
+            const opportunity = risk.net_pressure < 0;
+            return (
+              <article key={risk.entity_id}>
+                <span className="risk-rank">{risk.entity_type.slice(0, 2).toUpperCase()}</span>
+                <span className="risk-copy"><b>{risk.entity_name}</b><small>{humanize(risk.entity_type)} · {risk.event_count} eventos</small></span>
+                <span className="risk-track"><i className={opportunity ? "opportunity" : "adverse"} style={{ width: `${magnitude * 100}%` }} /></span>
+                <strong className={opportunity ? "opportunity" : "adverse"}>{formatNumber(risk.net_pressure, 3)}</strong>
+              </article>
+            );
+          })}
+        </div>
+        <p className="world-method-note"><Icon name="shield" /> Índice conservador de exposición transmitida; no estima retorno, pérdida ni probabilidad de un evento.</p>
+      </Card>
+
+      <Card className="span-5 world-event-card">
+        <CardHeader eyebrow="Event stream" title="Eventos con mayor severidad" aside={<Pill tone={worldState.mode === "live" ? "good" : "warn"}>{worldState.mode === "live" ? "API" : "Demo"}</Pill>} />
+        <div className="world-event-list">
+          {events.map((event) => (
+            <article key={event.event_id}>
+              <i className={event.tone < 0 ? "adverse" : "opportunity"} />
+              <span><b>{event.title}</b><small>{formatDate(event.event_time)} · {humanize(event.event_type)}</small></span>
+              {event.source_url ? <a href={event.source_url} target="_blank" rel="noreferrer" aria-label={`Abrir fuente de ${event.title}`}><Icon name="arrow" /></a> : null}
+            </article>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="span-5 world-trade-card">
+        <CardHeader eyebrow="Supply chains" title="Dependencias comerciales observadas" aside={<Pill tone="blue">UN Comtrade</Pill>} />
+        <div className="trade-list">
+          {tradeFlows.map((flow) => (
+            <article key={`${flow.reporter_iso3}-${flow.partner_iso3}-${flow.commodity_code}`}>
+              <span className="trade-route"><b>{flow.reporter_iso3}</b><Icon name="arrow" /><b>{flow.partner_iso3}</b></span>
+              <span><b>{flow.commodity_name}</b><small>HS {flow.commodity_code} · {flow.period}</small></span>
+              <span className="trade-value"><b>{formatUsd(flow.bilateral_value_usd)}</b><small>{formatPercent(flow.bilateral_share)} bilateral</small></span>
+            </article>
+          ))}
+          {tradeFlows.length === 0 ? <EmptyState icon="evidence" title="Sin flujos disponibles" detail="La fuente pública no devolvió observaciones para este corte." /> : null}
+        </div>
+      </Card>
+
+      <Card className="span-7 world-agents-card">
+        <CardHeader eyebrow="Research cell" title="Agentes especializados" aside={<Pill tone="purple">Revisión humana</Pill>} />
+        <div className="agent-score-strip">
+          <span><b>{agents?.summary.agents ?? 0}</b><small>agentes</small></span>
+          <span><b>{agents?.summary.evidence_items ?? 0}</b><small>evidencias selladas</small></span>
+          <span><b>{agents?.summary.model_successes ?? 0}/{agents?.summary.model_requests ?? 0}</b><small>borradores válidos</small></span>
+          <span><b>{agents?.summary.accepted_proposals ?? 0}</b><small>aceptados</small></span>
+        </div>
+        <div className="world-agent-list">
+          {agents?.proposals.map((proposal) => (
+            <article key={proposal.proposal_id}>
+              <i><Icon name="evidence" /></i>
+              <span><b>{proposal.agent_name}</b><small>{proposal.evidence_ids.length} evidencias · {humanize(proposal.model_status)}</small><p>{proposal.overview}</p></span>
+              <Pill tone="warn">Sin revisar</Pill>
+            </article>
+          )) ?? <EmptyState icon="evidence" title="Sin propuestas" detail="Ejecuta los agentes sobre una corrida mundial completa." />}
+        </div>
+      </Card>
+
+      <Card className="span-12 world-governance-card">
+        <div><span className="eyebrow">Frontera de seguridad</span><h2>World Intelligence explica exposición; no decide una inversión.</h2></div>
+        <div className="world-governance-facts">
+          <span><StatusDot active /> Fuentes trazadas</span>
+          <span><StatusDot active /> Revisión humana</span>
+          <span><StatusDot active={false} /> Recomendación nula</span>
+          <span><StatusDot active={false} /> Trading apagado</span>
+        </div>
       </Card>
     </div>
   );
@@ -605,14 +809,28 @@ function OperationsPage({ status }: { status: StatusResponse }) {
   const automationState = useRemoteData(atlasApi.automationRuns, demoAutomation);
   const operationsState = useRemoteData(atlasApi.latestOperations, demoOperationsLatest);
   const historyState = useRemoteData(atlasApi.operationsRuns, demoOperationsRuns);
+  const phase4State = useRemoteData(atlasApi.latestPhase4, demoPhase4Latest);
   const workState = useRemoteData(atlasApi.latestWork, demoWorkQueue);
+  const draftState = useRemoteData(atlasApi.latestDrafts, demoResearchDrafts);
+  const preflightState = useRemoteData(atlasApi.latestDraftPreflight, demoDraftPreflight);
+  const reviewState = useRemoteData(atlasApi.latestDraftReviews, demoDraftReviews);
   const operations = operationsState.data;
+  const phase4 = phase4State.data;
   const health = operations.health;
   const cycleStatus = operations.summary.status;
   const shadow = operations.summary.shadow_portfolio;
   const work = workState.data;
+  const drafts = draftState.data;
+  const preflight = preflightState.data.summary;
+  const reviewMetrics = reviewState.data.metrics;
+  const latestReview = reviewState.data.latest_review;
   const operationsConnected = operationsState.mode === "live";
   const healthy = operationsConnected && cycleStatus === "complete" && health.status === "healthy";
+  const phase4Connected = phase4State.mode === "live";
+  const phase4Healthy = phase4Connected
+    && phase4.reconciliation.blocking_checks_passed
+    && phase4.controls.hard_limits_passed
+    && phase4.session_continuity.blocking_checks_passed;
   const systemChecks = [
     ["API Research Ops", operationsConnected, API_BASE],
     ["Almacén analítico", health.warehouse.available, "DuckDB local"],
@@ -623,9 +841,50 @@ function OperationsPage({ status }: { status: StatusResponse }) {
   ] as const;
   return (
     <div className="page-grid">
+      <Card className="span-12 phase4-card">
+        <CardHeader
+          eyebrow="Fase 4 · Operación controlada"
+          title="Evidencia real antes de cualquier piloto"
+          aside={<Pill tone={phase4Connected ? "good" : "warn"}>{phase4Connected ? "API" : "Demo"}</Pill>}
+        />
+        <div className="phase4-layout">
+          <div className="phase4-state" role="status">
+            <span className="eyebrow"><StatusDot active={phase4Healthy} /> {phase4StatusLabels[phase4.summary.status] ?? humanize(phase4.summary.status)}</span>
+            <h2>{phase4.promotion.evidence_ready ? "Evidencia lista para revisión humana." : "Atlas está acumulando historial prospectivo."}</h2>
+            <p>{phase4Connected ? `Corte ${formatDate(phase4.summary.as_of)}. Solo cuentan sesiones posteriores al pronóstico y capturadas a tiempo.` : "Vista demostrativa: conecta la API local para ver la evidencia real de esta laptop."}</p>
+            <div className="phase4-metrics">
+              <span><b>{phase4.paper_sessions.prospective_eligible_sessions}/{phase4.paper_sessions.minimum_mature_sessions}</b><small>sesiones por pronóstico</small></span>
+              <span><b>{phase4.paper_sessions.mature_forecasts}/{phase4.paper_sessions.minimum_mature_forecasts}</b><small>pronósticos maduros</small></span>
+              <span><b>{phase4.reconciliation.discrepancies}</b><small>discrepancias</small></span>
+              <span><b>{phase4.session_continuity.missing_sessions}</b><small>sesiones perdidas</small></span>
+            </div>
+          </div>
+          <div className="promotion-gate">
+            <span className="eyebrow">Compuerta de promoción</span>
+            <div className="promotion-requirements">
+              {phase4.requirements.map((requirement) => (
+                <span key={requirement.id}>
+                  <StatusDot active={requirement.passed} />
+                  <span><b>{phase4RequirementLabels[requirement.id] ?? humanize(requirement.id)}</b><small>{phase4Value(requirement.actual)} / {phase4Value(requirement.required)}</small></span>
+                  <Pill tone={requirement.passed ? "good" : "blue"}>{requirement.passed ? "Listo" : "Pendiente"}</Pill>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="phase4-barriers">
+          <span><Icon name="shield" /><b>Kill switch</b><small>{phase4.controls.paper_kill_switch_engaged ? "ACTIVADO" : "Disponible"}</small></span>
+          <span><Icon name="check" /><b>Reconciliación</b><small>{phase4.reconciliation.blocking_checks_passed ? "Aprobada" : "Bloqueada"}</small></span>
+          <span><Icon name="pulse" /><b>Continuidad</b><small>{phase4.session_continuity.blocking_checks_passed ? `${formatNumber(phase4.session_continuity.capture_rate * 100, 1)}% capturado` : `${phase4.session_continuity.missing_sessions} faltantes`}</small></span>
+          <span><Icon name="shield" /><b>Identidades</b><small>{phase4.operator_identity.roles_ready_for_pilot_review ? "Owner + riesgo separados" : "Inscripción pendiente"}</small></span>
+          <span><Icon name="clock" /><b>Aprobaciones</b><small>{phase4.promotion.approvals_complete ? "Completas" : "Aún no aplican"}</small></span>
+          <span><Icon name="shield" /><b>Ejecución real</b><small>Deshabilitada</small></span>
+          <span><Icon name="pulse" /><b>Órdenes</b><small>{phase4.orders_sent}</small></span>
+        </div>
+      </Card>
       <Card className="span-7 operations-hero">
         <span className="eyebrow"><StatusDot active={healthy} /> Ciclo autónomo · {humanize(cycleStatus)}</span>
-        <h2>{healthy ? "Atlas está operativo." : operationsConnected ? "Atlas necesita atención." : "Esperando el primer ciclo v0.11."}</h2>
+        <h2>{healthy ? "Atlas está operativo." : operationsConnected ? "Atlas necesita atención." : "Esperando el primer ciclo v0.13."}</h2>
         <p>{operationsConnected ? `Último corte ${formatDate(operations.summary.as_of)}. El sistema observa, valida y alerta; ninguna etapa puede enviar órdenes.` : "El endpoint operativo aún no está disponible. Los valores visibles en esta tarjeta son demostrativos y no describen el runtime local."}</p>
         <div className="ops-health-line">
           <span><b>{health.market_data.symbols ?? 0}</b><small>símbolos</small></span>
@@ -641,7 +900,7 @@ function OperationsPage({ status }: { status: StatusResponse }) {
         <p>La API admite GET y OPTIONS. No existe un camino de órdenes desde esta interfaz.</p>
       </Card>
       <Card className="span-5 checks-card">
-        <CardHeader eyebrow="Diagnóstico v0.11" title="Controles del sistema" aside={<Pill tone={operationsState.mode === "live" ? "good" : "warn"}>{operationsState.mode === "live" ? "API" : "Demo"}</Pill>} />
+        <CardHeader eyebrow="Diagnóstico v0.13" title="Controles del sistema" aside={<Pill tone={operationsState.mode === "live" ? "good" : "warn"}>{operationsState.mode === "live" ? "API" : "Demo"}</Pill>} />
         <div className="check-list">{systemChecks.map(([label, ok, detail]) => <span key={label}><StatusDot active={ok} /><span><b>{label}</b><small>{detail}</small></span><Pill tone={ok ? "good" : label === "Trading en vivo" ? "blue" : "warn"}>{ok ? "OK" : label === "Trading en vivo" ? "OFF" : "Revisar"}</Pill></span>)}</div>
       </Card>
       <Card className="span-7 automation-card">
@@ -687,10 +946,62 @@ function OperationsPage({ status }: { status: StatusResponse }) {
         </div>
         <p className="work-rule"><Icon name="shield" /> La cola solo organiza propuestas trazables: red, cambios de código, credenciales, bróker y órdenes permanecen en cero.</p>
       </Card>
+      <Card className="span-12 local-drafts-card">
+        <CardHeader eyebrow="Local Draft Worker v0.12" title="Ollama redacta; una persona decide" aside={<Pill tone={draftState.mode === "live" ? "good" : "warn"}>{draftState.mode === "live" ? "API" : "Demo"}</Pill>} />
+        <div className="relevance-gate-strip" role="status">
+          <span><StatusDot active={preflight.status === "ready"} /><b>Evidence Planner v0.15</b></span>
+          <span><b>{preflight.tasks_ready}/{preflight.tasks_inspected}</b> relevantes</span>
+          <span><b>{preflight.tasks_planned}</b> planificadas</span>
+          <span><b>{preflight.tasks_blocked}</b> bloqueados</span>
+          <span><b>{preflight.model_requests}</b> llamadas al modelo</span>
+          <Pill tone={preflightState.mode === "live" && preflight.status === "ready" ? "good" : preflight.status === "blocked" ? "warn" : "blue"}>{preflightState.mode === "live" ? humanize(preflight.status) : "Demo"}</Pill>
+        </div>
+        <div className="draft-layout">
+          <div className="draft-summary">
+            <span><b>{drafts.summary.drafts_created}</b><small>borradores citados</small></span>
+            <span><b>{drafts.summary.review_pending}</b><small>revisión pendiente</small></span>
+            <span><b>{drafts.summary.drafts_rejected}</b><small>salidas rechazadas</small></span>
+            <span><b>{drafts.summary.accepted_drafts}</b><small>aceptados</small></span>
+            <code>{drafts.summary.model} · {humanize(drafts.summary.endpoint_scope)} · intento {drafts.summary.attempt_number}/{drafts.summary.maximum_attempts_per_queue}</code>
+          </div>
+          <div className="draft-list">
+            {drafts.drafts.length ? drafts.drafts.slice(0, 4).map((draft) => (
+              <article key={draft.task_id}>
+                <i><Icon name="evidence" /></i>
+                <span><b>{draft.research_question}</b><small>{draft.ticker} · {draft.observations.length} observaciones citadas</small><p>{draft.overview}</p></span>
+                <Pill tone="warn">Sin revisar</Pill>
+              </article>
+            )) : <EmptyState icon="evidence" title="Aún no hay borradores locales" detail="La cola permanece intacta hasta una corrida explícita del worker." />}
+          </div>
+        </div>
+        <p className="draft-rule"><Icon name="shield" /> Los borradores no completan tareas, no cambian tesis y no se convierten en recomendaciones. Internet externo, credenciales, bróker y órdenes permanecen en cero.</p>
+      </Card>
+      <Card className="span-12 review-bench-card">
+        <CardHeader eyebrow="Human Review Bench v0.13" title="Medimos utilidad, no confianza ciega" aside={<Pill tone={reviewState.mode === "live" ? "good" : "warn"}>{reviewState.mode === "live" ? "API" : "Demo"}</Pill>} />
+        <div className="review-bench-layout">
+          <div className="review-metrics">
+            <span><b>{reviewMetrics.reviews_total}</b><small>revisiones humanas</small></span>
+            <span><b>{reviewMetrics.useful_reviews}</b><small>útiles</small></span>
+            <span><b>{reviewMetrics.needs_revision_reviews}</b><small>requieren ajuste</small></span>
+            <span><b>{reviewMetrics.rejected_reviews}</b><small>rechazadas</small></span>
+            <span><b>{reviewMetrics.total_minutes_saved}</b><small>minutos ahorrados</small></span>
+          </div>
+          {latestReview ? (
+            <article className="latest-review">
+              <i><Icon name="evidence" /></i>
+              <span><b>{latestReview.ticker ?? "Atlas"} · {humanize(latestReview.verdict)}</b><small>Citas {humanize(latestReview.citation_check)} · relevancia {humanize(latestReview.relevance_check)} · hechos {humanize(latestReview.factual_check)}</small><p>{latestReview.minutes_saved} minutos declarados como ahorro humano.</p></span>
+              <Pill tone={latestReview.verdict === "useful" ? "good" : latestReview.verdict === "rejected" ? "warn" : "purple"}>{humanize(latestReview.verdict)}</Pill>
+            </article>
+          ) : (
+            <EmptyState icon="evidence" title="Esperando tu primera evaluación" detail="Atlas no calificará sus propios borradores. Una persona debe revisar citas, relevancia y hechos." />
+          )}
+        </div>
+        <p className="review-rule"><Icon name="shield" /> Registrar utilidad no acepta el borrador ni completa su tarea. Hasta 10 revisiones, cualquier tasa permanece como muestra insuficiente.</p>
+      </Card>
       <Card className="span-12 audit-card">
         <div><span className="eyebrow">Política de producto</span><h2>Escalamos capacidad, no riesgo silencioso.</h2></div>
         <p>Los futuros flujos mutables exigirán permisos separados, confirmación humana, idempotencia y auditoría propia.</p>
-        <Pill tone="purple">Work Queue v0.11</Pill>
+        <Pill tone="purple">Batch Planner v0.15</Pill>
       </Card>
     </div>
   );
@@ -715,6 +1026,7 @@ export function App() {
       case "watchlist": return <WatchlistPage watchlist={watchlistState.data} />;
       case "company": return <CompanyPage watchlist={watchlistState.data} />;
       case "quant": return <QuantPage />;
+      case "world": return <WorldIntelligencePage />;
       case "evidence": return <EvidencePage watchlist={watchlistState.data} />;
       case "operations": return <OperationsPage status={statusState.data} />;
       default: return <OverviewPage status={statusState.data} watchlist={watchlistState.data} mode={mode} loading={statusState.loading || watchlistState.loading} />;

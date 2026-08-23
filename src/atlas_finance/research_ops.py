@@ -24,6 +24,11 @@ from atlas_finance.quant.forward_validation import (
     inspect_forward_ledger,
 )
 from atlas_finance.quant.pipeline import QuantRunError, run_quant_baseline
+from atlas_finance.research_drafts import (
+    ResearchDraftError,
+    ResearchDraftOutcome,
+    update_research_drafts,
+)
 from atlas_finance.research_work_queue import (
     ResearchWorkQueueError,
     ResearchWorkQueueOutcome,
@@ -118,8 +123,10 @@ def run_research_operations(
     shadow_portfolio_path: Path | None = None,
     decision_journal_path: Path | None = None,
     work_queue_path: Path | None = None,
+    research_drafts_path: Path | None = None,
     now: datetime | None = None,
     quant_runner: QuantRunner = run_quant_baseline,
+    draft_transport: Callable[[str, bytes, float], bytes] | None = None,
 ) -> ResearchOpsOutcome:
     """Run one idempotent, research-only operational cycle."""
     runtime_root = runtime_root.resolve()
@@ -128,6 +135,8 @@ def run_research_operations(
         raise ResearchOpsError("now must be timezone-aware")
     observed_at = observed_at.astimezone(UTC)
     config = load_research_ops_config(operations_config_path)
+    if research_drafts_path is not None and work_queue_path is None:
+        raise ResearchOpsError("research drafts require the work queue contract")
     state_root = runtime_root / "state"
     state_root.mkdir(parents=True, exist_ok=True)
 
@@ -153,6 +162,8 @@ def run_research_operations(
             config_paths.append(decision_journal_path)
         if work_queue_path is not None:
             config_paths.append(work_queue_path)
+        if research_drafts_path is not None:
+            config_paths.append(research_drafts_path)
         config_fingerprint = _configuration_fingerprint(*config_paths)
         input_fingerprint = _hash_json(
             {
@@ -201,6 +212,7 @@ def run_research_operations(
         shadow_outcome: ShadowPortfolioOutcome | None = None
         decision_outcome: DecisionJournalOutcome | None = None
         work_outcome: ResearchWorkQueueOutcome | None = None
+        draft_outcome: ResearchDraftOutcome | None = None
         if blocking:
             steps.append(
                 {
@@ -403,6 +415,66 @@ def run_research_operations(
                     }
                 )
 
+        if research_drafts_path is not None:
+            if work_outcome is not None:
+                try:
+                    draft_outcome = update_research_drafts(
+                        runtime_root,
+                        as_of=as_of,
+                        config_path=research_drafts_path,
+                        work_run_id=work_outcome.run_id,
+                        now=observed_at,
+                        transport=draft_transport,
+                    )
+                    draft_status = str(draft_outcome.summary["status"])
+                    steps.append(
+                        {
+                            "id": "local_research_drafts",
+                            "status": draft_status,
+                            "detail": draft_outcome.run_id,
+                        }
+                    )
+                    if draft_status == "partial":
+                        alerts.append(
+                            _alert(
+                                "local_research_drafts_partial",
+                                severity="warning",
+                                message=(
+                                    "One or more local-model drafts were rejected; "
+                                    "no work task was completed."
+                                ),
+                                action="Inspect the draft errors before the next sealed queue.",
+                                observed_at=observed_at,
+                                blocking=False,
+                            )
+                        )
+                except (ResearchDraftError, OSError, ValueError) as exc:
+                    alerts.append(
+                        _alert(
+                            "local_research_drafts_failed",
+                            severity="critical",
+                            message=f"Local research draft batch failed: {exc}",
+                            action="Preserve the queue and inspect its evidence bindings.",
+                            observed_at=observed_at,
+                            blocking=True,
+                        )
+                    )
+                    steps.append(
+                        {
+                            "id": "local_research_drafts",
+                            "status": "failed",
+                            "detail": str(exc),
+                        }
+                    )
+            else:
+                steps.append(
+                    {
+                        "id": "local_research_drafts",
+                        "status": "blocked",
+                        "detail": "sealed research work queue unavailable",
+                    }
+                )
+
         postflight = inspect_research_health(runtime_root, as_of=as_of, config=config)
         postflight_alerts = _health_alerts(postflight, observed_at=observed_at)
         existing_alert_ids = {str(alert["id"]) for alert in alerts}
@@ -450,6 +522,7 @@ def run_research_operations(
                 decision_outcome.summary if decision_outcome is not None else None
             ),
             "work_queue": work_outcome.summary if work_outcome is not None else None,
+            "research_drafts": draft_outcome.summary if draft_outcome is not None else None,
             "research_ready": research_ready,
             "investment_ready": False,
             "live_trading": False,
@@ -477,6 +550,8 @@ def run_research_operations(
             _write_json(artifact_dir / "decision_journal.json", decision_outcome.summary)
         if work_outcome is not None:
             _write_json(artifact_dir / "work_queue.json", work_outcome.summary)
+        if draft_outcome is not None:
+            _write_json(artifact_dir / "research_drafts.json", draft_outcome.summary)
         manifest = {
             "schema_version": OPS_LEDGER_SCHEMA,
             "run_id": run_id,
@@ -762,6 +837,19 @@ def _operations_audit(
                 and summary["work_queue"].get("tasks_executed") == 0
                 and summary["work_queue"].get("automatic_execution") is None
                 and summary["work_queue"].get("orders_sent") == 0
+            ),
+            True,
+        ),
+        _check(
+            "research_drafts_human_review_only",
+            summary.get("research_drafts") is None
+            or (
+                isinstance(summary["research_drafts"], dict)
+                and summary["research_drafts"].get("accepted_drafts") == 0
+                and summary["research_drafts"].get("work_tasks_completed") == 0
+                and summary["research_drafts"].get("external_network_requests") == 0
+                and summary["research_drafts"].get("orders_sent") == 0
+                and summary["research_drafts"].get("automatic_acceptance") is None
             ),
             True,
         ),

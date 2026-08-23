@@ -29,6 +29,12 @@ from atlas_finance.quant.evidence import (
     evaluate_statistical_evidence,
     load_evidence_config,
 )
+from atlas_finance.quant.execution_impact import (
+    ExecutionImpactError,
+    ExecutionImpactResult,
+    analyze_execution_impact,
+    load_execution_impact_config,
+)
 from atlas_finance.quant.forward_validation import (
     ForwardValidationError,
     ForwardValidationResult,
@@ -41,6 +47,12 @@ from atlas_finance.quant.monitoring import build_quant_monitoring
 from atlas_finance.quant.portfolio import (
     build_equal_weight_decisions,
     build_strategy_decisions,
+)
+from atlas_finance.quant.robust_optimization import (
+    RobustOptimizationError,
+    RobustOptimizationResult,
+    load_optimization_config,
+    run_walk_forward_optimization,
 )
 from atlas_finance.quant.strategies import StrategyConfigError, load_strategy_registry
 from atlas_finance.quant.tournament import run_strategy_tournament, tournament_payload
@@ -76,6 +88,9 @@ def run_quant_baseline(
     strategies_path: Path | None = None,
     universe_path: Path | None = None,
     capacity_path: Path | None = None,
+    optimization_path: Path | None = None,
+    execution_impact_path: Path | None = None,
+    exit_returns_path: Path | None = None,
     evidence_path: Path | None = None,
     forward_validation_path: Path | None = None,
 ) -> QuantRunOutcome:
@@ -93,6 +108,12 @@ def run_quant_baseline(
         capacity_config = load_capacity_config(
             capacity_path or config_path.with_name("quant_capacity.json")
         )
+        optimization_config = load_optimization_config(
+            optimization_path or config_path.with_name("quant_optimization.json")
+        )
+        execution_impact_config = load_execution_impact_config(
+            execution_impact_path or config_path.with_name("quant_execution_impact.json")
+        )
         evidence_config = load_evidence_config(
             evidence_path or config_path.with_name("quant_evidence.json")
         )
@@ -106,6 +127,8 @@ def run_quant_baseline(
         StrategyConfigError,
         UniverseConfigError,
         CapacityConfigError,
+        RobustOptimizationError,
+        ExecutionImpactError,
         EvidenceConfigError,
         ForwardValidationError,
     ) as exc:
@@ -114,6 +137,11 @@ def run_quant_baseline(
     if universe.backfilled_current_snapshot and set(watchlist) != set(universe.symbols):
         raise QuantRunError(
             "current snapshot universe symbols must exactly match the operational watchlist"
+        )
+    exit_events = _load_exit_events(exit_returns_path)
+    if universe.survivorship_controlled and exit_events is None:
+        raise QuantRunError(
+            "survivorship-controlled universe requires verified --exit-returns"
         )
     experiment_symbols = list(universe.symbols)
     if set(evidence_config.strategy_ids) != {
@@ -163,24 +191,39 @@ def run_quant_baseline(
             dataset.features,
             factor_decisions,
             transaction_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
         )
         monthly = run_portfolio_backtest(
             dataset.features,
             monthly_decisions,
             transaction_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
         )
         buy_hold = run_portfolio_backtest(
             dataset.features,
             buy_hold_decisions,
             transaction_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
         )
-    except (QuantDatasetError, ValueError) as exc:
+        optimization = run_walk_forward_optimization(
+            dataset.features,
+            quant_config=config,
+            optimization_config=optimization_config,
+        )
+        optimized = run_portfolio_backtest(
+            dataset.features,
+            optimization.decisions,
+            transaction_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
+        )
+    except (QuantDatasetError, RobustOptimizationError, ValueError) as exc:
         raise QuantRunError(str(exc)) from exc
 
     replay = run_portfolio_backtest(
         dataset.features,
         factor_decisions,
         transaction_cost_bps=config.costs.total_bps,
+        exit_events=exit_events,
     )
     deterministic_replay = _backtests_equal(factor, replay)
     active_dates = factor.equity.filter(pl.col("invested_weight_end") > 1e-12)["date"].to_list()
@@ -196,6 +239,7 @@ def run_quant_baseline(
             registry=strategy_registry,
             config=config,
             folds=folds,
+            exit_events=exit_events,
         )
     except ValueError as exc:
         raise QuantRunError(str(exc)) from exc
@@ -211,6 +255,7 @@ def run_quant_baseline(
         },
         "equal_weight_monthly": summarize_backtest(monthly.equity),
         "equal_weight_buy_hold": summarize_backtest(buy_hold.equity),
+        optimization_config.strategy_id: summarize_backtest(optimized.equity),
     }
     complete_experiments = {
         experiment.spec.strategy_id: experiment
@@ -218,23 +263,33 @@ def run_quant_baseline(
         if experiment.backtest is not None
     }
     try:
+        trades_by_strategy = {
+            strategy_id: experiment.backtest.trades
+            for strategy_id, experiment in complete_experiments.items()
+            if experiment.backtest is not None
+        }
+        trades_by_strategy[optimization_config.strategy_id] = optimized.trades
+        decisions_by_strategy = {
+            strategy_id: experiment.decisions
+            for strategy_id, experiment in complete_experiments.items()
+        }
+        decisions_by_strategy[optimization_config.strategy_id] = optimization.decisions
         capacity = analyze_capacity(
             dataset.features,
-            trades_by_strategy={
-                strategy_id: experiment.backtest.trades
-                for strategy_id, experiment in complete_experiments.items()
-                if experiment.backtest is not None
-            },
+            trades_by_strategy=trades_by_strategy,
             config=capacity_config,
+        )
+        execution_impact = analyze_execution_impact(
+            dataset.features,
+            trades_by_strategy=trades_by_strategy,
+            config=execution_impact_config,
         )
         robustness = run_cost_robustness(
             dataset.features,
-            decisions_by_strategy={
-                strategy_id: experiment.decisions
-                for strategy_id, experiment in complete_experiments.items()
-            },
+            decisions_by_strategy=decisions_by_strategy,
             cost_scenarios_bps=capacity_config.cost_scenarios_bps,
             base_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
         )
         evidence = evaluate_statistical_evidence(
             {
@@ -248,7 +303,12 @@ def run_quant_baseline(
             folds=folds,
             config=evidence_config,
         )
-    except (CapacityConfigError, EvidenceConfigError, ValueError) as exc:
+    except (
+        CapacityConfigError,
+        ExecutionImpactError,
+        EvidenceConfigError,
+        ValueError,
+    ) as exc:
         raise QuantRunError(f"capacity, robustness or evidence analysis failed: {exc}") from exc
     previous_run_dir = _latest_quant_run_directory(runtime_root)
     monitoring = build_quant_monitoring(
@@ -262,6 +322,7 @@ def run_quant_baseline(
         dataset.features,
         factor_decisions,
         base_cost_bps=config.costs.total_bps,
+        exit_events=exit_events,
     )
     latest_portfolio = _latest_portfolio(factor_decisions)
     try:
@@ -290,10 +351,21 @@ def run_quant_baseline(
         tournament=tournament,
         universe=universe,
         capacity=capacity,
+        optimization=optimization,
+        optimized_backtest=optimized,
+        execution_impact=execution_impact,
+        exit_events=exit_events,
         evidence=evidence,
         forward_validation=forward_validation,
     )
 
+    exit_fingerprint_frame = (
+        exit_events
+        if exit_events is not None
+        else pl.DataFrame(
+            schema={"symbol": pl.String, "last_trade_date": pl.Date, "status": pl.String}
+        )
+    )
     core_fingerprint = _frames_sha256(
         factor_decisions,
         factor.equity,
@@ -306,6 +378,14 @@ def run_quant_baseline(
         tournament.fundamentals,
         capacity.trades,
         capacity.summary,
+        optimization.decisions,
+        optimization.diagnostics,
+        optimized.equity,
+        optimized.trades,
+        execution_impact.trade_scenarios,
+        execution_impact.bucket_schedule,
+        execution_impact.summary,
+        exit_fingerprint_frame,
         robustness,
         evidence.oos_returns,
         evidence.summary,
@@ -326,6 +406,23 @@ def run_quant_baseline(
         "universe": experiment_symbols,
         "universe_policy": config.universe_policy,
         "universe_contract": universe.summary(),
+        "security_lifecycle": {
+            "status": (
+                "verified"
+                if universe.survivorship_controlled and exit_events is not None
+                else "current_snapshot_limitation"
+            ),
+            "verified_exit_events": exit_events.height if exit_events is not None else 0,
+            "forced_primary_exits": factor.trades.filter(
+                pl.col("event_type") == "forced_delisting_exit"
+            ).height,
+            "liquidation_policy": (
+                "last_verified_close_on_or_before_delisting"
+                if exit_events is not None
+                else None
+            ),
+            "recommendation": None,
+        },
         "data_start": dataset.start_date.isoformat(),
         "data_end": dataset.end_date.isoformat(),
         "factor_metrics": metrics["factor_momentum_low_volatility"],
@@ -353,6 +450,29 @@ def run_quant_baseline(
             "strategy_scenarios": capacity.payload["strategy_scenarios"],
             "fully_covered_scenarios": capacity.payload["fully_covered_scenarios"],
             "automatic_aum": None,
+        },
+        "optimization": {
+            "status": optimization.payload["status"],
+            "policy": optimization.payload["policy"],
+            "strategy_id": optimization.payload["strategy_id"],
+            "decision_count": optimization.payload["decision_count"],
+            "training_sessions": optimization_config.training_sessions,
+            "asset_max_weight": optimization_config.max_weight,
+            "sector_max_weight": optimization_config.sector_max_weight,
+            "design_aum_usd": optimization_config.design_aum_usd,
+            "metrics": metrics[optimization_config.strategy_id],
+            "automatic_selection": None,
+            "recommendation": None,
+        },
+        "execution_impact": {
+            "status": execution_impact.payload["status"],
+            "policy": execution_impact.payload["policy"],
+            "trade_scenarios": execution_impact.payload["trade_scenarios"],
+            "intraday_bucket_rows": execution_impact.payload["intraday_bucket_rows"],
+            "coverage_fraction": execution_impact.payload["coverage_fraction"],
+            "observed_intraday_data": False,
+            "orders_created": 0,
+            "recommendation": None,
         },
         "robustness": {
             "status": "complete" if not robustness.is_empty() else "unavailable",
@@ -424,6 +544,8 @@ def run_quant_baseline(
         "availability_policy": "next_bar",
         "universe_policy": config.universe_policy,
         "point_in_time_vendor_vintages": False,
+        "immutable_adjustment_snapshot_archived": bool(dataset.source_hashes),
+        "historical_exit_snapshot_archived": exit_events is not None,
         "fundamental_availability_policy": (
             "SEC filed_date strictly before decision; usable next calendar day"
         ),
@@ -431,6 +553,8 @@ def run_quant_baseline(
         "universe_contract": universe.summary(),
         "universe_contract_sha256": universe.contract_sha256,
         "capacity_policy": capacity_config.policy,
+        "optimization_policy": optimization_config.policy,
+        "execution_impact_policy": execution_impact_config.policy,
         "evidence_policy": evidence_config.policy,
         "evidence_cohort_id": evidence_config.cohort_id,
         "evidence_contract_sha256": evidence_config.contract_sha256,
@@ -461,10 +585,24 @@ def run_quant_baseline(
     tournament.fundamentals.write_csv(output_dir / "fundamentals_pit.csv")
     capacity.summary.write_csv(output_dir / "capacity_summary.csv")
     capacity.trades.write_csv(output_dir / "capacity_trades.csv")
+    optimization.decisions.write_csv(output_dir / "optimized_decisions.csv")
+    optimization.diagnostics.write_csv(output_dir / "optimization_diagnostics.csv")
+    optimized.equity.write_csv(output_dir / "optimized_equity.csv")
+    optimized.positions.write_csv(output_dir / "optimized_positions.csv")
+    optimized.trades.write_csv(output_dir / "optimized_trades.csv")
+    execution_impact.trade_scenarios.write_csv(
+        output_dir / "execution_impact_trades.csv"
+    )
+    execution_impact.bucket_schedule.write_csv(
+        output_dir / "execution_intraday_schedule.csv"
+    )
+    execution_impact.summary.write_csv(output_dir / "execution_impact_summary.csv")
     robustness.write_csv(output_dir / "robustness_cost_scenarios.csv")
     evidence.oos_returns.write_csv(output_dir / "oos_returns.csv")
     evidence.summary.write_csv(output_dir / "statistical_evidence_summary.csv")
     forward_validation.evaluations.write_csv(output_dir / "forward_evaluations.csv")
+    if exit_events is not None:
+        exit_events.write_csv(output_dir / "verified_exit_returns.csv")
     strategy_root = output_dir / "strategies"
     for experiment in tournament.experiments:
         strategy_dir = strategy_root / experiment.spec.strategy_id
@@ -488,6 +626,8 @@ def run_quant_baseline(
     _write_json(output_dir / "monitoring.json", monitoring)
     _write_json(output_dir / "universe_contract.json", universe.to_dict())
     _write_json(output_dir / "capacity.json", capacity.payload)
+    _write_json(output_dir / "optimization.json", optimization.payload)
+    _write_json(output_dir / "execution_impact.json", execution_impact.payload)
     _write_json(output_dir / "evidence_contract.json", evidence_config.to_dict())
     _write_json(output_dir / "statistical_evidence.json", evidence.payload)
     _write_json(output_dir / "forward_validation.json", forward_validation.payload)
@@ -520,7 +660,14 @@ def run_quant_baseline(
         "strategy_registry": strategy_registry.to_dict(),
         "universe_contract": universe.to_dict(),
         "universe_contract_sha256": universe.contract_sha256,
+        "exit_returns_sha256": (
+            hashlib.sha256(exit_events.write_csv().encode("utf-8")).hexdigest()
+            if exit_events is not None
+            else None
+        ),
         "capacity_config": capacity_config.to_dict(),
+        "optimization_config": optimization_config.to_dict(),
+        "execution_impact_config": execution_impact_config.to_dict(),
         "evidence_config": evidence_config.to_dict(),
         "evidence_contract_sha256": evidence_config.contract_sha256,
         "forward_validation_config": forward_config.to_dict(),
@@ -560,6 +707,10 @@ def _audit_run(
     tournament: Any,
     universe: Any,
     capacity: CapacityResult,
+    optimization: RobustOptimizationResult,
+    optimized_backtest: PortfolioBacktest,
+    execution_impact: ExecutionImpactResult,
+    exit_events: pl.DataFrame | None,
     evidence: EvidenceResult,
     forward_validation: ForwardValidationResult,
 ) -> dict[str, object]:
@@ -638,6 +789,41 @@ def _audit_run(
         if not capacity.summary.is_empty()
         else 0.0
     )
+    optimization_complete = optimization.diagnostics.filter(pl.col("status") == "complete")
+    optimization_temporal = bool(
+        not optimization_complete.is_empty()
+        and optimization_complete.select(
+            (pl.col("training_end") < pl.col("decision_date")).all().alias("ok")
+        ).item()
+        and optimization_complete["constraints_passed"].all()
+    )
+    optimized_cost_identity = bool(
+        optimized_backtest.equity.select(
+            (
+                (
+                    pl.col("net_return")
+                    - (pl.col("gross_return") - pl.col("transaction_cost"))
+                )
+                .abs()
+                .max()
+                < 1e-12
+            ).alias("ok")
+        ).item()
+    )
+    impact_complete = execution_impact.trade_scenarios.filter(
+        pl.col("status") == "complete"
+    )
+    execution_temporal = bool(
+        not impact_complete.is_empty()
+        and impact_complete.select(
+            (
+                (pl.col("market_state_as_of_date") <= pl.col("decision_date"))
+                & (pl.col("decision_date") < pl.col("execution_date"))
+            )
+            .all()
+            .alias("ok")
+        ).item()
+    )
     evidence_oos_integrity = bool(
         not evidence.oos_returns.is_empty()
         and set(evidence.oos_returns["sample_role"].unique().to_list())
@@ -668,6 +854,22 @@ def _audit_run(
                 pl.col("evaluation_start_date") > pl.col("issued_as_of")
             ).all().alias("ok")
         ).item()
+    )
+    expected_exit_keys = {
+        (membership.symbol, membership.valid_to)
+        for membership in universe.memberships
+        if membership.valid_to is not None
+    }
+    supplied_exit_keys = (
+        {
+            (str(row[0]), row[1])
+            for row in exit_events.select("symbol", "last_trade_date").iter_rows()
+        }
+        if exit_events is not None
+        else set()
+    )
+    exit_coverage = bool(
+        not universe.survivorship_controlled or expected_exit_keys == supplied_exit_keys
     )
     checks = [
         _check("feature_time", bool(temporal["feature_time"]), True, "features end at decision"),
@@ -767,6 +969,17 @@ def _audit_run(
             ),
         ),
         _check(
+            "verified_exit_return_coverage",
+            exit_coverage,
+            bool(universe.survivorship_controlled),
+            (
+                f"{len(supplied_exit_keys)}/{len(expected_exit_keys)} closed membership "
+                "intervals have exact verified terminal returns"
+                if universe.survivorship_controlled
+                else "not claimed for the current-snapshot research universe"
+            ),
+        ),
+        _check(
             "capacity_temporal_integrity",
             capacity_temporal,
             True,
@@ -777,6 +990,38 @@ def _audit_run(
             capacity_coverage >= 0.90,
             False,
             f"minimum ADV coverage across strategy/AUM scenarios is {capacity_coverage:.1%}",
+        ),
+        _check(
+            "robust_optimization_oos",
+            optimization.payload["status"] == "complete" and optimization_temporal,
+            True,
+            (
+                f"{optimization_complete.height} rebalance decisions use only prior returns "
+                "and pass asset, sector, liquidity and volatility constraints"
+            ),
+        ),
+        _check(
+            "robust_optimization_cost_identity",
+            optimized_cost_identity,
+            True,
+            "optimized net return equals gross return minus explicit transaction cost",
+        ),
+        _check(
+            "execution_impact_temporal_integrity",
+            execution_temporal,
+            True,
+            "spread, volatility and ADV scenarios end by the decision date",
+        ),
+        _check(
+            "intraday_impact_scenarios",
+            execution_impact.payload["status"] == "complete"
+            and execution_impact.bucket_schedule.height > 0
+            and execution_impact.payload["orders_created"] == 0,
+            True,
+            (
+                f"{execution_impact.bucket_schedule.height} scenario bucket rows model "
+                "intraday liquidity without creating orders"
+            ),
         ),
         _check(
             "statistical_evidence_oos_only",
@@ -854,16 +1099,17 @@ def _audit_run(
             else []
         ),
         (
-            "Adjusted prices are the provider's current historical view; Atlas does not yet store "
-            "point-in-time adjustment vintages."
+            "Adjusted prices retain immutable source hashes and retrieval snapshots, but no "
+            "pre-Atlas vendor vintages exist; historical revisions before collection cannot be "
+            "reconstructed."
         ),
         (
-            "Capacity uses a trailing daily-dollar-volume proxy; intraday spread, market impact, "
-            "queue position and liquidation dynamics remain unmodeled."
+            "Intraday liquidity is a declared U-shaped scenario curve rather than observed "
+            "quotes; queue position, halts, auctions and fill uncertainty remain unobserved."
         ),
         (
-            "Factor weights are fixed research assumptions and were not learned in the "
-            "validation folds."
+            "The robust optimizer is a retrospective walk-forward diagnostic and is not an "
+            "automatic strategy promotion or deployable portfolio recommendation."
         ),
         (
             "SEC filing dates enforce economic point-in-time availability, but Company Facts "
@@ -897,10 +1143,14 @@ def _audit_run(
                 "status": "resolved" if universe.survivorship_controlled else "open",
                 "blocking": False,
             },
-            {"id": "adjustment_vintage_bias", "status": "open", "blocking": False},
+            {
+                "id": "adjustment_vintage_bias",
+                "status": "mitigated_with_immutable_current_snapshots",
+                "blocking": False,
+            },
             {
                 "id": "market_impact_unmodeled",
-                "status": "open_with_daily_capacity_proxy",
+                "status": "resolved_with_declared_intraday_scenarios",
                 "blocking": False,
             },
             {
@@ -928,11 +1178,114 @@ def _audit_run(
     }
 
 
+def _load_exit_events(path: Path | None) -> pl.DataFrame | None:
+    if path is None:
+        return None
+    if not path.is_file():
+        raise QuantRunError(f"verified exit-return artifact does not exist: {path}")
+    try:
+        frame = pl.read_csv(
+            path,
+            try_parse_dates=True,
+            schema_overrides={
+                "symbol": pl.String,
+                "price_source_hash": pl.String,
+                "status": pl.String,
+                "liquidation_policy": pl.String,
+            },
+        )
+    except (OSError, pl.exceptions.PolarsError) as exc:
+        raise QuantRunError(f"cannot read verified exit-return artifact {path}: {exc}") from exc
+    required = {
+        "symbol",
+        "delisting_date",
+        "last_trade_date",
+        "previous_trade_date",
+        "exit_adjusted_close",
+        "previous_adjusted_close",
+        "exit_return",
+        "price_source_hash",
+        "status",
+        "liquidation_policy",
+    }
+    missing = sorted(required.difference(frame.columns))
+    if missing:
+        raise QuantRunError(f"verified exit-return artifact is missing columns: {missing}")
+    if frame.is_empty():
+        raise QuantRunError("verified exit-return artifact is empty")
+    try:
+        frame = frame.with_columns(
+            pl.col("symbol").cast(pl.String).str.strip_chars().str.to_uppercase(),
+            *(pl.col(column).cast(pl.Date) for column in (
+                "delisting_date",
+                "last_trade_date",
+                "previous_trade_date",
+            )),
+            pl.col("exit_adjusted_close").cast(pl.Float64),
+            pl.col("previous_adjusted_close").cast(pl.Float64),
+            pl.col("exit_return").cast(pl.Float64),
+        )
+    except pl.exceptions.PolarsError as exc:
+        raise QuantRunError(f"verified exit-return artifact has invalid types: {exc}") from exc
+    null_keys = frame.select(
+        pl.any_horizontal(
+            pl.col(column).is_null()
+            for column in (
+                "symbol",
+                "delisting_date",
+                "last_trade_date",
+                "previous_trade_date",
+                "exit_adjusted_close",
+                "previous_adjusted_close",
+                "exit_return",
+                "price_source_hash",
+                "status",
+                "liquidation_policy",
+            )
+        ).any()
+    ).item()
+    if bool(null_keys):
+        raise QuantRunError("verified exit-return artifact contains null contract fields")
+    if set(frame["status"].unique().to_list()) != {"complete"}:
+        raise QuantRunError("every verified exit-return row must have status=complete")
+    if set(frame["liquidation_policy"].unique().to_list()) != {
+        "last_verified_close_on_or_before_delisting"
+    }:
+        raise QuantRunError("verified exit-return artifact has an unsupported liquidation policy")
+    invalid = frame.filter(
+        (pl.col("previous_trade_date") >= pl.col("last_trade_date"))
+        | (pl.col("last_trade_date") > pl.col("delisting_date"))
+        | (pl.col("exit_adjusted_close") <= 0)
+        | (pl.col("previous_adjusted_close") <= 0)
+        | ~pl.col("exit_return").is_finite()
+        | (pl.col("price_source_hash").str.len_chars() != 64)
+        | (
+            (
+                pl.col("exit_adjusted_close") / pl.col("previous_adjusted_close") - 1.0
+            )
+            .sub(pl.col("exit_return"))
+            .abs()
+            > 1e-12
+        )
+    )
+    if not invalid.is_empty():
+        raise QuantRunError(
+            f"verified exit-return artifact has {invalid.height} invalid or inconsistent rows"
+        )
+    duplicates = frame.group_by(["symbol", "last_trade_date"]).len().filter(
+        pl.col("len") > 1
+    )
+    if not duplicates.is_empty():
+        raise QuantRunError("verified exit-return artifact contains duplicate exit events")
+    return frame.sort(["last_trade_date", "symbol"])
+
+
 def _run_stress_tests(
     features: pl.DataFrame,
     decisions: pl.DataFrame,
     *,
     base_cost_bps: float,
+    exit_events: pl.DataFrame | None = None,
 ) -> dict[str, object]:
     scenarios: dict[str, object] = {}
     for name, cost_bps in (
@@ -941,7 +1294,12 @@ def _run_stress_tests(
         ("double_cost", base_cost_bps * 2.0),
         ("high_friction_25bps", 25.0),
     ):
-        result = run_portfolio_backtest(features, decisions, transaction_cost_bps=cost_bps)
+        result = run_portfolio_backtest(
+            features,
+            decisions,
+            transaction_cost_bps=cost_bps,
+            exit_events=exit_events,
+        )
         summary = summarize_backtest(result.equity)
         scenarios[name] = {
             "transaction_cost_bps": cost_bps,

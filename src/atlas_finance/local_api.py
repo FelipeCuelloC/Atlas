@@ -85,6 +85,25 @@ class AtlasApiRouter:
                 offset=self._integer(query, "offset", default=0),
                 limit=self._integer(query, "limit", default=2_000),
             )
+        if segments == ["api", "world", "runs"]:
+            return self.model.world_runs(limit=self._integer(query, "limit", default=50))
+        if segments == ["api", "world", "latest"]:
+            return self.model.latest_world()
+        if len(segments) == 4 and segments[:3] == ["api", "world", "runs"]:
+            return self.model.world_run(segments[3])
+        if len(segments) == 5 and segments[:3] == ["api", "world", "runs"]:
+            return self.model.world_table(
+                segments[3],
+                segments[4],
+                offset=self._integer(query, "offset", default=0),
+                limit=self._integer(query, "limit", default=2_000),
+            )
+        if segments == ["api", "world-agents", "runs"]:
+            return self.model.world_agent_runs(
+                limit=self._integer(query, "limit", default=50)
+            )
+        if segments == ["api", "world-agents", "latest"]:
+            return self.model.latest_world_agents()
         if segments == ["api", "audits", "latest"]:
             return self.model.latest_audit()
         if segments == ["api", "automation", "runs"]:
@@ -97,6 +116,10 @@ class AtlasApiRouter:
             return self.model.shadow_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "shadow", "latest"]:
             return self.model.latest_shadow()
+        if segments == ["api", "phase4", "runs"]:
+            return self.model.phase4_runs(limit=self._integer(query, "limit", default=50))
+        if segments == ["api", "phase4", "latest"]:
+            return self.model.latest_phase4()
         if segments == ["api", "decisions", "runs"]:
             return self.model.decision_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "decisions", "latest"]:
@@ -105,6 +128,20 @@ class AtlasApiRouter:
             return self.model.work_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "work", "latest"]:
             return self.model.latest_work()
+        if segments == ["api", "drafts", "runs"]:
+            return self.model.draft_runs(limit=self._integer(query, "limit", default=50))
+        if segments == ["api", "drafts", "latest"]:
+            return self.model.latest_drafts()
+        if segments == ["api", "draft-preflight", "runs"]:
+            return self.model.draft_preflight_runs(
+                limit=self._integer(query, "limit", default=50)
+            )
+        if segments == ["api", "draft-preflight", "latest"]:
+            return self.model.latest_draft_preflight()
+        if segments == ["api", "draft-reviews", "runs"]:
+            return self.model.draft_review_runs(limit=self._integer(query, "limit", default=50))
+        if segments == ["api", "draft-reviews", "latest"]:
+            return self.model.latest_draft_reviews()
         raise FrontendDataNotFound(f"unknown endpoint: /{'/'.join(segments)}")
 
     @staticmethod
@@ -125,16 +162,30 @@ class AtlasApiRouter:
                 "GET /api/quant/runs",
                 "GET /api/quant/runs/{run_id}",
                 "GET /api/quant/runs/{run_id}/{table}",
+                "GET /api/world/runs",
+                "GET /api/world/latest",
+                "GET /api/world/runs/{run_id}",
+                "GET /api/world/runs/{run_id}/{table}",
+                "GET /api/world-agents/runs",
+                "GET /api/world-agents/latest",
                 "GET /api/audits/latest",
                 "GET /api/automation/runs",
                 "GET /api/operations/runs",
                 "GET /api/operations/latest",
                 "GET /api/shadow/runs",
                 "GET /api/shadow/latest",
+                "GET /api/phase4/runs",
+                "GET /api/phase4/latest",
                 "GET /api/decisions/runs",
                 "GET /api/decisions/latest",
                 "GET /api/work/runs",
                 "GET /api/work/latest",
+                "GET /api/drafts/runs",
+                "GET /api/drafts/latest",
+                "GET /api/draft-preflight/runs",
+                "GET /api/draft-preflight/latest",
+                "GET /api/draft-reviews/runs",
+                "GET /api/draft-reviews/latest",
             ],
             "company_resources": [
                 "market",
@@ -159,10 +210,27 @@ class AtlasApiRouter:
                 "fundamentals-pit",
                 "capacity-summary",
                 "capacity-trades",
+                "optimized-equity",
+                "optimization-diagnostics",
+                "execution-impact-summary",
+                "execution-impact-trades",
+                "execution-intraday",
                 "robustness-cost",
                 "oos-returns",
                 "statistical-evidence",
                 "forward-evaluations",
+            ],
+            "world_tables": [
+                "sources",
+                "entities",
+                "relations",
+                "events",
+                "event-links",
+                "macro-observations",
+                "trade-flows",
+                "exposures",
+                "exposure-paths",
+                "risk-summary",
             ],
         }
 

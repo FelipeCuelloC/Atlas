@@ -19,8 +19,11 @@ from atlas_finance.connectors.alpha_vantage import AlphaVantageClient
 from atlas_finance.connectors.market_data import MarketDataClient, MarketDataError
 from atlas_finance.connectors.sec import SecClient, SecError
 from atlas_finance.connectors.tiingo import TiingoClient
+from atlas_finance.connectors.world_common import WorldSourceError
+from atlas_finance.control_plane import ControlPlaneError, record_kill_switch_action
 from atlas_finance.daily import DailyRunError, run_daily
 from atlas_finance.decision_journal import DecisionJournalError, update_decision_journal
+from atlas_finance.draft_review import DraftReviewError, record_draft_review
 from atlas_finance.financials import (
     FinancialNormalizationError,
     build_financial_normalization,
@@ -31,8 +34,23 @@ from atlas_finance.local_api import (
     serve_local_api,
 )
 from atlas_finance.market import build_market_history
+from atlas_finance.operator_identity import (
+    OperatorIdentityError,
+    approve_role_enrollment,
+    bootstrap_owner,
+    operator_identity_status,
+    request_role_enrollment,
+)
+from atlas_finance.phase4_pipeline import Phase4CycleError, run_phase4_cycle
 from atlas_finance.pipeline import run_demo
+from atlas_finance.promotion_gate import PromotionGateError, record_pilot_approval
+from atlas_finance.quant.lifecycle_pipeline import LifecycleRunError, run_lifecycle_ingestion
 from atlas_finance.quant.pipeline import QuantRunError, run_quant_baseline
+from atlas_finance.research_drafts import (
+    ResearchDraftError,
+    preflight_research_drafts,
+    update_research_drafts,
+)
 from atlas_finance.research_ops import ResearchOpsError, run_research_operations
 from atlas_finance.research_work_queue import (
     ResearchWorkQueueError,
@@ -44,6 +62,9 @@ from atlas_finance.storage import Warehouse
 from atlas_finance.terminal import build_terminal
 from atlas_finance.thesis import ThesisError, add_thesis_hypothesis
 from atlas_finance.valuation import ValuationError, load_valuation_scenarios
+from atlas_finance.world.agents import WorldAgentError, run_world_agent_council
+from atlas_finance.world.pipeline import WorldIntelligenceError, run_world_intelligence
+from atlas_finance.world.temporal_graph import TemporalGraphError
 
 
 def _doctor(runtime_root: Path) -> int:
@@ -331,6 +352,9 @@ def _quant_run(args: argparse.Namespace, runtime_root: Path) -> int:
             strategies_path=args.strategies,
             universe_path=args.universe,
             capacity_path=args.capacity,
+            optimization_path=args.optimization,
+            execution_impact_path=args.execution_impact,
+            exit_returns_path=args.exit_returns,
             evidence_path=args.evidence,
             forward_validation_path=args.forward_validation,
         )
@@ -345,6 +369,90 @@ def _quant_run(args: argparse.Namespace, runtime_root: Path) -> int:
                 "report": str(outcome.report_path),
                 "artifacts": str(outcome.artifact_dir),
                 "warehouse": str(outcome.warehouse_path),
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _lifecycle_run(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_lifecycle_ingestion(
+            runtime_root,
+            config_path=args.config,
+            tiingo_api_key=os.environ.get("TIINGO_API_KEY"),
+            optimization_template_path=args.optimization_template,
+            refresh_directory=args.refresh_directory,
+            refresh_verifications=args.refresh_verifications,
+            refresh_prices=args.refresh_prices,
+            offline=args.offline,
+        )
+    except LifecycleRunError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "universe": str(outcome.universe_path),
+                "exit_returns": str(outcome.exit_returns_path),
+                "optimization": str(outcome.optimization_path),
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _world_run(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_world_intelligence(
+            runtime_root,
+            config_path=args.config,
+            offline=args.offline,
+        )
+    except (WorldIntelligenceError, WorldSourceError, TemporalGraphError) as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "report": str(outcome.artifact_dir / "report.html"),
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _world_agents(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_world_agent_council(
+            runtime_root,
+            world_run_id=args.world_run,
+            model=args.model,
+            endpoint=args.endpoint,
+            use_ollama=not args.deterministic_only,
+        )
+    except WorldAgentError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
                 "summary": outcome.summary,
             },
             indent=2,
@@ -369,6 +477,7 @@ def _research_operations(args: argparse.Namespace, runtime_root: Path) -> int:
             shadow_portfolio_path=args.shadow_portfolio,
             decision_journal_path=args.decision_journal,
             work_queue_path=args.work_queue,
+            research_drafts_path=args.research_drafts,
         )
     except ResearchOpsError as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
@@ -412,6 +521,130 @@ def _shadow_portfolio(args: argparse.Namespace, runtime_root: Path) -> int:
     return 0
 
 
+def _phase4_run(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = run_phase4_cycle(
+            runtime_root,
+            as_of=args.as_of,
+            shadow_config_path=args.shadow_config,
+            paper_session_config_path=args.paper_session_config,
+            continuity_config_path=args.continuity_config,
+            reconciliation_config_path=args.reconciliation_config,
+            control_config_path=args.control_config,
+            promotion_config_path=args.promotion_config,
+            quant_run_id=args.quant_run,
+        )
+    except Phase4CycleError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _paper_kill_switch(args: argparse.Namespace, runtime_root: Path) -> int:
+    action = (
+        "engage_paper_kill_switch"
+        if args.state == "engage"
+        else "release_paper_kill_switch"
+    )
+    try:
+        event = record_kill_switch_action(
+            runtime_root,
+            action=action,
+            actor_id=args.actor,
+            actor_role=args.role,
+            reason=args.reason,
+            confirmation=args.confirmation,
+        )
+    except ControlPlaneError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "success", "event": event}, indent=2))
+    return 0
+
+
+def _pilot_review(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        event = record_pilot_approval(
+            runtime_root,
+            evidence_fingerprint=args.evidence_fingerprint,
+            actor_id=args.actor,
+            actor_role=args.role,
+            decision=args.decision,
+            reason=args.reason,
+            confirmation=args.confirmation,
+        )
+    except PromotionGateError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "success", "event": event}, indent=2))
+    return 0
+
+
+def _operator_bootstrap(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        event = bootstrap_owner(
+            runtime_root,
+            actor_id=args.actor,
+            confirmation=args.confirmation,
+        )
+    except OperatorIdentityError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "success", "event": event}, indent=2))
+    return 0
+
+
+def _operator_request(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        event = request_role_enrollment(
+            runtime_root,
+            actor_id=args.actor,
+            actor_role=args.role,
+            reason=args.reason,
+        )
+    except OperatorIdentityError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "success", "event": event}, indent=2))
+    return 0
+
+
+def _operator_approve(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        event = approve_role_enrollment(
+            runtime_root,
+            request_id=args.request_id,
+            sponsor_actor_id=args.sponsor,
+            confirmation=args.confirmation,
+        )
+    except OperatorIdentityError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({"status": "success", "event": event}, indent=2))
+    return 0
+
+
+def _operator_status(runtime_root: Path) -> int:
+    try:
+        status = operator_identity_status(runtime_root)
+    except OperatorIdentityError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(status, indent=2))
+    return 0
+
+
 def _decision_journal(args: argparse.Namespace, runtime_root: Path) -> int:
     try:
         outcome = update_decision_journal(
@@ -452,6 +685,91 @@ def _research_work_queue(args: argparse.Namespace, runtime_root: Path) -> int:
             {
                 "status": "success",
                 "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _research_drafts(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = update_research_drafts(
+            runtime_root,
+            as_of=args.as_of,
+            config_path=args.config,
+            work_run_id=args.work_run,
+        )
+    except ResearchDraftError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _research_draft_preflight(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = preflight_research_drafts(
+            runtime_root,
+            as_of=args.as_of,
+            config_path=args.config,
+            work_run_id=args.work_run,
+        )
+    except ResearchDraftError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "run_id": outcome.run_id,
+                "artifacts": str(outcome.artifact_dir),
+                "idempotent_replay": outcome.idempotent_replay,
+                "summary": outcome.summary,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _draft_review(args: argparse.Namespace, runtime_root: Path) -> int:
+    try:
+        outcome = record_draft_review(
+            runtime_root,
+            draft_run_id=args.draft_run,
+            task_id=args.task_id,
+            verdict=args.verdict,
+            citation_check=args.citation_check,
+            relevance_check=args.relevance_check,
+            factual_check=args.factual_check,
+            minutes_saved=args.minutes_saved,
+            reviewer_label=args.reviewer,
+            note=args.note,
+            human_confirmed=args.confirm_human_review,
+        )
+    except DraftReviewError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                "review_id": outcome.review_id,
                 "artifacts": str(outcome.artifact_dir),
                 "idempotent_replay": outcome.idempotent_replay,
                 "summary": outcome.summary,
@@ -725,6 +1043,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="versioned liquidity, AUM-scenario and friction assumptions",
     )
     quant_parser.add_argument(
+        "--optimization",
+        type=Path,
+        default=Path("config/quant_optimization.json"),
+        help="versioned walk-forward optimization and portfolio constraints",
+    )
+    quant_parser.add_argument(
+        "--execution-impact",
+        type=Path,
+        default=Path("config/quant_execution_impact.json"),
+        help="versioned spread, impact and intraday scenario assumptions",
+    )
+    quant_parser.add_argument(
+        "--exit-returns",
+        type=Path,
+        default=None,
+        help="verified terminal-return artifact required by survivorship-controlled universes",
+    )
+    quant_parser.add_argument(
         "--evidence",
         type=Path,
         default=Path("config/quant_evidence.json"),
@@ -741,6 +1077,59 @@ def build_parser() -> argparse.ArgumentParser:
         type=_iso_date,
         default=date.today(),
         help="hard market-data cutoff for the experiment",
+    )
+    lifecycle_parser = subparsers.add_parser(
+        "lifecycle-run",
+        help="materialize a deterministic historical cohort with verified exits",
+    )
+    lifecycle_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/historical_universe_pilot.json"),
+    )
+    lifecycle_parser.add_argument(
+        "--optimization-template",
+        type=Path,
+        default=Path("config/quant_optimization.json"),
+    )
+    lifecycle_parser.add_argument("--offline", action="store_true")
+    lifecycle_parser.add_argument("--refresh-directory", action="store_true")
+    lifecycle_parser.add_argument("--refresh-verifications", action="store_true")
+    lifecycle_parser.add_argument("--refresh-prices", action="store_true")
+    world_parser = subparsers.add_parser(
+        "world-run",
+        help="build an audited temporal graph of global events and exposures",
+    )
+    world_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/world_intelligence.json"),
+        help="countries, companies, free sources and exposure policy",
+    )
+    world_parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="rebuild only from immutable verified source cache",
+    )
+    world_agents_parser = subparsers.add_parser(
+        "world-agents",
+        help="create cited specialized proposals from a sealed world run",
+    )
+    world_agents_parser.add_argument(
+        "--world-run",
+        default=None,
+        help="sealed world run id; defaults to latest complete run",
+    )
+    world_agents_parser.add_argument("--model", default="qwen3:4b")
+    world_agents_parser.add_argument(
+        "--endpoint",
+        default="http://127.0.0.1:11434",
+        help="loopback-only Ollama endpoint",
+    )
+    world_agents_parser.add_argument(
+        "--deterministic-only",
+        action="store_true",
+        help="create specialized proposals without calling Ollama",
     )
     operations_parser = subparsers.add_parser(
         "research-ops",
@@ -806,6 +1195,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="proposal-only task extraction and delegation contract",
     )
     operations_parser.add_argument(
+        "--research-drafts",
+        type=Path,
+        default=Path("config/research_drafts.json"),
+        help="loopback-only cited-draft contract with mandatory human review",
+    )
+    operations_parser.add_argument(
         "--as-of",
         type=_iso_date,
         default=date.today(),
@@ -825,6 +1220,111 @@ def build_parser() -> argparse.ArgumentParser:
         type=_iso_date,
         default=date.today(),
         help="valuation cutoff; defaults to today",
+    )
+    phase4_parser = subparsers.add_parser(
+        "phase4-run",
+        help="run one controlled paper-evidence cycle with independent reconciliation",
+    )
+    phase4_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="hard operational cutoff; defaults to today",
+    )
+    phase4_parser.add_argument(
+        "--shadow-config",
+        type=Path,
+        default=Path("config/shadow_portfolio.json"),
+    )
+    phase4_parser.add_argument(
+        "--paper-session-config",
+        type=Path,
+        default=Path("config/paper_sessions.json"),
+    )
+    phase4_parser.add_argument(
+        "--continuity-config",
+        type=Path,
+        default=Path("config/session_continuity.json"),
+    )
+    phase4_parser.add_argument(
+        "--reconciliation-config",
+        type=Path,
+        default=Path("config/paper_reconciliation.json"),
+    )
+    phase4_parser.add_argument(
+        "--control-config",
+        type=Path,
+        default=Path("config/controlled_operation.json"),
+    )
+    phase4_parser.add_argument(
+        "--promotion-config",
+        type=Path,
+        default=Path("config/pilot_promotion.json"),
+    )
+    phase4_parser.add_argument(
+        "--quant-run",
+        default=None,
+        help="optional sealed quantitative run; defaults to the latest",
+    )
+    kill_switch_parser = subparsers.add_parser(
+        "paper-kill-switch",
+        help="engage or explicitly release the paper-operation emergency stop",
+    )
+    kill_switch_parser.add_argument("state", choices=("engage", "release"))
+    kill_switch_parser.add_argument("--actor", required=True, help="local actor label")
+    kill_switch_parser.add_argument(
+        "--role",
+        required=True,
+        choices=("researcher", "operations_officer", "risk_officer", "auditor"),
+    )
+    kill_switch_parser.add_argument("--reason", required=True)
+    kill_switch_parser.add_argument(
+        "--confirmation",
+        default=None,
+        help="exact confirmation phrase required only when releasing",
+    )
+    pilot_review_parser = subparsers.add_parser(
+        "pilot-review",
+        help="record a human pilot review without enabling execution",
+    )
+    pilot_review_parser.add_argument("--evidence-fingerprint", required=True)
+    pilot_review_parser.add_argument("--actor", required=True, help="local actor label")
+    pilot_review_parser.add_argument(
+        "--role", required=True, choices=("owner", "risk_officer")
+    )
+    pilot_review_parser.add_argument(
+        "--decision", required=True, choices=("approve", "reject")
+    )
+    pilot_review_parser.add_argument("--reason", required=True)
+    pilot_review_parser.add_argument(
+        "--confirmation",
+        default=None,
+        help="exact confirmation phrase required for approval",
+    )
+    operator_bootstrap_parser = subparsers.add_parser(
+        "operator-bootstrap",
+        help="bind the first owner role to the current operating-system identity",
+    )
+    operator_bootstrap_parser.add_argument("--actor", required=True)
+    operator_bootstrap_parser.add_argument("--confirmation", required=True)
+    operator_request_parser = subparsers.add_parser(
+        "operator-request",
+        help="request a sensitive role for the current operating-system identity",
+    )
+    operator_request_parser.add_argument("--actor", required=True)
+    operator_request_parser.add_argument(
+        "--role", required=True, choices=("owner", "risk_officer")
+    )
+    operator_request_parser.add_argument("--reason", required=True)
+    operator_approve_parser = subparsers.add_parser(
+        "operator-approve",
+        help="approve a pending role request as the OS-bound owner",
+    )
+    operator_approve_parser.add_argument("--request-id", required=True)
+    operator_approve_parser.add_argument("--sponsor", required=True)
+    operator_approve_parser.add_argument("--confirmation", required=True)
+    subparsers.add_parser(
+        "operator-status", help="show sanitized OS-bound role enrollment status"
     )
     decision_parser = subparsers.add_parser(
         "decision-journal",
@@ -855,6 +1355,73 @@ def build_parser() -> argparse.ArgumentParser:
         type=_iso_date,
         default=date.today(),
         help="queue cutoff; defaults to today",
+    )
+    drafts_parser = subparsers.add_parser(
+        "research-drafts",
+        help="create bounded local-model drafts from a sealed work queue",
+    )
+    drafts_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/research_drafts.json"),
+    )
+    drafts_parser.add_argument(
+        "--work-run",
+        default=None,
+        help="optional sealed work queue run id; defaults to latest visible",
+    )
+    drafts_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="draft evidence cutoff; defaults to today",
+    )
+    preflight_parser = subparsers.add_parser(
+        "research-draft-preflight",
+        help="measure sealed evidence relevance without calling a language model",
+    )
+    preflight_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config/research_drafts.json"),
+    )
+    preflight_parser.add_argument(
+        "--work-run",
+        default=None,
+        help="optional sealed work queue run id; defaults to latest visible",
+    )
+    preflight_parser.add_argument(
+        "--as-of",
+        type=_iso_date,
+        default=date.today(),
+        help="evidence cutoff; defaults to today",
+    )
+    review_parser = subparsers.add_parser(
+        "draft-review",
+        help="record one explicit human quality review without completing the source task",
+    )
+    review_parser.add_argument("--draft-run", required=True, help="sealed local draft run id")
+    review_parser.add_argument("--task-id", required=True, help="task id within the draft batch")
+    review_parser.add_argument(
+        "--verdict", required=True, choices=("useful", "needs_revision", "rejected")
+    )
+    for flag in ("citation", "relevance", "factual"):
+        review_parser.add_argument(
+            f"--{flag}-check",
+            required=True,
+            choices=("pass", "fail", "not_checked"),
+        )
+    review_parser.add_argument("--minutes-saved", required=True, type=int)
+    review_parser.add_argument("--reviewer", required=True, help="short local reviewer label")
+    review_parser.add_argument(
+        "--note",
+        default="",
+        help="concise human note; required for needs_revision or rejected",
+    )
+    review_parser.add_argument(
+        "--confirm-human-review",
+        action="store_true",
+        help="required acknowledgement that a person performed this review",
     )
     serve_parser = subparsers.add_parser(
         "serve", help="start the loopback-only read API for the Atlas frontend"
@@ -916,14 +1483,40 @@ def main() -> None:
         raise SystemExit(_audit(args, runtime_root))
     if args.command == "quant-run":
         raise SystemExit(_quant_run(args, runtime_root))
+    if args.command == "lifecycle-run":
+        raise SystemExit(_lifecycle_run(args, runtime_root))
+    if args.command == "world-run":
+        raise SystemExit(_world_run(args, runtime_root))
+    if args.command == "world-agents":
+        raise SystemExit(_world_agents(args, runtime_root))
     if args.command == "research-ops":
         raise SystemExit(_research_operations(args, runtime_root))
     if args.command == "shadow-portfolio":
         raise SystemExit(_shadow_portfolio(args, runtime_root))
+    if args.command == "phase4-run":
+        raise SystemExit(_phase4_run(args, runtime_root))
+    if args.command == "paper-kill-switch":
+        raise SystemExit(_paper_kill_switch(args, runtime_root))
+    if args.command == "pilot-review":
+        raise SystemExit(_pilot_review(args, runtime_root))
+    if args.command == "operator-bootstrap":
+        raise SystemExit(_operator_bootstrap(args, runtime_root))
+    if args.command == "operator-request":
+        raise SystemExit(_operator_request(args, runtime_root))
+    if args.command == "operator-approve":
+        raise SystemExit(_operator_approve(args, runtime_root))
+    if args.command == "operator-status":
+        raise SystemExit(_operator_status(runtime_root))
     if args.command == "decision-journal":
         raise SystemExit(_decision_journal(args, runtime_root))
     if args.command == "work-queue":
         raise SystemExit(_research_work_queue(args, runtime_root))
+    if args.command == "research-drafts":
+        raise SystemExit(_research_drafts(args, runtime_root))
+    if args.command == "research-draft-preflight":
+        raise SystemExit(_research_draft_preflight(args, runtime_root))
+    if args.command == "draft-review":
+        raise SystemExit(_draft_review(args, runtime_root))
     if args.command == "serve":
         raise SystemExit(_serve(args, runtime_root))
     if args.command == "thesis-add":

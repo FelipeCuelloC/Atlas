@@ -55,6 +55,7 @@ def _prepare(
     features: pl.DataFrame | None = None,
     portfolio: dict[str, object] | None = None,
     as_of: date = date(2026, 1, 20),
+    data_sha256: str = "a" * 64,
 ):
     source = features if features is not None else _features()
     return prepare_forward_validation(
@@ -63,7 +64,7 @@ def _prepare(
         latest_portfolio=portfolio if portfolio is not None else _portfolio(),
         as_of=as_of,
         issued_at=datetime.combine(as_of, datetime.min.time(), tzinfo=UTC),
-        data_sha256="a" * 64,
+        data_sha256=data_sha256,
         config=_config(),
     )
 
@@ -80,6 +81,27 @@ def test_forward_ledger_is_hash_chained_and_idempotent(tmp_path: Path) -> None:
     assert second.payload["ledger_records"] == 1
     assert second.payload["chain_verified"] is True
     assert second.current_record["record_hash"] == first.current_record["record_hash"]
+
+
+def test_identical_evidence_on_a_later_day_does_not_create_a_new_forecast(
+    tmp_path: Path,
+) -> None:
+    ledger = tmp_path / "forward.jsonl"
+    first = _prepare(ledger, as_of=date(2026, 1, 10))
+    commit_forward_record(first)
+
+    duplicate = _prepare(ledger, as_of=date(2026, 1, 11))
+    changed_source = _prepare(
+        ledger,
+        as_of=date(2026, 1, 11),
+        data_sha256="b" * 64,
+    )
+
+    assert duplicate.append_required is False
+    assert duplicate.payload["duplicate_evidence_suppressed"] is True
+    assert duplicate.payload["ledger_records"] == 1
+    assert duplicate.current_record["forecast_id"] == first.current_record["forecast_id"]
+    assert changed_source.append_required is True
 
 
 def test_only_sessions_after_issue_affect_completed_horizon(tmp_path: Path) -> None:

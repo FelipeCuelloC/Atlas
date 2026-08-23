@@ -151,3 +151,139 @@ Definición de terminado:
 7. Mantener en cero ejecución, red, cambios de código, credenciales, broker y órdenes.
 8. No instalar automáticamente la tarea programada ni invocar un worker local.
 9. Superar pruebas, Ruff, TypeScript, build, navegador y corrida real idempotente.
+
+## Sesión larga · Atlas Research OS v0.12
+
+Definición de terminado:
+
+1. Consumir únicamente propuestas `local_llm_cited_draft` desde una cola sellada.
+2. Verificar ruta, ticker, corte y hashes del resumen y de la evidencia antes de delegar.
+3. Limitar lote, fragmentos, caracteres, timeout y modelo mediante configuración estricta.
+4. Aceptar solo JSON estructurado cuyas observaciones citen fragmentos suministrados.
+5. Mantener cada salida pendiente de revisión sin aceptar ni completar la tarea.
+6. Sellar intentos en un ledger encadenado, con replay idempotente y un solo reintento correctivo.
+7. Publicar lotes y borradores mediante API de solo lectura y la pantalla Operaciones.
+8. Mantener en cero red externa, cambios de código, credenciales, broker y órdenes.
+9. Superar tests, Ruff, TypeScript, build, navegador y una corrida real con Ollama local.
+
+## Sesión larga · Atlas Research OS v0.13
+
+Definición de terminado:
+
+1. Exigir una confirmación humana explícita para cada evaluación.
+2. Verificar que resumen, borradores y auditoría originales conserven sus hashes.
+3. Medir utilidad, citas, relevancia, exactitud factual y minutos ahorrados.
+4. Impedir que `useful` o `rejected` oculten controles incompletos o contradictorios.
+5. Sellar una sola revisión inmutable por borrador con replay idempotente.
+6. Publicar métricas descriptivas y mantener nula cualquier afirmación de calidad.
+7. Mostrar estado real vacío en API y Operaciones hasta que exista feedback humano.
+8. No aceptar borradores, completar tareas, invocar modelos ni usar red, credenciales o broker.
+9. Superar tests, Ruff, TypeScript, build y navegador sin fabricar una revisión real.
+
+## Sesión larga · Atlas Research OS v0.14
+
+Definición de terminado:
+
+1. Sustituir coincidencias por subcadena por tokens exactos y normalización estable.
+2. Impedir que `SEC` puntúe `security` o `cybersecurity`.
+3. Exigir score y cobertura mínimos antes de cualquier llamada a Ollama.
+4. Favorecer contexto de estados financieros para magnitudes financieras de forma explícita.
+5. Crear un preflight idempotente que no consuma modelo, red ni intentos del worker.
+6. Sellar ranking, cobertura, umbrales, auditoría y hashes en un artefacto local.
+7. Publicar resultado e historial por API de solo lectura y mostrarlo en Operaciones.
+8. Mantener en cero ejecución, credenciales, broker, órdenes y recomendaciones.
+9. Validar con la cola real, tests, Ruff, TypeScript, build y navegador.
+
+## Sesión larga · Atlas Research OS v0.15
+
+Definición de terminado:
+
+1. Inspeccionar todas las candidatas de la cola sin llamar al modelo.
+2. Planificar únicamente paquetes que superen Evidence Gate.
+3. Ordenar por prioridad, cobertura, score y posición estable.
+4. Diversificar primero por ticker y familia de pregunta.
+5. Hacer que worker y preflight compartan exactamente la misma selección.
+6. Incluir el plan completo en el fingerprint del intento.
+7. Exponer candidatas inspeccionadas, listas, planificadas, diferidas y bloqueadas.
+8. No evadir el ledger de intentos ni ejecutar una tercera corrida Ollama.
+9. Validar plan real, replay, manifiesto, API, frontend y navegador.
+
+## Sesión larga · Atlas Research OS v0.16
+
+Definición de terminado:
+
+1. Fijar una cohorte histórica reproducible desde una fuente oficial archivada por hash.
+2. Excluir símbolos ambiguos y cualquier ticker con ciclos históricos reciclados.
+3. Verificar identidad, bolsa, fecha de cobertura y estado vigente o terminado por símbolo.
+4. Exigir retorno terminal completo para cada intervalo cerrado y liquidarlo después del último
+   retorno con costo explícito.
+5. Archivar snapshots de ajustes con hora de observación y seleccionar vintages sin futuro.
+6. Ejecutar optimización walk-forward con límites de activo, sector, liquidez y volatilidad.
+7. Modelar spread, impacto no lineal y curva intradía declarada sin crear fills u órdenes.
+8. Integrar ciclo de vida, optimización e impacto en auditoría, artefactos, API y Quant Lab.
+9. Completar una corrida real con activos y salidas, y aprobar todos los controles bloqueantes.
+10. Mantener `investment_ready: false`, recomendación nula, broker ausente y órdenes en cero.
+
+## Sesión larga · Atlas Research OS v0.17
+
+Definición de terminado:
+
+1. Crear identidades estables para compañías, personas, valores, países, industrias y activos.
+2. Separar tiempo de evento, publicación, observación y vigencia.
+3. Integrar World Bank, Wikidata, UN Comtrade y GDELT sin servicios premium.
+4. Conservar payload, URI, licencia, hora y SHA-256 y permitir replay offline.
+5. Rechazar fuentes alteradas, relaciones huérfanas y conocimiento futuro.
+6. Etiquetar GDELT como reporte CAMEO que requiere verificación humana.
+7. Aprobar una corrida real con los tipos y fuentes obligatorios.
+8. Mantener recomendación nula, broker ausente y órdenes en cero.
+
+## Sesión larga · Atlas Research OS v0.18
+
+Definición de terminado:
+
+1. Propagar eventos únicamente por relaciones vigentes y en su dirección declarada.
+2. Conservar el camino completo y las fuentes de cada exposición.
+3. Bloquear ciclos y acotar profundidad, puntuación y cantidad de caminos.
+4. Aplicar decaimiento temporal reproducible.
+5. Evitar saturación por rutas correlacionadas mediante agregación conservadora.
+6. Separar exposición adversa y de oportunidad.
+7. Mostrar el resultado como presión diagnóstica, nunca como probabilidad o retorno esperado.
+8. Aprobar pruebas y una corrida real con exposición explicable de compañías y valores.
+
+## Sesión larga · Atlas Research OS v0.19
+
+Definición de terminado:
+
+1. Ejecutar cuatro agentes especializados sobre evidencia mundial sellada.
+2. Limitar cada paquete y validar estructura y citas de cualquier borrador Ollama.
+3. Conservar propuesta determinista aunque el modelo falle.
+4. Exigir revisión humana y mantener aceptación y trabajo completado en cero.
+5. Exponer corridas, tablas y agentes mediante API local de solo lectura.
+6. Crear la pantalla World Intelligence con fuentes, vigencia, exposición, eventos y propuestas.
+7. Aprobar tests, Ruff, TypeScript, build y verificación visual con datos reales.
+8. Mantener red externa del agente, recomendación, broker, órdenes y trading en cero.
+
+## Sesión larga · Atlas Research OS v0.20
+
+Definición de terminado:
+
+1. Convertir valuaciones sombra en sesiones prospectivas append-only.
+2. Reconstruir cuentas con un reconciliador independiente.
+3. Aplicar notional, concentración, pérdida, drawdown, frescura y kill switch.
+4. Exigir madurez y dos aprobaciones ligadas al fingerprint exacto de evidencia.
+5. Mantener promoción automática, bróker, credenciales, órdenes y trading deshabilitados.
+6. Publicar el ciclo completo mediante API y Operaciones.
+
+## Sesión larga · Atlas Research OS v0.21
+
+Definición de terminado:
+
+1. Ligar owner y riesgo a dos identidades distintas del sistema operativo.
+2. No almacenar ni exponer SID, UID o nombre de cuenta original.
+3. Verificar cadenas sombra y paper antes de evaluar continuidad.
+4. Detectar valuaciones omitidas, tardías y coberturas parciales posteriores a la entrada.
+5. Bloquear controles y promoción ante cualquier discontinuidad.
+6. Impedir que el mismo snapshot de evidencia cree pronósticos duplicados en días distintos.
+7. Exponer continuidad e inscripción saneada mediante CLI, API y Operaciones.
+8. Aprobar pruebas, Ruff, TypeScript, build y una corrida real auditable.
+9. Mantener bróker, ejecución automática y órdenes en cero.

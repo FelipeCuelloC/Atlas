@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "policy": "evidence_first_minimum_pilot_gate_v1",
+  "minimum_eligible_sessions_per_forecast": 63,
+  "minimum_mature_forecasts": 3,
+  "minimum_complete_forward_evaluations": 3,
+  "minimum_forward_horizon_sessions": 21,
+  "minimum_observation_span_calendar_days": 84,
+  "required_approval_roles": ["owner", "risk_officer"],
+  "approval_validity_calendar_days": 7,
+  "proposed_pilot_notional_usd": 100.0,
+  "broker_adapters_enabled": false,
+  "live_execution_enabled": false
+}

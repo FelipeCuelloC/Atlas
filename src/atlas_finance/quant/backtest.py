@@ -22,6 +22,7 @@ def run_portfolio_backtest(
     decisions: pl.DataFrame,
     *,
     transaction_cost_bps: float,
+    exit_events: pl.DataFrame | None = None,
 ) -> PortfolioBacktest:
     if transaction_cost_bps < 0:
         raise BacktestError("transaction_cost_bps cannot be negative")
@@ -48,6 +49,7 @@ def run_portfolio_backtest(
         }
         _validate_target(target)
         target_by_date[effective_date] = (next(iter(decision_dates)), target)
+    exits_by_date = _exit_events_by_date(exit_events)
 
     weights: dict[str, float] = {}
     cash_weight = 1.0
@@ -80,13 +82,39 @@ def run_portfolio_backtest(
             if weight > 1e-15
         }
         drifted_cash = cash_weight / denominator
-        rebalance = current_date in target_by_date
+        scheduled_rebalance = current_date in target_by_date
+        forced_events = {
+            symbol: event
+            for symbol, event in exits_by_date.get(current_date, {}).items()
+            if drifted.get(symbol, 0.0) > 1e-12
+        }
+        rebalance = scheduled_rebalance or bool(forced_events)
         turnover = 0.0
         decision_date: date | None = None
         target = drifted
         target_cash = drifted_cash
         if rebalance:
-            decision_date, target = target_by_date[current_date]
+            if scheduled_rebalance:
+                decision_date, target = target_by_date[current_date]
+                invalid_targets = sorted(
+                    symbol
+                    for symbol, event in exits_by_date.get(current_date, {}).items()
+                    if target.get(symbol, 0.0) > 1e-12
+                )
+                if invalid_targets:
+                    raise BacktestError(
+                        f"scheduled target buys assets on their forced exit date: {invalid_targets}"
+                    )
+            else:
+                decision_date = min(
+                    event["previous_trade_date"] for event in forced_events.values()
+                )
+                target = dict(drifted)
+            target = {
+                symbol: weight
+                for symbol, weight in target.items()
+                if symbol not in forced_events
+            }
             target_cash = 1.0 - sum(target.values())
             symbols = sorted(set(all_symbols).union(drifted).union(target))
             asset_change = sum(
@@ -98,27 +126,58 @@ def run_portfolio_backtest(
                 previous_weight = drifted.get(symbol, 0.0)
                 target_weight = target.get(symbol, 0.0)
                 delta = target_weight - previous_weight
+                exit_event = forced_events.get(symbol)
+                row_decision_date = (
+                    exit_event["previous_trade_date"]
+                    if exit_event is not None
+                    else decision_date
+                )
+                event_type = (
+                    "forced_delisting_exit"
+                    if exit_event is not None
+                    else "scheduled_rebalance"
+                )
                 position_rows.append(
                     {
                         "date": current_date,
-                        "decision_date": decision_date,
+                        "decision_date": row_decision_date,
                         "symbol": symbol,
                         "pre_trade_weight": previous_weight,
                         "target_weight": target_weight,
                         "weight_delta": delta,
+                        "event_type": event_type,
+                        "delisting_date": (
+                            exit_event["delisting_date"] if exit_event is not None else None
+                        ),
+                        "exit_source_hash": (
+                            exit_event["price_source_hash"]
+                            if exit_event is not None
+                            else None
+                        ),
                     }
                 )
                 if abs(delta) > 1e-12:
                     trade_rows.append(
                         {
                             "date": current_date,
-                            "decision_date": decision_date,
+                            "decision_date": row_decision_date,
                             "symbol": symbol,
                             "pre_trade_weight": previous_weight,
                             "target_weight": target_weight,
                             "weight_delta": delta,
                             "asset_turnover_contribution": 0.5 * abs(delta),
                             "asset_cost_contribution": 0.5 * abs(delta) * cost_rate,
+                            "event_type": event_type,
+                            "delisting_date": (
+                                exit_event["delisting_date"]
+                                if exit_event is not None
+                                else None
+                            ),
+                            "exit_source_hash": (
+                                exit_event["price_source_hash"]
+                                if exit_event is not None
+                                else None
+                            ),
                         }
                     )
         transaction_cost = turnover * cost_rate
@@ -169,6 +228,38 @@ def _validate_target(target: dict[str, float]) -> None:
         raise BacktestError("target weights must sum to one")
 
 
+def _exit_events_by_date(
+    exit_events: pl.DataFrame | None,
+) -> dict[date, dict[str, dict[str, object]]]:
+    if exit_events is None or exit_events.is_empty():
+        return {}
+    required = {
+        "symbol",
+        "delisting_date",
+        "last_trade_date",
+        "previous_trade_date",
+        "price_source_hash",
+        "status",
+    }
+    missing = sorted(required.difference(exit_events.columns))
+    if missing:
+        raise BacktestError(f"exit events are missing columns: {missing}")
+    complete = exit_events.filter(pl.col("status") == "complete")
+    if complete.height != exit_events.height:
+        raise BacktestError("all supplied exit events must have status=complete")
+    duplicates = complete.group_by(["symbol", "last_trade_date"]).len().filter(
+        pl.col("len") > 1
+    )
+    if not duplicates.is_empty():
+        raise BacktestError("exit events contain duplicate symbol-date rows")
+    result: dict[date, dict[str, dict[str, object]]] = {}
+    for row in complete.iter_rows(named=True):
+        if not row["previous_trade_date"] < row["last_trade_date"] <= row["delisting_date"]:
+            raise BacktestError(f"exit event dates are invalid for {row['symbol']}")
+        result.setdefault(row["last_trade_date"], {})[str(row["symbol"])] = row
+    return result
+
+
 def _empty_trades() -> pl.DataFrame:
     return pl.DataFrame(
         schema={
@@ -180,6 +271,9 @@ def _empty_trades() -> pl.DataFrame:
             "weight_delta": pl.Float64,
             "asset_turnover_contribution": pl.Float64,
             "asset_cost_contribution": pl.Float64,
+            "event_type": pl.String,
+            "delisting_date": pl.Date,
+            "exit_source_hash": pl.String,
         }
     )
 
@@ -193,5 +287,8 @@ def _empty_positions() -> pl.DataFrame:
             "pre_trade_weight": pl.Float64,
             "target_weight": pl.Float64,
             "weight_delta": pl.Float64,
+            "event_type": pl.String,
+            "delisting_date": pl.Date,
+            "exit_source_hash": pl.String,
         }
     )

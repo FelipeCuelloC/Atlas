@@ -3,16 +3,22 @@ import type {
   AutomationResponse,
   CompanyResponse,
   DecisionJournalResponse,
+  DraftPreflightResponse,
+  DraftReviewResponse,
   EquityPoint,
   JsonRecord,
+  Phase4Response,
   QuantRunResponse,
   QuantRunsResponse,
   ResourceResponse,
   ResearchOpsResponse,
   ResearchOpsRunsResponse,
+  ResearchDraftResponse,
   ResearchWorkQueueResponse,
   StatusResponse,
   WatchlistResponse,
+  WorldAgentResponse,
+  WorldResponse,
 } from "./types";
 
 const configuredBase = import.meta.env.VITE_ATLAS_API_URL as string | undefined;
@@ -77,8 +83,19 @@ export const atlasApi = {
     getJson<ResearchOpsResponse>("/operations/latest", signal),
   operationsRuns: (signal?: AbortSignal) =>
     getJson<ResearchOpsRunsResponse>("/operations/runs?limit=50", signal),
+  latestPhase4: (signal?: AbortSignal) =>
+    getJson<Phase4Response>("/phase4/latest", signal),
   latestDecisions: (signal?: AbortSignal) =>
     getJson<DecisionJournalResponse>("/decisions/latest", signal),
   latestWork: (signal?: AbortSignal) =>
     getJson<ResearchWorkQueueResponse>("/work/latest", signal),
+  latestDrafts: (signal?: AbortSignal) =>
+    getJson<ResearchDraftResponse>("/drafts/latest", signal),
+  latestDraftPreflight: (signal?: AbortSignal) =>
+    getJson<DraftPreflightResponse>("/draft-preflight/latest", signal),
+  latestDraftReviews: (signal?: AbortSignal) =>
+    getJson<DraftReviewResponse>("/draft-reviews/latest", signal),
+  latestWorld: (signal?: AbortSignal) => getJson<WorldResponse>("/world/latest", signal),
+  latestWorldAgents: (signal?: AbortSignal) =>
+    getJson<WorldAgentResponse>("/world-agents/latest", signal),
 };

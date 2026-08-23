@@ -79,6 +79,13 @@ export interface QuantSummary extends JsonRecord {
     backfilled_current_snapshot?: boolean;
     contract_sha256?: string;
   };
+  security_lifecycle?: {
+    status?: string;
+    verified_exit_events?: number;
+    forced_primary_exits?: number;
+    liquidation_policy?: string | null;
+    recommendation?: null;
+  };
   capacity?: {
     status?: string;
     policy?: string;
@@ -93,6 +100,29 @@ export interface QuantSummary extends JsonRecord {
     cost_scenarios_bps?: number[];
     strategy_scenarios?: number;
     automatic_selection?: null;
+  };
+  optimization?: {
+    status?: string;
+    policy?: string;
+    strategy_id?: string;
+    decision_count?: number;
+    training_sessions?: number;
+    asset_max_weight?: number;
+    sector_max_weight?: number;
+    design_aum_usd?: number;
+    metrics?: QuantMetrics;
+    automatic_selection?: null;
+    recommendation?: null;
+  };
+  execution_impact?: {
+    status?: string;
+    policy?: string;
+    trade_scenarios?: number;
+    intraday_bucket_rows?: number;
+    coverage_fraction?: number;
+    observed_intraday_data?: false;
+    orders_created?: 0;
+    recommendation?: null;
   };
   evidence?: {
     status?: string;
@@ -202,6 +232,39 @@ export interface RobustnessCostRow extends JsonRecord {
   recommendation?: null;
 }
 
+export interface OptimizationDiagnosticRow extends JsonRecord {
+  decision_date: string;
+  status: string;
+  training_start?: string | null;
+  training_end?: string | null;
+  training_observations: number;
+  eligible_symbols: number;
+  optimized_symbols: number;
+  maximum_weight?: number | null;
+  maximum_sector_weight?: number | null;
+  weighted_volatility?: number | null;
+  volatility_limit?: number | null;
+  maximum_participation_at_design_aum?: number | null;
+  constraints_passed: boolean;
+  recommendation?: null;
+}
+
+export interface ExecutionImpactSummaryRow extends JsonRecord {
+  strategy_id: string;
+  scenario_id: string;
+  aum_usd: number;
+  trade_rows: number;
+  total_notional_usd: number;
+  expected_cost_usd: number;
+  mean_expected_cost_bps: number;
+  maximum_expected_cost_bps: number;
+  p95_participation_rate: number;
+  maximum_participation_rate: number;
+  breach_rows: number;
+  breach_fraction: number;
+  recommendation?: null;
+}
+
 export interface StatisticalEvidenceRow extends JsonRecord {
   strategy_id: string;
   status: string;
@@ -252,8 +315,13 @@ export interface StatusResponse {
   stage2_audit: JsonRecord | null;
   daily: JsonRecord | null;
   operations?: ResearchOpsSummary | null;
+  phase4?: Phase4Summary | null;
   decision_journal?: DecisionJournalSummary | null;
   work_queue?: ResearchWorkQueueSummary | null;
+  research_drafts?: ResearchDraftSummary | null;
+  draft_preflight?: DraftPreflightSummary | null;
+  world?: WorldSummary | null;
+  world_agents?: WorldAgentSummary | null;
 }
 
 export interface ResearchOpsAlert extends JsonRecord {
@@ -284,6 +352,164 @@ export interface ResearchOpsSummary extends JsonRecord {
   shadow_portfolio?: ShadowPortfolioSummary | null;
   decision_journal?: DecisionJournalSummary | null;
   work_queue?: ResearchWorkQueueSummary | null;
+  research_drafts?: ResearchDraftSummary | null;
+}
+
+export interface ResearchDraftSummary extends JsonRecord {
+  run_id: string;
+  status: "complete" | "partial" | string;
+  policy: "local_cited_drafts_human_review_only" | string;
+  as_of: string;
+  queue_run_id: string;
+  attempt_number: number;
+  maximum_attempts_per_queue: number;
+  model: string;
+  endpoint_scope: "loopback_only";
+  delegable_tasks_available: number;
+  tasks_selected: number;
+  model_requests: number;
+  drafts_created: number;
+  drafts_rejected: number;
+  review_pending: number;
+  accepted_drafts: 0;
+  work_tasks_completed: 0;
+  loopback_requests: number;
+  external_network_requests: 0;
+  code_changes: 0;
+  credentials_used: false;
+  broker_connected: false;
+  orders_sent: 0;
+  automatic_acceptance: null;
+  recommendation: null;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface ResearchDraftObservation extends JsonRecord {
+  text: string;
+  fragment_ids: string[];
+}
+
+export interface LocalResearchDraft extends JsonRecord {
+  task_id: string;
+  ticker: string;
+  research_question: string;
+  status: "draft_unreviewed";
+  model: string;
+  overview: string;
+  observations: ResearchDraftObservation[];
+  questions: string[];
+  review_status: "pending_human_review";
+  human_review_required: true;
+  accepted: false;
+  work_task_completed: false;
+  automatic_execution: false;
+  evidence_binding_status?: "queue_sealed" | "batch_sealed_legacy_queue";
+  recommendation: null;
+}
+
+export interface ResearchDraftResponse extends JsonRecord {
+  schema_version: number;
+  run_id: string;
+  summary: ResearchDraftSummary;
+  drafts: LocalResearchDraft[];
+  errors: JsonRecord[];
+  audit: JsonRecord;
+  manifest: JsonRecord;
+  accepted_drafts: 0;
+  work_tasks_completed: 0;
+  external_network_requests: 0;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface DraftPreflightSummary extends JsonRecord {
+  run_id: string;
+  status: "ready" | "blocked" | string;
+  policy: "deterministic_evidence_relevance_preflight_only" | string;
+  as_of: string;
+  queue_run_id: string;
+  tasks_inspected: number;
+  tasks_ready: number;
+  tasks_blocked: number;
+  tasks_planned: number;
+  tasks_deferred: number;
+  planner_policy: string;
+  average_question_term_coverage: number;
+  minimum_question_term_coverage_observed: number;
+  best_relevance_score_observed: number;
+  model_requests: 0;
+  external_network_requests: 0;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface DraftPreflightResponse extends JsonRecord {
+  schema_version: number;
+  run_id: string;
+  summary: DraftPreflightSummary;
+  evidence_packages: JsonRecord[];
+  audit: JsonRecord;
+  manifest: JsonRecord;
+  model_requests: 0;
+  external_network_requests: 0;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface DraftReviewMetrics extends JsonRecord {
+  reviews_total: number;
+  useful_reviews: number;
+  needs_revision_reviews: number;
+  rejected_reviews: number;
+  useful_rate: number | null;
+  citation_checks: number;
+  citation_pass_rate: number | null;
+  relevance_checks: number;
+  relevance_pass_rate: number | null;
+  factual_checks: number;
+  factual_pass_rate: number | null;
+  total_minutes_saved: number;
+  mean_minutes_saved: number | null;
+  minimum_reviews_for_quality_rate: number;
+  sample_status: "insufficient_sample" | "descriptive_sample_available" | string;
+  quality_claim: null;
+  recommendation: null;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface HumanDraftReview extends JsonRecord {
+  review_id: string;
+  draft_run_id: string;
+  task_id: string;
+  ticker?: string | null;
+  verdict: "useful" | "needs_revision" | "rejected";
+  citation_check: "pass" | "fail" | "not_checked";
+  relevance_check: "pass" | "fail" | "not_checked";
+  factual_check: "pass" | "fail" | "not_checked";
+  minutes_saved: number;
+  human_confirmed: true;
+  source_draft_accepted: false;
+  work_task_completed: false;
+}
+
+export interface DraftReviewResponse extends JsonRecord {
+  schema_version: number;
+  status: "complete" | "awaiting_human_review" | string;
+  policy: "explicit_human_draft_quality_measurement_only" | string;
+  latest_review: HumanDraftReview | null;
+  metrics: DraftReviewMetrics;
+  audit: JsonRecord | null;
+  source_drafts_accepted: 0;
+  work_tasks_completed: 0;
+  external_network_requests: 0;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
 }
 
 export interface ResearchWorkQueueSummary extends JsonRecord {
@@ -411,6 +637,132 @@ export interface ShadowPortfolioSummary extends JsonRecord {
   live_trading?: false;
 }
 
+export interface Phase4Summary extends JsonRecord {
+  run_id: string;
+  status: "collecting_evidence" | string;
+  as_of: string;
+  paper_sessions: number;
+  prospective_eligible_sessions: number;
+  session_continuity_passed: boolean;
+  expected_paper_sessions: number;
+  missing_paper_sessions: number;
+  paper_session_capture_rate: number;
+  reconciliation_passed: boolean;
+  paper_operation_permitted: boolean;
+  promotion_status: string;
+  pilot_review_ready: boolean;
+  automatic_promotion: false;
+  pilot_authorized: false;
+  live_execution_enabled: false;
+  orders_sent: 0;
+  live_trading: false;
+}
+
+export interface SessionContinuitySummary extends JsonRecord {
+  status: "continuous" | "gap_detected" | string;
+  forecasts_seen: number;
+  expected_sessions: number;
+  captured_eligible_sessions: number;
+  ineligible_sessions: number;
+  missing_sessions: number;
+  market_data_gap_sessions: number;
+  capture_rate: number;
+  blocking_checks_passed: boolean;
+  backfill_counts_as_maturity: false;
+  orders_sent: 0;
+}
+
+export interface PaperSessionSummary extends JsonRecord {
+  status: string;
+  forecasts_seen: number;
+  distinct_market_sessions: number;
+  prospective_eligible_sessions: number;
+  mature_forecasts: number;
+  minimum_mature_sessions: number;
+  minimum_mature_forecasts: number;
+  latest_market_date?: string | null;
+  orders_sent: 0;
+}
+
+export interface PaperReconciliationSummary extends JsonRecord {
+  status: string;
+  blocking_checks_passed: boolean;
+  events_replayed: number;
+  discrepancies: number;
+}
+
+export interface OperationalControlSummary extends JsonRecord {
+  status: string;
+  paper_kill_switch_engaged: boolean;
+  hard_limits_passed: boolean;
+  paper_operation_permitted: boolean;
+  session_continuity_passed: boolean;
+  missing_paper_sessions: number;
+  paper_session_capture_rate: number;
+  breaches: number;
+  active_accounts: number;
+  aggregate_notional_usd: number;
+  live_execution_enabled: false;
+}
+
+export interface PromotionSummary extends JsonRecord {
+  status: string;
+  eligible_sessions: number;
+  mature_forecasts: number;
+  complete_forward_evaluations: number;
+  observation_span_calendar_days: number;
+  evidence_ready: boolean;
+  operator_roles_ready: boolean;
+  session_continuity_passed: boolean;
+  missing_paper_sessions: number;
+  paper_session_capture_rate: number;
+  approvals_complete: boolean;
+  pilot_review_ready: boolean;
+  proposed_pilot_notional_usd: number;
+  automatic_promotion: false;
+  pilot_authorized: false;
+}
+
+export interface PromotionRequirement extends JsonRecord {
+  id: string;
+  passed: boolean;
+  required: number | boolean;
+  actual: number | boolean | null;
+  blocking: boolean;
+}
+
+export interface OperatorIdentityStatus extends JsonRecord {
+  status: string;
+  policy: string;
+  chain_verified: boolean;
+  ledger_events: number;
+  roles: JsonRecord;
+  roles_ready_for_pilot_review: boolean;
+  raw_identity_exposed: false;
+}
+
+export interface Phase4Response extends JsonRecord {
+  schema_version: number;
+  run_id: string;
+  summary: Phase4Summary;
+  paper_sessions: PaperSessionSummary;
+  session_continuity: SessionContinuitySummary;
+  reconciliation: PaperReconciliationSummary;
+  controls: OperationalControlSummary;
+  promotion: PromotionSummary;
+  requirements: PromotionRequirement[];
+  breaches: JsonRecord[];
+  permissions: JsonRecord;
+  operator_identity: OperatorIdentityStatus;
+  audit: JsonRecord;
+  manifest: JsonRecord;
+  automatic_promotion: false;
+  pilot_authorized: false;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
+}
+
 export interface ResearchOpsHealth extends JsonRecord {
   status: string;
   as_of: string;
@@ -525,6 +877,8 @@ export interface QuantRunResponse extends JsonRecord {
   monitoring: QuantMonitoring;
   universe_contract: JsonRecord;
   capacity: JsonRecord;
+  optimization: JsonRecord;
+  execution_impact: JsonRecord;
   evidence_contract: JsonRecord;
   statistical_evidence: JsonRecord;
   forward_validation: JsonRecord;
@@ -550,6 +904,139 @@ export interface AutomationResponse {
   schema_version: number;
   count: number;
   runs: JsonRecord[];
+}
+
+export interface WorldCounts extends JsonRecord {
+  sources: number;
+  entities: number;
+  relations: number;
+  events: number;
+  event_links?: number;
+  macro_observations?: number;
+  trade_flows: number;
+  exposures: number;
+  entity_risk_summaries?: number;
+}
+
+export interface WorldSummary extends JsonRecord {
+  run_id: string;
+  status: string;
+  observed_at: string;
+  policy?: string;
+  providers: string[];
+  counts: WorldCounts;
+  entity_types?: Record<string, number>;
+  blocking_checks_passed: boolean;
+  research_ready: boolean;
+  research_only: true;
+  recommendation: null;
+  investment_ready: false;
+  live_trading: false;
+  orders_sent: 0;
+}
+
+export interface WorldRiskRow extends JsonRecord {
+  entity_id: string;
+  entity_name: string;
+  entity_type: string;
+  event_count: number;
+  adverse_exposure: number;
+  opportunity_exposure: number;
+  net_pressure: number;
+  maximum_single_exposure: number;
+  top_event_id: string;
+  as_of: string;
+}
+
+export interface WorldEventRow extends JsonRecord {
+  event_id: string;
+  event_time: string;
+  event_type: string;
+  severity: number;
+  title: string;
+  tone: number;
+  source_url?: string;
+  status?: string;
+}
+
+export interface WorldTradeFlowRow extends JsonRecord {
+  reporter_iso3: string;
+  partner_iso3: string;
+  commodity_code: number | string;
+  commodity_name: string;
+  period: number | string;
+  bilateral_value_usd?: number | null;
+  bilateral_share: number;
+  confidence: number;
+  status: string;
+}
+
+export interface WorldProposal extends JsonRecord {
+  proposal_id: string;
+  agent_id: string;
+  agent_name: string;
+  status: "proposed_for_review" | string;
+  overview: string;
+  evidence_ids: string[];
+  human_review_required: true;
+  accepted: false;
+  work_completed: false;
+  recommendation: null;
+  model_status?: string;
+  model?: string | null;
+}
+
+export interface WorldAgentSummary extends JsonRecord {
+  run_id: string;
+  world_run_id: string;
+  status: string;
+  agents: number;
+  proposals: number;
+  evidence_items: number;
+  model_requests: number;
+  model_successes: number;
+  model_failures: number;
+  human_review_required: true;
+  accepted_proposals: 0;
+  work_completed: 0;
+  orders_sent: 0;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface WorldAgentResponse extends JsonRecord {
+  schema_version: number;
+  run_id: string;
+  summary: WorldAgentSummary;
+  proposals: WorldProposal[];
+  evidence_packages: JsonRecord[];
+  audit: JsonRecord;
+  manifest: JsonRecord;
+  research_only: true;
+  human_review_required: true;
+  accepted_proposals: 0;
+  work_completed: 0;
+  recommendation: null;
+  investment_ready: false;
+  live_trading: false;
+}
+
+export interface WorldResponse extends JsonRecord {
+  schema_version: number;
+  run_id: string;
+  summary: WorldSummary;
+  audit: JsonRecord;
+  manifest: JsonRecord;
+  config: JsonRecord;
+  risk_summary: WorldRiskRow[];
+  events: WorldEventRow[];
+  trade_flows: WorldTradeFlowRow[];
+  world_agents: WorldAgentResponse | null;
+  tables: string[];
+  research_only: true;
+  recommendation: null;
+  investment_ready: false;
+  live_trading: false;
 }
 
 export type DataMode = "live" | "demo";

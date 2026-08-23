@@ -172,6 +172,7 @@ def run_cost_robustness(
     decisions_by_strategy: dict[str, pl.DataFrame],
     cost_scenarios_bps: tuple[float, ...],
     base_cost_bps: float,
+    exit_events: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
     if any(value < 0 for value in cost_scenarios_bps):
         raise CapacityConfigError("cost scenarios cannot be negative")
@@ -184,7 +185,10 @@ def run_cost_robustness(
         metrics_by_cost: dict[float, dict[str, object]] = {}
         for cost_bps in scenario_costs:
             backtest = run_portfolio_backtest(
-                features, decisions, transaction_cost_bps=cost_bps
+                features,
+                decisions,
+                transaction_cost_bps=cost_bps,
+                exit_events=exit_events,
             )
             metrics_by_cost[cost_bps] = summarize_backtest(backtest.equity)
         base = metrics_by_cost[float(base_cost_bps)]

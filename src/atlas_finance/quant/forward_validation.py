@@ -133,12 +133,21 @@ def prepare_forward_validation(
         raise ForwardValidationError(
             "forward records cannot be appended out of chronological order"
         )
+    evidence_fingerprint = _forecast_evidence_fingerprint(current_identity)
+    equivalent = next(
+        (
+            record
+            for record in reversed(records)
+            if _forecast_evidence_fingerprint(record) == evidence_fingerprint
+        ),
+        None,
+    )
 
     expected_previous_hash = (
         str(records[-1]["record_hash"]) if records else None
     )
-    append_required = existing is None
-    if existing is None:
+    append_required = existing is None and equivalent is None
+    if append_required:
         _validate_issued_at(issued_at, as_of=as_of)
         record: dict[str, object] = {
             **current_identity,
@@ -153,7 +162,8 @@ def prepare_forward_validation(
         }
         record["record_hash"] = _record_hash(record)
     else:
-        record = existing
+        record = existing or equivalent
+        assert record is not None
 
     projected_records = [*records, record] if append_required else records
     evaluations = _evaluate_records(projected_records, features, as_of=as_of)
@@ -169,6 +179,8 @@ def prepare_forward_validation(
         "current_forecast_id": record["forecast_id"],
         "current_issued_as_of": record["issued_as_of"],
         "append_required": append_required,
+        "duplicate_evidence_suppressed": existing is None and equivalent is not None,
+        "requested_as_of": as_of.isoformat(),
         "evaluation_rows": evaluations.height,
         "complete_evaluations": complete.height,
         "pending_evaluations": pending.height,
@@ -282,6 +294,26 @@ def _forecast_id(identity: dict[str, object]) -> str:
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"), allow_nan=False)
     suffix = hashlib.sha256(canonical.encode()).hexdigest()[:12]
     return f"forward-{identity['issued_as_of']}-{suffix}"
+
+
+def _forecast_evidence_fingerprint(identity: dict[str, object]) -> str:
+    content = {
+        key: identity[key]
+        for key in (
+            "schema_version",
+            "policy",
+            "strategy_id",
+            "source_decision_date",
+            "source_data_sha256",
+            "horizons_sessions",
+            "entry_cost_bps",
+            "holdings",
+        )
+    }
+    canonical = json.dumps(
+        content, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def _record_hash(record: dict[str, object]) -> str:

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "policy": "local_cited_drafts_human_review_only",
+  "model": "qwen3:4b",
+  "endpoint": "http://127.0.0.1:11434",
+  "maximum_drafts_per_run": 3,
+  "maximum_fragments_per_draft": 4,
+  "fragment_character_limit": 600,
+  "request_timeout_seconds": 180,
+  "minimum_relevance_score": 4,
+  "minimum_question_term_coverage": 0.25
+}

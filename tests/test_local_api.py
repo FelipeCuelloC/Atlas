@@ -24,6 +24,8 @@ from atlas_finance.local_api import (
 )
 
 RUN_ID = "quant-20260101T000000000000Z-1234abcd"
+WORLD_RUN_ID = "world-20260101T000000000000Z-2345bcde"
+WORLD_AGENT_RUN_ID = "world-agents-20260101T000000000000Z-3456cdef"
 
 
 def _write_json(path: Path, payload: object) -> None:
@@ -143,6 +145,121 @@ def _runtime_fixture(root: Path) -> Path:
         "forward-2026-01-01-fixture,21,pending,0,21\n",
         encoding="utf-8",
     )
+    world = root / "artifacts" / "world" / WORLD_RUN_ID
+    world_summary = {
+        "run_id": WORLD_RUN_ID,
+        "status": "complete",
+        "observed_at": "2026-01-01T00:00:00+00:00",
+        "counts": {
+            "sources": 4,
+            "entities": 3,
+            "relations": 2,
+            "events": 1,
+            "trade_flows": 1,
+            "exposures": 2,
+        },
+        "providers": ["gdelt", "un_comtrade", "wikidata", "world_bank"],
+        "blocking_checks_passed": True,
+        "research_ready": True,
+        "research_only": True,
+        "recommendation": None,
+        "investment_ready": False,
+        "live_trading": False,
+        "orders_sent": 0,
+    }
+    _write_json(world / "summary.json", world_summary)
+    _write_json(world / "audit.json", {"status": "complete", "blocking_checks_passed": True})
+    _write_json(world / "manifest.json", {"artifact_sha256": {}})
+    _write_json(world / "config.json", {"schema_version": 1})
+    (world / "sources.csv").write_text(
+        "source_id,provider,source_url\nsource:1,gdelt,https://example.test/event\n",
+        encoding="utf-8",
+    )
+    (world / "entities.csv").write_text(
+        "entity_id,entity_name,entity_type\ncountry:USA,United States,country\n",
+        encoding="utf-8",
+    )
+    (world / "relations.csv").write_text(
+        "relation_id,subject_id,object_id,predicate\nrelation:1,country:USA,company:1,located_in\n",
+        encoding="utf-8",
+    )
+    (world / "events.csv").write_text(
+        "event_id,event_time,event_type,severity,title,tone,source_url\n"
+        "event:1,2025-12-31T00:00:00Z,policy,0.8,Policy event,-1.0,"
+        "https://example.test/event\n",
+        encoding="utf-8",
+    )
+    (world / "event_links.csv").write_text(
+        "event_id,entity_id,role\nevent:1,country:USA,location\n",
+        encoding="utf-8",
+    )
+    (world / "macro_observations.csv").write_text(
+        "country_iso3,indicator_id,period,value\nUSA,NY.GDP.MKTP.CD,2024,100\n",
+        encoding="utf-8",
+    )
+    (world / "trade_flows.csv").write_text(
+        "reporter_iso3,partner_iso3,commodity_code,commodity_name,period,"
+        "bilateral_value_usd,bilateral_share,confidence,status\n"
+        "USA,CHN,8542,Integrated circuits,2024,1000000,0.2,0.6,available\n",
+        encoding="utf-8",
+    )
+    (world / "exposures.csv").write_text(
+        "entity_id,event_id,exposure_score,polarity,minimum_depth\n"
+        "company:1,event:1,0.4,adverse,1\n",
+        encoding="utf-8",
+    )
+    (world / "exposure_paths.csv").write_text(
+        "entity_id,event_id,path_score,depth\ncompany:1,event:1,0.4,1\n",
+        encoding="utf-8",
+    )
+    (world / "entity_risk_summary.csv").write_text(
+        "entity_id,entity_name,entity_type,event_count,adverse_exposure,"
+        "opportunity_exposure,net_pressure,maximum_single_exposure,top_event_id,as_of\n"
+        "company:1,Fixture Company,company,1,0.4,0.0,0.4,0.4,event:1,"
+        "2026-01-01T00:00:00Z\n",
+        encoding="utf-8",
+    )
+    world_agents = root / "artifacts" / "world_agents" / WORLD_AGENT_RUN_ID
+    agent_summary = {
+        "run_id": WORLD_AGENT_RUN_ID,
+        "world_run_id": WORLD_RUN_ID,
+        "status": "complete",
+        "agents": 4,
+        "proposals": 4,
+        "evidence_items": 32,
+        "model_requests": 4,
+        "model_successes": 4,
+        "model_failures": 0,
+        "human_review_required": True,
+        "accepted_proposals": 0,
+        "work_completed": 0,
+        "orders_sent": 0,
+        "investment_ready": False,
+        "live_trading": False,
+    }
+    _write_json(world_agents / "summary.json", agent_summary)
+    _write_json(
+        world_agents / "proposals.json",
+        [
+            {
+                "proposal_id": "proposal:1",
+                "agent_id": "geopolitical_risk",
+                "agent_name": "Geopolitical Risk Analyst",
+                "status": "proposed_for_review",
+                "overview": "Review the sealed evidence.",
+                "evidence_ids": ["world_evidence:1"],
+                "human_review_required": True,
+                "accepted": False,
+                "work_completed": False,
+                "recommendation": None,
+            }
+        ],
+    )
+    _write_json(world_agents / "evidence_packages.json", [{"agent_id": "geopolitical_risk"}])
+    _write_json(
+        world_agents / "audit.json", {"status": "complete", "blocking_checks_passed": True}
+    )
+    _write_json(world_agents / "manifest.json", {"artifact_sha256": {}})
     _write_json(
         root / "artifacts" / "audits" / "audit-stage2-20260101Z" / "audit.json",
         {"status": "complete", "live_trading": False},
@@ -199,6 +316,131 @@ def _runtime_fixture(root: Path) -> Path:
     )
     _write_json(shadow / "audit.json", {"blocking_checks_passed": True})
     _write_json(shadow / "manifest.json", {"artifact_sha256": {}})
+    paper_run_id = "paper-sessions-20260101T010000000000Z-empty"
+    continuity_run_id = "continuity-20260101T010000000000Z-fixture"
+    reconciliation_run_id = "paper-reconcile-20260101T010000000000Z-fixture"
+    control_run_id = "controls-20260101T010000000000Z-fixture"
+    promotion_run_id = "promotion-20260101T010000000000Z-fixture"
+    phase4_run_id = "phase4-20260101T010000000000Z-fixture"
+    paper = root / "artifacts" / "paper_sessions" / paper_run_id
+    continuity = root / "artifacts" / "session_continuity" / continuity_run_id
+    reconciliation = root / "artifacts" / "paper_reconciliation" / reconciliation_run_id
+    controls = root / "artifacts" / "control_plane" / control_run_id
+    promotion = root / "artifacts" / "promotion_gate" / promotion_run_id
+    phase4 = root / "artifacts" / "phase4" / phase4_run_id
+    _write_json(
+        paper / "summary.json",
+        {
+            "run_id": paper_run_id,
+            "status": "tracking",
+            "distinct_market_sessions": 0,
+            "prospective_eligible_sessions": 0,
+            "minimum_mature_sessions": 63,
+            "minimum_mature_forecasts": 3,
+            "orders_sent": 0,
+        },
+    )
+    _write_json(
+        reconciliation / "summary.json",
+        {
+            "run_id": reconciliation_run_id,
+            "status": "reconciled",
+            "blocking_checks_passed": True,
+            "discrepancies": 0,
+        },
+    )
+    _write_json(
+        continuity / "summary.json",
+        {
+            "run_id": continuity_run_id,
+            "status": "continuous",
+            "expected_sessions": 0,
+            "captured_eligible_sessions": 0,
+            "missing_sessions": 0,
+            "market_data_gap_sessions": 0,
+            "capture_rate": 1.0,
+            "blocking_checks_passed": True,
+            "orders_sent": 0,
+        },
+    )
+    _write_json(
+        controls / "summary.json",
+        {
+            "run_id": control_run_id,
+            "status": "allowed",
+            "paper_operation_permitted": True,
+            "paper_kill_switch_engaged": False,
+            "hard_limits_passed": True,
+            "breaches": 0,
+            "live_execution_enabled": False,
+        },
+    )
+    _write_json(controls / "breaches.json", [])
+    _write_json(
+        controls / "permissions.json",
+        {"risk_officer": ["release_paper_kill_switch_with_explicit_confirmation"]},
+    )
+    _write_json(
+        controls / "operator_identity.json",
+        {
+            "status": "enrollment_required",
+            "chain_verified": True,
+            "roles": {},
+            "roles_ready_for_pilot_review": False,
+        },
+    )
+    _write_json(
+        promotion / "summary.json",
+        {
+            "run_id": promotion_run_id,
+            "status": "collecting_evidence",
+            "eligible_sessions": 0,
+            "mature_forecasts": 0,
+            "evidence_ready": False,
+            "approvals_complete": False,
+            "pilot_review_ready": False,
+            "pilot_authorized": False,
+            "automatic_promotion": False,
+        },
+    )
+    _write_json(
+        promotion / "requirements.json",
+        [
+            {
+                "id": "mature_paper_forecasts",
+                "passed": False,
+                "required": 3,
+                "actual": 0,
+            }
+        ],
+    )
+    components = {
+        "shadow_run_id": shadow.name,
+        "paper_session_run_id": paper_run_id,
+        "continuity_run_id": continuity_run_id,
+        "reconciliation_run_id": reconciliation_run_id,
+        "control_run_id": control_run_id,
+        "promotion_run_id": promotion_run_id,
+    }
+    _write_json(
+        phase4 / "summary.json",
+        {
+            "run_id": phase4_run_id,
+            "status": "collecting_evidence",
+            "as_of": "2026-01-01",
+            "paper_sessions": 0,
+            "prospective_eligible_sessions": 0,
+            "reconciliation_passed": True,
+            "paper_operation_permitted": True,
+            "pilot_review_ready": False,
+            "pilot_authorized": False,
+            "orders_sent": 0,
+            **components,
+        },
+    )
+    _write_json(phase4 / "components.json", components)
+    _write_json(phase4 / "audit.json", {"blocking_checks_passed": True})
+    _write_json(phase4 / "manifest.json", {"artifact_sha256": {}})
     decisions = root / "artifacts" / "decisions" / "decisions-20260101T010000000000Z-fixture"
     decision_summary = {
         "run_id": decisions.name,
@@ -272,6 +514,136 @@ def _runtime_fixture(root: Path) -> Path:
     _write_json(work / "sources.json", [{"artifact": "fixture", "sha256": "abc"}])
     _write_json(work / "audit.json", {"blocking_checks_passed": True})
     _write_json(work / "manifest.json", {"artifact_sha256": {}})
+    drafts = root / "artifacts" / "drafts" / "drafts-20260101T010000000000Z-fixture"
+    draft_summary = {
+        "run_id": drafts.name,
+        "status": "complete",
+        "policy": "local_cited_drafts_human_review_only",
+        "as_of": "2026-01-01",
+        "queue_run_id": work.name,
+        "model": "qwen3:4b",
+        "endpoint_scope": "loopback_only",
+        "delegable_tasks_available": 1,
+        "tasks_selected": 1,
+        "model_requests": 1,
+        "drafts_created": 1,
+        "drafts_rejected": 0,
+        "review_pending": 1,
+        "accepted_drafts": 0,
+        "work_tasks_completed": 0,
+        "loopback_requests": 1,
+        "external_network_requests": 0,
+        "code_changes": 0,
+        "credentials_used": False,
+        "broker_connected": False,
+        "orders_sent": 0,
+        "automatic_acceptance": None,
+        "recommendation": None,
+        "investment_ready": False,
+        "live_trading": False,
+    }
+    _write_json(drafts / "summary.json", draft_summary)
+    _write_json(
+        drafts / "drafts.json",
+        [
+            {
+                "task_id": "task-fixture",
+                "ticker": "AAPL",
+                "research_question": "Verify a filing gap",
+                "status": "draft_unreviewed",
+                "model": "qwen3:4b",
+                "overview": "A local cited draft.",
+                "observations": [
+                    {"text": "A cited observation.", "fragment_ids": ["fragment-1"]}
+                ],
+                "questions": [],
+                "review_status": "pending_human_review",
+                "human_review_required": True,
+                "accepted": False,
+                "work_task_completed": False,
+                "automatic_execution": False,
+                "recommendation": None,
+            }
+        ],
+    )
+    _write_json(drafts / "errors.json", [])
+    _write_json(drafts / "audit.json", {"blocking_checks_passed": True})
+    _write_json(drafts / "manifest.json", {"artifact_sha256": {}})
+    preflight = root / "artifacts" / "draft-preflight" / "preflight-20260101-fixture"
+    preflight_summary = {
+        "run_id": preflight.name,
+        "status": "ready",
+        "policy": "deterministic_evidence_relevance_preflight_only",
+        "as_of": "2026-01-01",
+        "generated_at": "2026-01-01T01:30:00+00:00",
+        "queue_run_id": work.name,
+        "tasks_inspected": 1,
+        "tasks_ready": 1,
+        "tasks_blocked": 0,
+        "average_question_term_coverage": 1.0,
+        "minimum_question_term_coverage_observed": 1.0,
+        "best_relevance_score_observed": 12,
+        "model_requests": 0,
+        "external_network_requests": 0,
+        "orders_sent": 0,
+        "investment_ready": False,
+        "live_trading": False,
+    }
+    _write_json(preflight / "summary.json", preflight_summary)
+    _write_json(
+        preflight / "evidence_packages.json",
+        [{"task_id": "task-fixture", "relevance": {"status": "adequate"}}],
+    )
+    _write_json(preflight / "audit.json", {"blocking_checks_passed": True})
+    _write_json(preflight / "manifest.json", {"artifact_sha256": {}})
+    reviews = root / "artifacts" / "draft-reviews" / "review-20260101T020000000000Z-fixture"
+    review_summary = {
+        "review_id": reviews.name,
+        "status": "complete",
+        "policy": "explicit_human_draft_quality_measurement_only",
+        "reviews_total": 1,
+        "useful_reviews": 0,
+        "needs_revision_reviews": 1,
+        "rejected_reviews": 0,
+        "total_minutes_saved": 4,
+        "source_drafts_accepted": 0,
+        "work_tasks_completed": 0,
+        "investment_ready": False,
+        "live_trading": False,
+    }
+    _write_json(reviews / "summary.json", review_summary)
+    _write_json(
+        reviews / "review.json",
+        {
+            "review_id": reviews.name,
+            "draft_run_id": drafts.name,
+            "task_id": "task-fixture",
+            "verdict": "needs_revision",
+            "citation_check": "pass",
+            "relevance_check": "fail",
+            "factual_check": "not_checked",
+            "minutes_saved": 4,
+            "human_confirmed": True,
+            "source_draft_accepted": False,
+            "work_task_completed": False,
+        },
+    )
+    _write_json(
+        reviews / "metrics.json",
+        {
+            "reviews_total": 1,
+            "useful_reviews": 0,
+            "needs_revision_reviews": 1,
+            "rejected_reviews": 0,
+            "useful_rate": 0.0,
+            "total_minutes_saved": 4,
+            "mean_minutes_saved": 4.0,
+            "sample_status": "insufficient_sample",
+            "quality_claim": None,
+        },
+    )
+    _write_json(reviews / "audit.json", {"blocking_checks_passed": True})
+    _write_json(reviews / "manifest.json", {"artifact_sha256": {}})
     return root
 
 
@@ -291,6 +663,8 @@ def test_read_model_projects_status_watchlist_and_company(tmp_path: Path) -> Non
     assert status["shadow"]["orders_sent"] == 0
     assert status["decision_journal"]["calibration_claim"] is None
     assert status["work_queue"]["tasks_executed"] == 0
+    assert status["research_drafts"]["accepted_drafts"] == 0
+    assert status["draft_review"]["source_drafts_accepted"] == 0
     assert watchlist["summary"]["research_ready"] == 1
     assert watchlist["companies"][0]["ticker"] == "AAPL"
     assert company["ticker"] == "AAPL"
@@ -357,6 +731,36 @@ def test_quant_registry_detail_and_tables_share_one_run_contract(tmp_path: Path)
     assert forward["data"][0]["sessions_required"] == 21
 
 
+def test_world_projection_is_bounded_traceable_and_research_only(tmp_path: Path) -> None:
+    model = AtlasReadModel(_runtime_fixture(tmp_path))
+
+    registry = model.world_runs()
+    latest = model.latest_world()
+    risk = model.world_table(WORLD_RUN_ID, "risk-summary", limit=1)
+    agents = model.latest_world_agents()
+
+    assert registry["count"] == 1
+    assert registry["runs"][0]["run_id"] == WORLD_RUN_ID
+    assert latest["summary"]["blocking_checks_passed"] is True
+    assert latest["audit"]["blocking_checks_passed"] is True
+    assert latest["risk_summary"][0]["entity_name"] == "Fixture Company"
+    assert latest["events"][0]["source_url"] == "https://example.test/event"
+    assert latest["trade_flows"][0]["commodity_code"] == 8542
+    assert latest["world_agents"]["summary"]["model_successes"] == 4
+    assert latest["recommendation"] is None
+    assert latest["investment_ready"] is False
+    assert latest["live_trading"] is False
+    assert risk["meta"]["total"] == 1
+    assert agents["proposals"][0]["human_review_required"] is True
+    assert agents["accepted_proposals"] == 0
+    assert agents["work_completed"] == 0
+
+    with pytest.raises(FrontendDataNotFound, match="invalid world run"):
+        model.world_run("../world-invalid")
+    with pytest.raises(FrontendDataNotFound, match="unknown world table"):
+        model.world_table(WORLD_RUN_ID, "orders")
+
+
 def test_operations_projection_exposes_health_alerts_and_history(tmp_path: Path) -> None:
     model = AtlasReadModel(_runtime_fixture(tmp_path))
 
@@ -411,6 +815,28 @@ def test_shadow_projection_is_paper_only_and_exposes_reconciled_accounts(
     assert history["runs"][0]["investment_ready"] is False
 
 
+def test_phase4_projection_exposes_maturity_controls_and_promotion_barriers(
+    tmp_path: Path,
+) -> None:
+    model = AtlasReadModel(_runtime_fixture(tmp_path))
+
+    latest = model.latest_phase4()
+    history = model.phase4_runs()
+
+    assert latest["paper_sessions"]["prospective_eligible_sessions"] == 0
+    assert latest["session_continuity"]["blocking_checks_passed"] is True
+    assert latest["reconciliation"]["blocking_checks_passed"] is True
+    assert latest["controls"]["paper_operation_permitted"] is True
+    assert latest["operator_identity"]["roles_ready_for_pilot_review"] is False
+    assert latest["promotion"]["status"] == "collecting_evidence"
+    assert latest["requirements"][0]["required"] == 3
+    assert latest["breaches"] == []
+    assert latest["automatic_promotion"] is False
+    assert latest["pilot_authorized"] is False
+    assert latest["orders_sent"] == 0
+    assert history["count"] == 1
+
+
 def test_decision_projection_exposes_scores_without_a_calibration_claim(
     tmp_path: Path,
 ) -> None:
@@ -445,6 +871,68 @@ def test_work_queue_projection_exposes_proposals_without_executing_them(
     assert history["runs"][0]["local_llm_candidates"] == 1
 
 
+def test_local_draft_projection_requires_review_and_completes_no_work_task(
+    tmp_path: Path,
+) -> None:
+    model = AtlasReadModel(_runtime_fixture(tmp_path))
+
+    latest = model.latest_drafts()
+    history = model.draft_runs()
+
+    assert latest["summary"]["drafts_created"] == 1
+    assert latest["drafts"][0]["review_status"] == "pending_human_review"
+    assert latest["drafts"][0]["accepted"] is False
+    assert latest["accepted_drafts"] == 0
+    assert latest["work_tasks_completed"] == 0
+    assert latest["external_network_requests"] == 0
+    assert latest["orders_sent"] == 0
+    assert history["count"] == 1
+
+
+def test_draft_preflight_projection_is_model_free_and_exposes_relevance(
+    tmp_path: Path,
+) -> None:
+    model = AtlasReadModel(_runtime_fixture(tmp_path))
+
+    latest = model.latest_draft_preflight()
+    history = model.draft_preflight_runs()
+
+    assert latest["summary"]["tasks_ready"] == 1
+    assert latest["evidence_packages"][0]["relevance"]["status"] == "adequate"
+    assert latest["model_requests"] == 0
+    assert latest["external_network_requests"] == 0
+    assert latest["orders_sent"] == 0
+    assert history["count"] == 1
+
+
+def test_draft_review_projection_measures_feedback_without_mutating_source(
+    tmp_path: Path,
+) -> None:
+    model = AtlasReadModel(_runtime_fixture(tmp_path))
+
+    latest = model.latest_draft_reviews()
+    history = model.draft_review_runs()
+
+    assert latest["metrics"]["reviews_total"] == 1
+    assert latest["latest_review"]["verdict"] == "needs_revision"
+    assert latest["source_drafts_accepted"] == 0
+    assert latest["work_tasks_completed"] == 0
+    assert latest["orders_sent"] == 0
+    assert history["count"] == 1
+
+
+def test_empty_draft_review_projection_is_live_and_makes_no_quality_claim(
+    tmp_path: Path,
+) -> None:
+    model = AtlasReadModel(tmp_path)
+
+    latest = model.latest_draft_reviews()
+
+    assert latest["status"] == "awaiting_human_review"
+    assert latest["metrics"]["reviews_total"] == 0
+    assert latest["metrics"]["quality_claim"] is None
+
+
 def test_router_returns_stable_errors_and_contract(tmp_path: Path) -> None:
     router = AtlasApiRouter(AtlasReadModel(_runtime_fixture(tmp_path)))
 
@@ -455,6 +943,12 @@ def test_router_returns_stable_errors_and_contract(tmp_path: Path) -> None:
     assert contract.status == HTTPStatus.OK
     assert contract.payload["read_only"] is True
     assert "GET /api/work/latest" in contract.payload["endpoints"]
+    assert "GET /api/drafts/latest" in contract.payload["endpoints"]
+    assert "GET /api/draft-preflight/latest" in contract.payload["endpoints"]
+    assert "GET /api/draft-reviews/latest" in contract.payload["endpoints"]
+    assert "GET /api/world/latest" in contract.payload["endpoints"]
+    assert "GET /api/world-agents/latest" in contract.payload["endpoints"]
+    assert "risk-summary" in contract.payload["world_tables"]
     assert missing.status == HTTPStatus.NOT_FOUND
     assert missing.payload["error"]["code"] == "not_found"
     assert invalid_limit.status == HTTPStatus.BAD_REQUEST

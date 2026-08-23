@@ -283,6 +283,7 @@ def _collect_tasks(
                         "Prepare a cited draft from stored SEC fragments; human review is required."
                     ),
                     capability="local_llm_cited_draft",
+                    evidence_path=(research / "evidence.csv"),
                 )
 
     shadow = _latest_eligible(runtime_root / "artifacts" / "shadow", as_of, "summary.json")
@@ -335,6 +336,7 @@ def _add_task(
     title: str,
     detail: str,
     capability: str,
+    evidence_path: Path | None = None,
 ) -> None:
     normalized_title = " ".join(title.split())[:500]
     identity = _hash_json(
@@ -367,6 +369,9 @@ def _add_task(
         "orders_allowed": False,
         "recommendation": None,
     }
+    if evidence_path is not None and evidence_path.is_file():
+        tasks[task_id]["evidence_artifact"] = evidence_path.relative_to(runtime_root).as_posix()
+        tasks[task_id]["evidence_sha256"] = _file_sha256(evidence_path)
 
 
 def _latest_eligible(root: Path, as_of: date, filename: str) -> Path | None:

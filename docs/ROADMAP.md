@@ -11,20 +11,23 @@
 
 ## Fase 1 · Analista aumentado
 
-- Perfil temporal por empresa: estados financieros, eventos, tesis, riesgos y evidencia.
-- Terminal local con búsqueda, comparaciones, alertas y explicación de cada cifra.
-- Registro de hipótesis y resultado posterior para medir la calidad de nuestras decisiones.
+- [x] Perfil temporal por empresa: estados financieros, eventos, tesis, riesgos y evidencia.
+- [x] Terminal local con búsqueda, comparaciones, alertas y explicación de cada cifra.
+- [x] Registro de hipótesis y resultado posterior para medir la calidad de nuestras decisiones.
 
 La especificación ejecutable de esta fase vive en `docs/STAGE_2.md` bajo el nombre de producto
 "Atlas Analyst Workbench".
+
+La Fase 1 está cerrada en alcance de analista local: toda tesis y conclusión continúa sujeta a
+revisión humana.
 
 ## Fase 2 · Laboratorio cuantitativo
 
 - [x] Línea base point-in-time con validación walk-forward/purgada, costos y sesgos documentados.
 - [x] Contrato temporal de universo, filtro por intervalos y puerta explícita para snapshots
   retroproyectados.
-- [ ] Ingesta verificada de membresía histórica, delistings, retornos de salida y vintages de
-  ajustes.
+- [x] Cohorte histórica verificable con identidades exactas, salidas, retornos terminales y
+  snapshots de ajustes archivados por hash y hora de observación.
 - [x] Torneo de estrategias con tracking versionado y monitoreo de degradación; MLflow/DVC se
   adoptan solo si superan el benchmark operativo de la línea base.
 - [x] Gateway local de solo lectura para terminal, expedientes, experimentos, auditoría y
@@ -43,7 +46,15 @@ La especificación ejecutable de esta fase vive en `docs/STAGE_2.md` bajo el nom
   resoluciones no trazables.
 - [x] Cola local deduplicada de investigación con frontera explícita entre propuesta, delegación y
   ejecución.
-- [ ] Optimización robusta fuera de muestra, impacto de mercado e intradía.
+- [x] Worker Ollama local con evidencia sellada, citas verificadas, presupuesto, ledger de intentos
+  y revisión humana obligatoria.
+- [x] Banco de revisión humana para medir utilidad, citas, relevancia, exactitud y tiempo ahorrado
+  sin autoevaluación del modelo.
+- [x] Compuerta determinista de relevancia y preflight sin modelo para bloquear paquetes
+  insuficientes antes de consumir Ollama.
+- [x] Planificador de lote que inspecciona toda la cola y diversifica por ticker y familia antes de
+  gastar llamadas locales.
+- [x] Optimización robusta fuera de muestra, impacto de mercado e intradía.
 
 La especificación y las limitaciones abiertas viven en `docs/STAGE_3.md`.
 El incremento v0.4 de torneo, fundamentales y vigilancia vive en `docs/STAGE_4.md`.
@@ -54,16 +65,42 @@ El incremento v0.8 de operación autónoma research-only vive en `docs/STAGE_8.m
 El incremento v0.9 de cartera sombra vive en `docs/STAGE_9.md`.
 El incremento v0.10 de scorekeeping humano vive en `docs/STAGE_10.md`.
 El incremento v0.11 de cola propositiva vive en `docs/STAGE_11.md`.
+El incremento v0.12 de borradores citados vive en `docs/STAGE_12.md`.
+El incremento v0.13 de evaluación humana vive en `docs/STAGE_13.md`.
+El incremento v0.14 de relevancia de evidencia vive en `docs/STAGE_14.md`.
+El incremento v0.15 de planificación diversa vive en `docs/STAGE_15.md`.
+El cierre v0.16 del laboratorio cuantitativo vive en `docs/STAGE_16.md`.
+
+La Fase 2 está cerrada en alcance research-only. `research_ready` no significa
+`investment_ready`: madurar evidencia prospectiva y paper trading pertenece a la Fase 4.
 
 ## Fase 3 · Inteligencia mundial
 
-- Grafo temporal de compañías, personas, activos, cadenas de suministro y eventos geopolíticos.
-- Propagación de exposición con fuente, confianza y vigencia.
-- Agentes especializados que generan investigaciones y propuestas revisables.
+- [x] Grafo temporal de compañías, personas, activos, cadenas de suministro y eventos
+  geopolíticos codificados.
+- [x] Propagación de exposición con fuente, confianza y vigencia.
+- [x] Agentes especializados que generan investigaciones y propuestas revisables.
+
+El grafo v0.17 vive en `docs/STAGE_17.md`, la propagación v0.18 en `docs/STAGE_18.md` y el cierre
+v0.19 en `docs/STAGE_19.md`. La Fase 3 está cerrada en alcance research-only: los eventos GDELT
+siguen siendo reportes codificados que requieren verificación; las propuestas no son
+recomendaciones y ninguna acción se ejecuta automáticamente.
 
 ## Fase 4 · Operación controlada
 
-- [ ] Paper trading continuo con varias sesiones maduras y reconciliación independiente.
-- Interruptor de emergencia, límites duros y separación de permisos.
-- Solo tras evidencia sostenida: piloto real de tamaño mínimo con aprobación humana.
+- [x] Motor paper continuo, causal y append-only con reconciliación independiente.
+- [x] Interruptor de emergencia, límites duros y separación local de roles auditada.
+- [x] Identidades sensibles ligadas al SID/UID del sistema operativo, sin almacenar el identificador
+  original.
+- [x] Continuidad fail-closed: sesiones omitidas, tardías o con cobertura parcial bloquean la
+  operación paper y la promoción.
+- [ ] Acumular 63 sesiones elegibles por pronóstico, 3 pronósticos maduros, 3 evaluaciones forward
+  completas y al menos 84 días calendario reales.
+- [ ] Solo tras evidencia sostenida: piloto real de tamaño mínimo con aprobación humana.
+
+Las fundaciones v0.20 viven en `docs/STAGE_20.md`; identidad y continuidad v0.21, en
+`docs/STAGE_21.md`. La infraestructura está operativa, pero la fase no está cerrada: al 23 de agosto
+de 2026 existen cero sesiones posteriores al primer pronóstico. Atlas no permite sustituir ese
+tiempo futuro por backfill. Las dos identidades humanas todavía deben inscribirse y cualquier
+implementación de bróker permanece fuera de alcance.
 

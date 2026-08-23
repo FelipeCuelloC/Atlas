@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "policy": "continuous_paper_sessions_no_broker_v1",
+  "maximum_capture_lag_calendar_days": 3,
+  "minimum_mature_sessions": 63,
+  "minimum_mature_forecasts": 3
+}

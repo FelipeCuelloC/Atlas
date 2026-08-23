@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "policy": "independent_paper_reconciliation_v1",
+  "money_absolute_tolerance_usd": 0.000001,
+  "return_absolute_tolerance": 0.0000000001
+}

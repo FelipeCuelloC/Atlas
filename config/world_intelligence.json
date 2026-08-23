@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_temporal_world_graph_v1",
+  "companies": [
+    {"ticker": "AAPL", "name": "Apple Inc.", "qid": "Q312", "country_iso3": "USA"},
+    {"ticker": "MSFT", "name": "Microsoft", "qid": "Q2283", "country_iso3": "USA"},
+    {"ticker": "GOOGL", "name": "Alphabet Inc.", "qid": "Q20800404", "country_iso3": "USA"},
+    {"ticker": "AMZN", "name": "Amazon", "qid": "Q3884", "country_iso3": "USA"},
+    {"ticker": "META", "name": "Meta Platforms", "qid": "Q380", "country_iso3": "USA"},
+    {"ticker": "NVDA", "name": "Nvidia", "qid": "Q182477", "country_iso3": "USA"},
+    {"ticker": "COST", "name": "Costco", "qid": "Q715583", "country_iso3": "USA"},
+    {"ticker": "HD", "name": "The Home Depot", "qid": "Q864407", "country_iso3": "USA"},
+    {"ticker": "UNH", "name": "UnitedHealth Group", "qid": "Q7889262", "country_iso3": "USA"},
+    {"ticker": "CAT", "name": "Caterpillar Inc.", "qid": "Q459965", "country_iso3": "USA"}
+  ],
+  "countries": [
+    {"name": "United States", "iso2": "US", "iso3": "USA", "m49": 842, "gdelt": "USA", "qid": "Q30"},
+    {"name": "China", "iso2": "CN", "iso3": "CHN", "m49": 156, "gdelt": "CHN", "qid": "Q148"},
+    {"name": "Taiwan", "iso2": "TW", "iso3": "TWN", "m49": 158, "gdelt": "TWN", "qid": "Q865"},
+    {"name": "Mexico", "iso2": "MX", "iso3": "MEX", "m49": 484, "gdelt": "MEX", "qid": "Q96"},
+    {"name": "Colombia", "iso2": "CO", "iso3": "COL", "m49": 170, "gdelt": "COL", "qid": "Q739"},
+    {"name": "Saudi Arabia", "iso2": "SA", "iso3": "SAU", "m49": 682, "gdelt": "SAU", "qid": "Q851"},
+    {"name": "Germany", "iso2": "DE", "iso3": "DEU", "m49": 276, "gdelt": "DEU", "qid": "Q183"},
+    {"name": "Japan", "iso2": "JP", "iso3": "JPN", "m49": 392, "gdelt": "JPN", "qid": "Q17"},
+    {"name": "India", "iso2": "IN", "iso3": "IND", "m49": 356, "gdelt": "IND", "qid": "Q668"},
+    {"name": "Canada", "iso2": "CA", "iso3": "CAN", "m49": 124, "gdelt": "CAN", "qid": "Q16"},
+    {"name": "Vietnam", "iso2": "VN", "iso3": "VNM", "m49": 704, "gdelt": "VNM", "qid": "Q881"},
+    {"name": "South Korea", "iso2": "KR", "iso3": "KOR", "m49": 410, "gdelt": "KOR", "qid": "Q884"}
+  ],
+  "world_bank": {
+    "start_year": 2022,
+    "end_year": 2026,
+    "indicators": [
+      "NY.GDP.MKTP.CD",
+      "NE.IMP.GNFS.CD",
+      "NE.EXP.GNFS.CD",
+      "FP.CPI.TOTL.ZG"
+    ]
+  },
+  "trade": {
+    "period": 2024,
+    "flows": [
+      {"reporter_iso3": "USA", "partner_iso3": "CHN", "commodity_code": "8542", "commodity_name": "Integrated circuits"},
+      {"reporter_iso3": "USA", "partner_iso3": "TWN", "commodity_code": "8542", "commodity_name": "Integrated circuits"},
+      {"reporter_iso3": "USA", "partner_iso3": "KOR", "commodity_code": "8542", "commodity_name": "Integrated circuits"},
+      {"reporter_iso3": "USA", "partner_iso3": "MEX", "commodity_code": "8708", "commodity_name": "Motor vehicle parts"},
+      {"reporter_iso3": "USA", "partner_iso3": "JPN", "commodity_code": "8708", "commodity_name": "Motor vehicle parts"},
+      {"reporter_iso3": "USA", "partner_iso3": "DEU", "commodity_code": "3004", "commodity_name": "Medicaments"},
+      {"reporter_iso3": "USA", "partner_iso3": "IND", "commodity_code": "3004", "commodity_name": "Medicaments"},
+      {"reporter_iso3": "USA", "partner_iso3": "SAU", "commodity_code": "2709", "commodity_name": "Crude petroleum"},
+      {"reporter_iso3": "USA", "partner_iso3": "COL", "commodity_code": "0901", "commodity_name": "Coffee"},
+      {"reporter_iso3": "USA", "partner_iso3": "VNM", "commodity_code": "8471", "commodity_name": "Data processing machines"},
+      {"reporter_iso3": "USA", "partner_iso3": "CAN", "commodity_code": "4407", "commodity_name": "Sawn wood"}
+    ]
+  },
+  "gdelt": {
+    "feed": "daily",
+    "minimum_absolute_goldstein": 4.0,
+    "maximum_event_age_days": 30,
+    "minimum_sources": 2,
+    "cross_border_only": true,
+    "maximum_events": 200
+  },
+  "exposure": {
+    "maximum_depth": 4,
+    "minimum_path_score": 0.005,
+    "event_half_life_days": 45.0,
+    "maximum_paths_per_entity": 12
+  }
+}

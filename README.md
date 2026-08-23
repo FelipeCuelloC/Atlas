@@ -9,13 +9,16 @@ que nos permita medir con honestidad qué ideas funcionan, cuáles fallan y por 
 
 ## Capacidades actuales
 
-Atlas contiene cuatro rutas verticales:
+Atlas contiene seis rutas verticales:
 
 ```text
 laboratorio offline -> calidad -> señal rezagada -> simulación -> informe auditable
 SEC/EDGAR -> caché con hash -> hechos y formularios -> DuckDB -> expediente empresarial
 mercado EOD -> caché sin credencial -> calidad temporal -> DuckDB -> resumen trazable
 hechos SEC -> corte as-of -> 5 años/8 trimestres -> pruebas -> paquete financiero auditable
+fuentes mundiales -> grafo temporal -> eventos/relaciones -> exposición trazable -> auditoría
+grafo sellado -> cuatro agentes Ollama -> propuestas citadas -> revisión humana obligatoria
+pronóstico sellado -> paper prospectivo -> reconciliación independiente -> límites -> revisión
 ```
 
 La simulación usa precios sintéticos claramente identificados. El expediente empresarial usa datos
@@ -191,14 +194,50 @@ La auditoría convierte la definición de terminado en controles medibles y decl
 Consulta el [universo y los criterios del piloto](docs/PILOT_10_COMPANIES.md). Un estado
 `incomplete` significa que faltan fuentes o cobertura; nunca se maquilla como éxito.
 
+## Fase 4: operación paper controlada
+
+Atlas v0.21 continúa la acumulación prospectiva sin conectar un bróker. Un ciclo actualiza la cartera
+sombra, registra sesiones futuras válidas, repite la contabilidad con una implementación
+independiente, verifica que no falten sesiones, aplica límites duros y mide cuánto falta para una
+revisión humana:
+
+```powershell
+.\scripts\run-phase4.ps1
+```
+
+La pantalla **Operaciones** muestra sesiones elegibles, pronósticos maduros, discrepancias, límites,
+kill switch y la compuerta de promoción. El umbral actual exige 63 sesiones por cada uno de tres
+pronósticos, tres evaluaciones forward y 84 días calendario. Cumplirlo no activa trading: v0.21
+mantiene bróker, ejecución real, promoción automática y órdenes deshabilitados.
+
+Los roles sensibles ya no son etiquetas libres: `owner` y `risk_officer` se ligan a identidades
+distintas del sistema operativo y solo se exponen fingerprints. La inscripción es consciente y no
+se realiza durante el setup; consulta `atlas operator-status` y
+[la especificación v0.21](docs/STAGE_21.md) antes de registrar personas.
+
+Para recopilar evidencia diariamente se puede revisar y ejecutar
+`scripts/install-phase4-task.ps1`. El instalador no se ejecuta durante el setup y la tarea solo corre
+el ciclo paper. Consulta [las fundaciones v0.20](docs/STAGE_20.md) y
+[el endurecimiento v0.21](docs/STAGE_21.md).
+
 ## Laboratorio cuantitativo
 
-Atlas v0.11 conserva el torneo, el universo temporal, la capacidad, el Statistical Evidence Lab,
+Atlas v0.16 conserva el torneo, el universo temporal, la capacidad, el Statistical Evidence Lab,
 el ledger prospectivo, Research Operations, la cartera sombra y el Decision Journal, y añade una
-Research Work Queue que deduplica y prioriza trabajo sin ejecutarlo. El piloto
-actual sigue marcado como snapshot retroproyectado y el cohorte estadístico como retrospectivo:
-Atlas no finge que ya adquirimos delistings ni que registrar una prueba después de ver resultados
-la convierte en confirmatoria. Ninguna corrida elige ganador, significancia, promoción o AUM automáticamente:
+Research Work Queue que deduplica y prioriza trabajo. Un worker local puede convertir hasta tres
+propuestas elegibles en borradores citados y pendientes de revisión usando Ollama. También añade
+un ledger de evaluación humana para medir utilidad, calidad de citas y tiempo ahorrado sin aceptar
+borradores ni completar tareas. Antes de contactar al modelo, una compuerta determinista exige
+relevancia mínima y permite diagnosticar la cola con cero llamadas a Ollama. Además, v0.15
+inspecciona todas las candidatas y planifica solo un lote diverso por ticker y familia.
+
+v0.16 cierra la Fase 2 con una cohorte histórica reproducible de veinte valores: excluye tickers
+reciclados, verifica identidad y cobertura, conserva snapshots crudos, calcula nueve retornos
+terminales y fuerza la liquidación cuando una posición desaparece. También añade optimización
+walk-forward con límites de activo, sector, liquidez y volatilidad, más escenarios de spread,
+impacto no lineal e intradía. La cohorte estadística sigue siendo retrospectiva y la curva intradía
+es declarada, no observada. Ninguna corrida elige ganador, significancia, promoción o AUM
+automáticamente:
 
 ```powershell
 .\scripts\run-stage3-quant.ps1
@@ -210,19 +249,33 @@ la convierte en confirmatoria. Ninguna corrida elige ganador, significancia, pro
 .\scripts\run-stage9-shadow-portfolio.ps1
 .\scripts\run-stage10-decision-journal.ps1
 .\scripts\run-stage11-work-queue.ps1
+.\scripts\run-stage12-local-drafts.ps1
+.\scripts\run-stage14-evidence-preflight.ps1 -AsOf 2026-08-22
+.\scripts\run-stage16-lifecycle-quant.ps1
 ```
+
+Después de revisar manualmente un borrador puede registrarse feedback medible con
+`.\scripts\run-draft-review.ps1`; consulta el contrato v0.13 antes de usarlo.
+El preflight v0.15 puede repetirse en cualquier momento: no consume un intento del worker ni llama
+al modelo. Además muestra qué tareas quedaron planificadas, diferidas o bloqueadas.
 
 Los artefactos quedan en `.atlas-runtime\artifacts\quant\<run-id>`. `summary.json`,
 `latest_portfolio.json`, `tournament.json`, `monitoring.json`, `universe_contract.json` y
-`capacity.json`, `statistical_evidence.json` y `forward_validation.json` están pensados para que el frontend
+`capacity.json`, `optimization.json`, `execution_impact.json`, `statistical_evidence.json` y
+`forward_validation.json` están pensados para que el frontend
 los lea sin duplicar lógica. Cada estrategia conserva decisiones, curva, posiciones, operaciones y
 métricas en su propia subcarpeta. Un estado `research_ready` no significa `investment_ready`: el
-universo actual aún tiene sesgo de supervivencia y el ADV diario no representa impacto real. No
-existe conexión con un bróker. Consulta el [contrato de la etapa 3](docs/STAGE_3.md), el [contrato
+snapshot actual conserva sesgo de supervivencia; la cohorte v0.16 lo controla dentro de la cobertura
+del proveedor, pero no representa el mercado completo. ADV diario y curvas declaradas tampoco
+equivalen a impacto real. No existe conexión con un bróker. Consulta el
+[contrato de la etapa 3](docs/STAGE_3.md), el [contrato
 v0.4](docs/STAGE_4.md), el [contrato v0.5](docs/STAGE_5.md) y el
 [contrato v0.6](docs/STAGE_6.md), el [contrato v0.7](docs/STAGE_7.md), el
 [contrato v0.8](docs/STAGE_8.md), el [contrato v0.9](docs/STAGE_9.md) y el
-[contrato v0.10](docs/STAGE_10.md) y el [contrato v0.11](docs/STAGE_11.md).
+[contrato v0.10](docs/STAGE_10.md), el [contrato v0.11](docs/STAGE_11.md) y el
+[contrato v0.12](docs/STAGE_12.md), el [contrato v0.13](docs/STAGE_13.md) y el
+[contrato v0.14](docs/STAGE_14.md), el [contrato v0.15](docs/STAGE_15.md) y el
+[cierre v0.16](docs/STAGE_16.md).
 
 Después de revisar el script, puede instalarse una tarea de Windows que ejecute diariamente el
 torneo sobre los datos ya almacenados:
@@ -236,6 +289,7 @@ torneo sobre los datos ya almacenados:
 .\scripts\install-stage9-task.ps1
 .\scripts\install-stage10-task.ps1
 .\scripts\install-stage11-task.ps1
+.\scripts\install-stage12-task.ps1
 ```
 
 Las tareas no se instalan solas. Sin parámetros, v0.8 procesa el almacén existente; con
@@ -247,6 +301,37 @@ La tarea v0.10 sella además el scorekeeping de hipótesis; no inventa datos cua
 vacía y tampoco se instala automáticamente.
 La tarea v0.11 crea únicamente propuestas trazables. Identifica borradores candidatos para Ollama,
 pero no llama al modelo, no usa red, no cambia código y tampoco se instala automáticamente.
+La tarea v0.12 llama solo al Ollama local con paquetes SEC sellados. Sus salidas son borradores
+citados sin revisar: no acepta propuestas, no completa tareas y tampoco se instala automáticamente.
+v0.13 no añade una tarea programada: la evaluación debe ser realizada y confirmada por una persona.
+v0.14 tampoco instala una tarea: el preflight puede incorporarse al ciclo v0.12 cuando exista una
+nueva cola sellada, y siempre permanece sin modelo ni red externa.
+v0.15 comparte ese mismo comando y añade planificación; mostrar un lote no lo ejecuta.
+
+## Inteligencia mundial
+
+Atlas v0.19 integra World Bank, Wikidata, UN Comtrade y GDELT sin servicios premium. Construye un
+grafo temporal de compañías, personas, valores, países, industrias, materias primas y eventos;
+después calcula caminos de exposición con fuente, confianza y vigencia. El índice resultante es un
+diagnóstico de presión, no una probabilidad, predicción o recomendación.
+
+Una sola ejecución construye el grafo y llama a cuatro agentes especializados mediante Ollama
+local. Todos los borradores quedan sin revisar y no completan trabajo ni modifican una tesis:
+
+```powershell
+.\scripts\run-stage19-world.ps1
+```
+
+Después de la primera descarga puede repetirse sin internet:
+
+```powershell
+.\scripts\run-stage19-world.ps1 -Offline
+```
+
+GDELT proporciona codificación automática CAMEO. Atlas limita el piloto a eventos entre actores de
+dos países diferentes y los rotula como reportes que requieren verificación humana; conserva el
+código y la URL originales. Consulta el [grafo temporal](docs/STAGE_17.md), la
+[propagación de exposición](docs/STAGE_18.md) y el [cierre de la Fase 3](docs/STAGE_19.md).
 
 ## Conectar el frontend local
 
@@ -264,7 +349,7 @@ Instala una sola vez las dependencias de la interfaz y arráncala en una segunda
 .\scripts\run-frontend.ps1
 ```
 
-Abre `http://127.0.0.1:5173`. El frontend usa `http://127.0.0.1:8765/api`, muestra un modo de
+Abre `http://127.0.0.1:5173/#/world`. El frontend usa `http://127.0.0.1:8765/api`, muestra un modo de
 demostración explícito cuando la API no está disponible y no necesita acceso directo a DuckDB,
 rutas de Windows ni credenciales. Consulta el [contrato de la API local](docs/LOCAL_API_CONTRACT.md)
 y la [guía del frontend](frontend/README.md).

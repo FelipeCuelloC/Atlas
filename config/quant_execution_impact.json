@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_scenario_impact_no_orders",
+  "trailing_sessions": 20,
+  "minimum_observations": 10,
+  "participation_limit": 0.01,
+  "base_spread_bps": 1.5,
+  "minimum_spread_bps": 0.5,
+  "maximum_spread_bps": 25.0,
+  "volatility_spread_multiplier": 0.03,
+  "square_root_impact_coefficient": 0.10,
+  "timing_risk_coefficient": 0.15,
+  "aum_scenarios_usd": [100000, 1000000, 10000000],
+  "intraday_buckets": [
+    {"bucket_id": "open_0930_1030", "volume_fraction": 0.25, "execution_fraction": 0.20},
+    {"bucket_id": "morning_1030_1200", "volume_fraction": 0.18, "execution_fraction": 0.20},
+    {"bucket_id": "midday_1200_1400", "volume_fraction": 0.14, "execution_fraction": 0.20},
+    {"bucket_id": "afternoon_1400_1530", "volume_fraction": 0.20, "execution_fraction": 0.20},
+    {"bucket_id": "close_1530_1600", "volume_fraction": 0.23, "execution_fraction": 0.20}
+  ],
+  "scenarios": [
+    {"scenario_id": "base", "liquidity_multiplier": 1.0, "spread_multiplier": 1.0, "impact_multiplier": 1.0},
+    {"scenario_id": "liquidity_stress", "liquidity_multiplier": 0.5, "spread_multiplier": 2.0, "impact_multiplier": 1.5},
+    {"scenario_id": "crisis", "liquidity_multiplier": 0.25, "spread_multiplier": 4.0, "impact_multiplier": 2.0}
+  ]
+}

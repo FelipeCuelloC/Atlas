@@ -97,6 +97,7 @@ def build_strategy_decisions(
         candidates = _eligible_candidates(
             features,
             decision_date=decision_date,
+            required_through_date=return_start_date,
             config=config,
             strategy=strategy,
         )
@@ -175,7 +176,12 @@ def build_equal_weight_decisions(
     for decision_date, effective_date, return_start_date in _decision_calendar(
         features, execution_lag_sessions=config.execution.execution_lag_sessions
     ):
-        candidates = _eligible_candidates(features, decision_date=decision_date, config=config)
+        candidates = _eligible_candidates(
+            features,
+            decision_date=decision_date,
+            required_through_date=return_start_date,
+            config=config,
+        )
         if len(candidates) < config.portfolio.min_positions:
             continue
         weight = 1.0 / len(candidates)
@@ -233,6 +239,7 @@ def _eligible_candidates(
     features: pl.DataFrame,
     *,
     decision_date: date,
+    required_through_date: date | None = None,
     config: QuantConfig,
     strategy: StrategySpec | None = None,
 ) -> list[dict[str, object]]:
@@ -290,6 +297,10 @@ def _eligible_candidates(
             & pl.col("fundamental_available_date").is_not_null()
             & (pl.col("fundamental_filed_date") < pl.col("date"))
             & (pl.col("fundamental_available_date") <= pl.col("date"))
+        )
+    if required_through_date is not None and "universe_valid_to" in enriched.columns:
+        predicate &= pl.col("universe_valid_to").is_null() | (
+            pl.col("universe_valid_to") >= pl.lit(required_through_date)
         )
     eligible = enriched.filter(predicate).select(
         "symbol",

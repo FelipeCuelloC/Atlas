@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "policy": "controlled_paper_operation_v1",
+  "maximum_notional_per_account_usd": 100000.0,
+  "maximum_aggregate_notional_usd": 500000.0,
+  "maximum_active_accounts": 5,
+  "minimum_positions": 3,
+  "maximum_position_weight": 0.4,
+  "maximum_daily_loss_fraction": 0.03,
+  "maximum_drawdown_fraction": 0.15,
+  "maximum_valuation_age_calendar_days": 3,
+  "allow_short": false,
+  "allow_leverage": false,
+  "broker_adapters_enabled": false,
+  "live_execution_enabled": false
+}

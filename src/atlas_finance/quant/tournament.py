@@ -51,6 +51,7 @@ def run_strategy_tournament(
     registry: StrategyRegistry,
     config: QuantConfig,
     folds: tuple[WalkForwardFold, ...],
+    exit_events: pl.DataFrame | None = None,
 ) -> TournamentResult:
     market_specs = tuple(
         strategy for strategy in registry.strategies if not strategy.requires_fundamentals
@@ -86,6 +87,7 @@ def run_strategy_tournament(
             features,
             decisions,
             transaction_cost_bps=config.costs.total_bps,
+            exit_events=exit_events,
         )
         fold_metrics = evaluate_folds(backtest.equity, folds)
         experiments.append(

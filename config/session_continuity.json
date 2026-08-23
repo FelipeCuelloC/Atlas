@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "policy": "prospective_session_continuity_v1",
+  "maximum_missing_sessions": 0,
+  "minimum_capture_rate": 1.0
+}

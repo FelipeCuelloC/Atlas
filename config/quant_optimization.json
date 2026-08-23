@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "policy": "research_only_walk_forward_no_automatic_selection",
+  "strategy_id": "robust_shrunk_mean_variance",
+  "training_sessions": 756,
+  "minimum_return_observations": 252,
+  "return_shrinkage": 0.15,
+  "covariance_shrinkage": 0.40,
+  "uncertainty_penalty": 0.50,
+  "risk_aversion": 0.35,
+  "turnover_penalty": 0.75,
+  "max_weight": 0.30,
+  "sector_max_weight": 0.45,
+  "max_volatility_ratio_vs_equal_weight": 0.95,
+  "design_aum_usd": 1000000,
+  "participation_limit": 0.01,
+  "iterations": 500,
+  "learning_rate": 0.01,
+  "sectors": {
+    "AAPL": "Information Technology",
+    "AMZN": "Consumer Discretionary",
+    "CAT": "Industrials",
+    "COST": "Consumer Staples",
+    "GOOGL": "Communication Services",
+    "HD": "Consumer Discretionary",
+    "META": "Communication Services",
+    "MSFT": "Information Technology",
+    "NVDA": "Information Technology",
+    "UNH": "Health Care"
+  }
+}

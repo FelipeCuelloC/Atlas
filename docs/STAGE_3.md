@@ -47,13 +47,17 @@ misma barra usada para calcular su señal.
 - Existen referencias comparables bajo los mismos datos y costos.
 - `investment_ready` y `live_trading` permanecen en `false`.
 
-## Sesgos todavía abiertos
+## Cierre de los sesgos de implementación
 
-El universo usa las diez compañías actuales del piloto. Por ello hay sesgo de supervivencia y no
-existen deslistados. Los precios ajustados son la versión histórica que el proveedor entrega hoy,
-no vintages archivados en cada fecha. Los cierres diarios tampoco representan spread intradía,
-impacto de mercado ni capacidad. La auditoría muestra estas limitaciones como advertencias no
-bloqueantes para investigación, pero sí impiden declarar resultados invertibles.
+v0.16 añadió una segunda ruta real de veinte valores cubiertos desde 2013, con identidades exactas,
+nueve salidas, retornos terminales y liquidación forzada. Cada snapshot actual de ajustes queda
+archivado por hash y hora de observación. Atlas no puede reconstruir revisiones ocurridas antes de
+su primera captura, ni presenta la cohorte como índice o censo completo del mercado.
+
+La capacidad usa ADV causal y el impacto combina spread, raíz cuadrada y una curva intradía
+declarada. Esta última no contiene ticks, colas, subastas, halts ni fills observados. Esas
+limitaciones impiden declarar resultados invertibles aunque la implementación de Fase 2 esté
+completa.
 
 ## Ejecución
 
@@ -67,12 +71,14 @@ depende del frontend.
 
 ## Próximos incrementos
 
-1. Universo histórico con membresía temporal, deslistados y acciones corporativas versionadas.
+1. [Completado en v0.16] Cohorte histórica temporal, salidas, retornos terminales y snapshots
+   inmutables de acciones corporativas y precios.
 2. [Completado en v0.4] Registro y comparación de experimentos mediante la API local; MLflow/DVC se
    evaluarán únicamente cuando la línea base justifique su costo.
 3. [Primer incremento en v0.4] Factores fundamentales point-in-time usando `filed_date`, con la
    limitación explícita de no conservar todavía vintages históricos del proveedor.
-4. Optimización robusta con límites sectoriales, liquidez, exposición factorial y capacidad.
+4. [Completado en v0.16] Optimización robusta con límites sectoriales, liquidez, volatilidad y
+   capacidad; impacto no lineal e intradía declarado.
 5. Monte Carlo, escenarios macro y degradación continua antes de habilitar paper trading.
 
 El frontend consume el registro, los expedientes y las auditorías mediante el contrato de solo

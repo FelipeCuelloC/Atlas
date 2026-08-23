@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import csv
 import json
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +10,7 @@ from types import SimpleNamespace
 import duckdb
 import pytest
 
+from atlas_finance.documents import EvidenceFragment
 from atlas_finance.research_ops import (
     OPS_POLICY,
     ResearchOpsError,
@@ -99,6 +102,65 @@ def _write_work_config(path: Path) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def _write_draft_config(path: Path) -> Path:
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "policy": "local_cited_drafts_human_review_only",
+                "model": "qwen3:4b",
+                "endpoint": "http://127.0.0.1:11434",
+                "maximum_drafts_per_run": 1,
+                "maximum_fragments_per_draft": 1,
+                "fragment_character_limit": 400,
+                "request_timeout_seconds": 30,
+                "minimum_relevance_score": 4,
+                "minimum_question_term_coverage": 0.25,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _write_research_question(runtime_root: Path) -> str:
+    question = "Which filing excerpt helps explain the equity conflict?"
+    research = runtime_root / "artifacts" / "research" / "AAPL" / "research-AAPL-fixture"
+    research.mkdir(parents=True)
+    (research / "summary.json").write_text(
+        json.dumps(
+            {"as_of": "2026-08-22", "ticker": "AAPL", "open_questions": [question]}
+        ),
+        encoding="utf-8",
+    )
+    fragment = EvidenceFragment(
+        fragment_id="fragment-ops",
+        document_id="doc-ops",
+        ticker="AAPL",
+        cik=320193,
+        accession_number="0000320193-26-000020",
+        form="10-Q",
+        filing_date="2026-07-31",
+        report_date="2026-06-27",
+        document_url="https://www.sec.gov/Archives/aapl.htm",
+        source_hash="a" * 64,
+        observed_at="2026-08-22T12:00:00+00:00",
+        section="Item 1.",
+        chunk_index=0,
+        char_start=0,
+        char_end=40,
+        text="The filing excerpt includes equity context.",
+        evidence_label="fact_source_reported",
+        confidence="high",
+    )
+    with (research / "evidence.csv").open("w", encoding="utf-8", newline="") as handle:
+        row = asdict(fragment)
+        writer = csv.DictWriter(handle, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+    return question
 
 
 def _write_market_data(runtime_root: Path, market_date: date, symbols: int = 5) -> None:
@@ -295,6 +357,72 @@ def test_operations_builds_proposal_only_work_queue_after_decision_journal(
     audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
     assert next(
         check for check in audit["checks"] if check["id"] == "work_queue_execution_absent"
+    )["passed"] is True
+
+
+def test_operations_creates_local_drafts_without_accepting_or_completing_tasks(
+    tmp_path: Path,
+) -> None:
+    as_of = date(2026, 8, 22)
+    _write_market_data(tmp_path, as_of)
+    inputs = _write_inputs(tmp_path)
+    decisions = _write_decision_config(tmp_path / "decisions.json")
+    work = _write_work_config(tmp_path / "work.json")
+    drafts = _write_draft_config(tmp_path / "drafts.json")
+    question = _write_research_question(tmp_path)
+
+    def transport(_url: str, body: bytes, _timeout: float) -> bytes:
+        request = json.loads(json.loads(body)["messages"][1]["content"])
+        assert request["research_question"] == question
+        response = {
+            "message": {
+                "content": json.dumps(
+                    {
+                        "overview": "Local unreviewed draft.",
+                        "observations": [
+                            {
+                                "text": "The supplied excerpt contains equity context.",
+                                "fragment_ids": ["fragment-ops"],
+                            }
+                        ],
+                        "questions": [],
+                    }
+                )
+            }
+        }
+        return json.dumps(response).encode()
+
+    outcome = run_research_operations(
+        tmp_path,
+        as_of=as_of,
+        now=datetime(2026, 8, 22, 21, 0, tzinfo=UTC),
+        quant_runner=_runner([]),
+        decision_journal_path=decisions,
+        work_queue_path=work,
+        research_drafts_path=drafts,
+        draft_transport=transport,
+        **inputs,
+    )
+
+    draft_summary = outcome.summary["research_drafts"]
+    assert isinstance(draft_summary, dict)
+    assert draft_summary["drafts_created"] == 1
+    assert draft_summary["review_pending"] == 1
+    assert draft_summary["accepted_drafts"] == 0
+    assert draft_summary["work_tasks_completed"] == 0
+    assert draft_summary["external_network_requests"] == 0
+    assert [step["id"] for step in outcome.summary["steps"]] == [
+        "preflight",
+        "quant_forward_validation",
+        "decision_journal",
+        "research_work_queue",
+        "local_research_drafts",
+    ]
+    audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
+    assert next(
+        check
+        for check in audit["checks"]
+        if check["id"] == "research_drafts_human_review_only"
     )["passed"] is True
 
 

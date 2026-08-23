@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "universe_id": "atlas_us_2013_hash_cohort_v1",
+  "label": "Atlas US stocks active on 2013-01-02 · deterministic lifecycle cohort",
+  "formation_date": "2013-01-02",
+  "sample_size": 20,
+  "sample_seed": "atlas-phase2-v1",
+  "exchanges": ["AMEX", "NASDAQ", "NYSE", "NYSE ARCA"],
+  "expected_directory_sha256": "aaf2cbcb08969e8aaa1f4df1854a9dfe24f85079993d85b64ee0e86aa7ffaa85",
+  "expected_symbols": [
+    "J", "CMC", "NOK", "VSR", "CAVM", "MNTA", "WAT", "SPNC", "FLML", "REG",
+    "NTAP", "GFED", "CPLA", "USLM", "EMCI", "ATRO", "STE", "MUFG", "NHC", "ORBC"
+  ],
+  "maximum_exit_gap_days": 10,
+  "sectors": {
+    "ATRO": "Industrials",
+    "CAVM": "Information Technology",
+    "CMC": "Materials",
+    "CPLA": "Consumer Discretionary",
+    "EMCI": "Financials",
+    "FLML": "Health Care",
+    "GFED": "Financials",
+    "J": "Industrials",
+    "MNTA": "Health Care",
+    "MUFG": "Financials",
+    "NHC": "Health Care",
+    "NOK": "Information Technology",
+    "NTAP": "Information Technology",
+    "ORBC": "Information Technology",
+    "REG": "Real Estate",
+    "SPNC": "Health Care",
+    "STE": "Health Care",
+    "USLM": "Materials",
+    "VSR": "Industrials",
+    "WAT": "Health Care"
+  }
+}
