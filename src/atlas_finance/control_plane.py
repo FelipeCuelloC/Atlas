@@ -63,20 +63,14 @@ def load_control_config(path: Path) -> ControlPlaneConfig:
         config = ControlPlaneConfig(
             schema_version=int(payload["schema_version"]),
             policy=str(payload["policy"]),
-            maximum_notional_per_account_usd=float(
-                payload["maximum_notional_per_account_usd"]
-            ),
-            maximum_aggregate_notional_usd=float(
-                payload["maximum_aggregate_notional_usd"]
-            ),
+            maximum_notional_per_account_usd=float(payload["maximum_notional_per_account_usd"]),
+            maximum_aggregate_notional_usd=float(payload["maximum_aggregate_notional_usd"]),
             maximum_active_accounts=int(payload["maximum_active_accounts"]),
             minimum_positions=int(payload["minimum_positions"]),
             maximum_position_weight=float(payload["maximum_position_weight"]),
             maximum_daily_loss_fraction=float(payload["maximum_daily_loss_fraction"]),
             maximum_drawdown_fraction=float(payload["maximum_drawdown_fraction"]),
-            maximum_valuation_age_calendar_days=int(
-                payload["maximum_valuation_age_calendar_days"]
-            ),
+            maximum_valuation_age_calendar_days=int(payload["maximum_valuation_age_calendar_days"]),
             allow_short=bool(payload["allow_short"]),
             allow_leverage=bool(payload["allow_leverage"]),
             broker_adapters_enabled=bool(payload["broker_adapters_enabled"]),
@@ -150,9 +144,7 @@ def record_kill_switch_action(
         "actor_role": actor_role,
         "reason": reason.strip(),
         "occurred_at": observed_at.isoformat(),
-        "operator_subject_fingerprint": identity_verification[
-            "subject_fingerprint"
-        ],
+        "operator_subject_fingerprint": identity_verification["subject_fingerprint"],
         "identity_assurance": identity_verification["assurance"],
         "identity_verification": identity_verification["verified"],
     }
@@ -206,12 +198,43 @@ def evaluate_operational_controls(
     continuity_summary = _read_continuity(continuity_dir)
     sessions = _read_paper_sessions(runtime_root / "state" / "paper_sessions.jsonl")
     session_tip = str(sessions[-1]["record_hash"]) if sessions else None
+    from atlas_finance.phase4_diagnostics import inspect_position_market
+    from atlas_finance.quant.forward_validation import read_forward_records
+    from atlas_finance.session_continuity import _read_shadow_ledger, inspect_session_continuity
+
+    shadow_events = _read_shadow_ledger(runtime_root / "state/shadow_portfolio.jsonl")
+    shadow_tip = str(shadow_events[-1]["event_hash"]) if shadow_events else None
+    market = inspect_position_market(
+        runtime_root,
+        read_forward_records(runtime_root / "state/quant_forward_validation.jsonl"),
+        as_of=as_of,
+        now=observed_at,
+    )
+    current_continuity, _ = inspect_session_continuity(
+        runtime_root,
+        config_path=continuity_dir / "config.json",
+        as_of=as_of,
+        now=observed_at,
+    )
     continuity_evidence_current = (
         continuity_summary.get("session_ledger_tip") == session_tip
         and continuity_summary.get("shadow_ledger_tip")
         == reconciliation_summary.get("shadow_event_tip")
+        == shadow_tip
+        and continuity_summary.get("as_of") == as_of.isoformat()
+        and reconciliation_summary.get("source_shadow_as_of") == as_of.isoformat()
+        and continuity_summary.get("market_fingerprint") == current_continuity["market_fingerprint"]
+        and continuity_summary.get("expected_sessions") == current_continuity["expected_sessions"]
+        and continuity_summary.get("missing_sessions") == current_continuity["missing_sessions"]
     )
     breaches: list[dict[str, object]] = []
+    if market["status"] != "complete":
+        breaches.append(
+            _breach(
+                "market_coverage_incomplete",
+                "held positions lack required close-to-close market coverage",
+            )
+        )
     if reconciliation_summary.get("blocking_checks_passed") is not True:
         breaches.append(_breach("reconciliation_failed", "independent reconciliation failed"))
     if continuity_summary.get("blocking_checks_passed") is not True:
@@ -229,13 +252,9 @@ def evaluate_operational_controls(
             )
         )
     active_accounts = [row for row in accounts if row.get("status") == "active"]
-    aggregate_notional = sum(
-        float(row.get("initial_notional_usd", 0)) for row in active_accounts
-    )
+    aggregate_notional = sum(float(row.get("initial_notional_usd", 0)) for row in active_accounts)
     if len(active_accounts) > config.maximum_active_accounts:
-        breaches.append(
-            _breach("active_account_limit", "too many active paper accounts")
-        )
+        breaches.append(_breach("active_account_limit", "too many active paper accounts"))
     if aggregate_notional > config.maximum_aggregate_notional_usd + 1e-8:
         breaches.append(
             _breach("aggregate_notional_limit", "aggregate paper notional exceeds its limit")
@@ -259,10 +278,13 @@ def evaluate_operational_controls(
         "source_reconciliation_run_id": reconciliation_dir.name,
         "source_continuity_run_id": continuity_dir.name,
         "session_continuity_passed": (
-            continuity_summary["blocking_checks_passed"] is True
-            and continuity_evidence_current
+            continuity_summary["blocking_checks_passed"] is True and continuity_evidence_current
         ),
         "session_continuity_evidence_current": continuity_evidence_current,
+        "shadow_event_tip": shadow_tip,
+        "session_ledger_tip": session_tip,
+        "market_fingerprint": current_continuity["market_fingerprint"],
+        "market_data": market,
         "expected_paper_sessions": continuity_summary["expected_sessions"],
         "missing_paper_sessions": continuity_summary["missing_sessions"],
         "paper_session_capture_rate": continuity_summary["capture_rate"],
@@ -296,9 +318,10 @@ def evaluate_operational_controls(
         "status": "complete",
         "blocking_checks_passed": paper_operation_permitted,
         "checks": [
-            _check("independent_reconciliation_passed", not any(
-                row["code"] == "reconciliation_failed" for row in breaches
-            )),
+            _check(
+                "independent_reconciliation_passed",
+                not any(row["code"] == "reconciliation_failed" for row in breaches),
+            ),
             _check(
                 "session_continuity_passed",
                 continuity_summary["blocking_checks_passed"] is True
@@ -376,9 +399,7 @@ def _account_breaches(
     positions = account.get("positions")
     if not isinstance(positions, list) or len(positions) < config.minimum_positions:
         breaches.append(
-            _breach(
-                "minimum_positions", "paper account is under-diversified", account_id
-            )
+            _breach("minimum_positions", "paper account is under-diversified", account_id)
         )
         return breaches
     gross = 0.0
@@ -400,9 +421,7 @@ def _account_breaches(
             breaches.append(_breach("short_position", "short positions are forbidden", account_id))
         if weight > config.maximum_position_weight + 1e-12:
             breaches.append(
-                _breach(
-                    "position_weight_limit", "position weight exceeds limit", account_id
-                )
+                _breach("position_weight_limit", "position weight exceeds limit", account_id)
             )
         gross += abs(position_notional)
     if gross > notional + 1e-6:
@@ -442,16 +461,12 @@ def _session_loss_breaches(
                 continue
             if previous and nav / previous - 1 < -config.maximum_daily_loss_fraction:
                 breaches.append(
-                    _breach(
-                        "daily_loss_limit", "paper daily loss limit breached", account_id
-                    )
+                    _breach("daily_loss_limit", "paper daily loss limit breached", account_id)
                 )
             peak = nav if peak is None else max(peak, nav)
             if nav / peak - 1 < -config.maximum_drawdown_fraction:
                 breaches.append(
-                    _breach(
-                        "drawdown_limit", "paper drawdown limit breached", account_id
-                    )
+                    _breach("drawdown_limit", "paper drawdown limit breached", account_id)
                 )
             previous = nav
     return breaches

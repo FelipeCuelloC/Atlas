@@ -191,6 +191,7 @@ def _write_prices(runtime_root: Path, market_date: date, price: float) -> None:
 
 def _seed_active_shadow(runtime_root: Path, *, as_of: date) -> Path:
     _write_forward_record(runtime_root)
+    _write_prices(runtime_root, date(2026, 1, 9), 100.0)
     _write_prices(runtime_root, date(2026, 1, 11), 100.0)
     _write_prices(runtime_root, date(2026, 1, 12), 110.0)
     outcome = update_shadow_portfolios(
@@ -239,9 +240,7 @@ def test_late_capture_is_recorded_but_not_counted_as_mature(tmp_path: Path) -> N
 def test_tampered_session_ledger_fails_closed(tmp_path: Path) -> None:
     _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
     config = _write_paper_config(tmp_path / "paper.json")
-    update_paper_sessions(
-        tmp_path, config_path=config, now=datetime(2026, 1, 12, 21, tzinfo=UTC)
-    )
+    update_paper_sessions(tmp_path, config_path=config, now=datetime(2026, 1, 12, 21, tzinfo=UTC))
     ledger = tmp_path / "state" / "paper_sessions.jsonl"
     ledger.write_text(
         ledger.read_text(encoding="utf-8").replace('"nav_usd": 109', '"nav_usd": 999', 1),
@@ -783,13 +782,9 @@ def test_phase4_cycle_seals_every_controlled_component_without_orders(
 ) -> None:
     _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
     forward_record = json.loads(
-        (tmp_path / "state" / "quant_forward_validation.jsonl")
-        .read_text("utf-8")
-        .splitlines()[0]
+        (tmp_path / "state" / "quant_forward_validation.jsonl").read_text("utf-8").splitlines()[0]
     )
-    quant_run_id = _write_test_quant_artifact(
-        tmp_path, str(forward_record["forecast_id"])
-    )
+    quant_run_id = _write_test_quant_artifact(tmp_path, str(forward_record["forecast_id"]))
 
     outcome = run_phase4_cycle(
         tmp_path,
@@ -815,3 +810,106 @@ def test_phase4_cycle_seals_every_controlled_component_without_orders(
     components = json.loads((outcome.artifact_dir / "components.json").read_text("utf-8"))
     assert str(components["continuity_run_id"]).startswith("continuity-")
     assert (outcome.artifact_dir / "manifest.json").is_file()
+
+    ledgers = [
+        tmp_path / "state" / name for name in ("shadow_portfolio.jsonl", "paper_sessions.jsonl")
+    ]
+    before = {path: path.read_bytes() for path in ledgers}
+    repeated = run_phase4_cycle(
+        tmp_path,
+        as_of=date(2026, 1, 12),
+        shadow_config_path=tmp_path / "shadow.json",
+        paper_session_config_path=tmp_path / "paper.json",
+        continuity_config_path=Path("config/session_continuity.json"),
+        reconciliation_config_path=Path("config/paper_reconciliation.json"),
+        control_config_path=Path("config/controlled_operation.json"),
+        promotion_config_path=Path("config/pilot_promotion.json"),
+        quant_run_id=quant_run_id,
+        now=datetime(2026, 1, 12, 23, 31, tzinfo=UTC),
+    )
+    assert repeated.run_id != outcome.run_id
+    assert {path: path.read_bytes() for path in ledgers} == before
+
+
+def test_recapture_preserves_first_paper_record_and_audits_provenance(tmp_path: Path) -> None:
+    _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
+    config = _write_paper_config(tmp_path / "paper.json")
+    update_paper_sessions(tmp_path, config_path=config, now=datetime(2026, 1, 12, 22, tzinfo=UTC))
+    path = tmp_path / "state/paper_sessions.jsonl"
+    original = path.read_bytes()
+    update_shadow_portfolios(
+        tmp_path,
+        as_of=date(2026, 1, 13),
+        config_path=tmp_path / "shadow.json",
+        now=datetime(2026, 1, 13, 22, tzinfo=UTC),
+    )
+    outcome = update_paper_sessions(
+        tmp_path,
+        config_path=config,
+        now=datetime(2026, 1, 13, 23, tzinfo=UTC),
+    )
+    assert path.read_bytes() == original
+    assert outcome.summary["recaptures"] == 1
+    assert (outcome.artifact_dir / "recaptures.json").is_file()
+
+
+def test_entry_date_is_never_a_paper_session(tmp_path: Path) -> None:
+    _seed_active_shadow(tmp_path, as_of=date(2026, 1, 11))
+    outcome = update_paper_sessions(
+        tmp_path,
+        config_path=_write_paper_config(tmp_path / "paper.json"),
+        now=datetime(2026, 1, 12, 22, tzinfo=UTC),
+    )
+    assert outcome.summary["distinct_market_sessions"] == 0
+    assert outcome.summary["prospective_eligible_sessions"] == 0
+
+
+def test_historical_conversion_cannot_claim_timely_capture(tmp_path: Path) -> None:
+    _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
+    outcome = update_paper_sessions(
+        tmp_path,
+        config_path=_write_paper_config(tmp_path / "paper.json"),
+        now=datetime(2026, 2, 2, 22, tzinfo=UTC),
+    )
+    assert outcome.summary["prospective_eligible_sessions"] == 0
+    assert outcome.sessions_appended[0]["capture_lag_calendar_days"] == 21
+
+
+def test_continuity_detects_a_day_with_no_ingestion_for_any_symbol(tmp_path: Path) -> None:
+    _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
+    update_paper_sessions(
+        tmp_path,
+        config_path=_write_paper_config(tmp_path / "paper.json"),
+        now=datetime(2026, 1, 12, 22, tzinfo=UTC),
+    )
+    outcome = evaluate_session_continuity(
+        tmp_path,
+        config_path=Path("config/session_continuity.json"),
+        as_of=date(2026, 1, 13),
+        now=datetime(2026, 1, 13, 22, tzinfo=UTC),
+    )
+    assert outcome.summary["blocking_checks_passed"] is False
+    assert outcome.forecasts[0]["no_ingestion_dates"] == ["2026-01-13"]
+
+
+def test_changed_economics_on_recapture_fails_without_writing(tmp_path: Path) -> None:
+    _seed_active_shadow(tmp_path, as_of=date(2026, 1, 12))
+    config = _write_paper_config(tmp_path / "paper.json")
+    update_paper_sessions(tmp_path, config_path=config, now=datetime(2026, 1, 12, 22, tzinfo=UTC))
+    path = tmp_path / "state/paper_sessions.jsonl"
+    original = path.read_bytes()
+    with duckdb.connect(str(tmp_path / "data/atlas.duckdb")) as connection:
+        connection.execute(
+            "UPDATE market_prices_eod SET close=120, adjusted_close=120 WHERE date='2026-01-12'"
+        )
+    update_shadow_portfolios(
+        tmp_path,
+        as_of=date(2026, 1, 13),
+        config_path=tmp_path / "shadow.json",
+        now=datetime(2026, 1, 13, 22, tzinfo=UTC),
+    )
+    with pytest.raises(PaperSessionError, match="economic"):
+        update_paper_sessions(
+            tmp_path, config_path=config, now=datetime(2026, 1, 13, 23, tzinfo=UTC)
+        )
+    assert path.read_bytes() == original

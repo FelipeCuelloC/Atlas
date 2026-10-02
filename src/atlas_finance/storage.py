@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -23,12 +24,21 @@ if TYPE_CHECKING:
 
 
 class Warehouse:
-    def __init__(self, path: Path) -> None:
+    def __init__(
+        self,
+        path: Path,
+        *,
+        read_only: bool = False,
+        observed_before: datetime | None = None,
+    ) -> None:
         self.path = path
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.read_only = read_only
+        self.observed_before = observed_before
+        if not read_only:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def connect(self) -> duckdb.DuckDBPyConnection:
-        return duckdb.connect(str(self.path))
+        return duckdb.connect(str(self.path), read_only=self.read_only)
 
     def initialize(self) -> None:
         with self.connect() as connection:
@@ -709,7 +719,14 @@ class Warehouse:
                        dividend_amount, split_coefficient, currency, price_basis,
                        provider, source, source_url, source_hash, observed_at,
                        availability_policy
-                FROM market_prices_eod_latest
+                FROM (
+                    SELECT * FROM market_prices_eod
+                    WHERE observed_at <= COALESCE(CAST(? AS TIMESTAMP), TIMESTAMP '9999-12-31')
+                    QUALIFY row_number() OVER (
+                        PARTITION BY symbol, date, provider, price_basis
+                        ORDER BY observed_at DESC, ingested_at DESC, source_hash DESC
+                    ) = 1
+                )
                 WHERE upper(symbol) = upper(?) AND date <= CAST(? AS DATE)
                 QUALIFY row_number() OVER (
                     PARTITION BY symbol, date
@@ -723,7 +740,13 @@ class Warehouse:
                 ) = 1
                 ORDER BY date
                 """,
-                [ticker, as_of],
+                [
+                    self.observed_before.astimezone(UTC).replace(tzinfo=None)
+                    if self.observed_before
+                    else None,
+                    ticker,
+                    as_of,
+                ],
             )
             columns = [description[0] for description in result.description]
             rows = result.fetchall()
@@ -906,9 +929,7 @@ class Warehouse:
                 connection.execute("ROLLBACK")
                 raise
 
-    def latest_research_alerts(
-        self, ticker: str, *, limit: int = 20
-    ) -> list[dict[str, object]]:
+    def latest_research_alerts(self, ticker: str, *, limit: int = 20) -> list[dict[str, object]]:
         with self.connect() as connection:
             rows = connection.execute(
                 """

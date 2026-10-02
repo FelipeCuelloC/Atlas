@@ -10,6 +10,7 @@ from atlas_finance.control_plane import (
     ControlPlaneError,
     evaluate_operational_controls,
 )
+from atlas_finance.market_calendar import MarketCalendarError, due_market_dates
 from atlas_finance.paper_reconciliation import (
     PaperReconciliationError,
     reconcile_paper_accounts,
@@ -54,6 +55,12 @@ def run_phase4_cycle(
     if observed_at.tzinfo is None:
         raise Phase4CycleError("now must be timezone-aware")
     observed_at = observed_at.astimezone(UTC)
+    if as_of > observed_at.date():
+        raise Phase4CycleError("future Phase 4 cuts are forbidden; state was not modified")
+    try:
+        due_market_dates(after=date(as_of.year, 1, 1), as_of=as_of, now=observed_at)
+    except MarketCalendarError as exc:
+        raise Phase4CycleError(str(exc)) from exc
     try:
         shadow = update_shadow_portfolios(
             runtime_root,
@@ -104,6 +111,7 @@ def run_phase4_cycle(
         PaperReconciliationError,
         ControlPlaneError,
         PromotionGateError,
+        MarketCalendarError,
     ) as exc:
         raise Phase4CycleError(f"controlled-operation cycle failed closed: {exc}") from exc
 
@@ -116,10 +124,7 @@ def run_phase4_cycle(
         "control_run_id": controls.run_id,
         "promotion_run_id": promotion.run_id,
     }
-    run_id = (
-        f"phase4-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{_hash_json(run_identity)[:8]}"
-    )
+    run_id = f"phase4-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{_hash_json(run_identity)[:8]}"
     summary: dict[str, object] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -130,9 +135,7 @@ def run_phase4_cycle(
         **run_identity,
         "shadow_status": shadow.payload["status"],
         "paper_sessions": sessions.summary["distinct_market_sessions"],
-        "prospective_eligible_sessions": sessions.summary[
-            "prospective_eligible_sessions"
-        ],
+        "prospective_eligible_sessions": sessions.summary["prospective_eligible_sessions"],
         "session_continuity_passed": continuity.summary["blocking_checks_passed"],
         "expected_paper_sessions": continuity.summary["expected_sessions"],
         "missing_paper_sessions": continuity.summary["missing_sessions"],

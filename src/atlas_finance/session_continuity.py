@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from atlas_finance.market_calendar import CALENDAR_VERSION, due_market_dates
+from atlas_finance.paper_sessions import effective_paper_sessions
 from atlas_finance.quant.forward_validation import ForwardValidationError, read_forward_records
 from atlas_finance.shadow_portfolio import SHADOW_POLICY
 from atlas_finance.storage import Warehouse
@@ -60,13 +62,13 @@ def load_session_continuity_config(path: Path) -> SessionContinuityConfig:
     return config
 
 
-def evaluate_session_continuity(
+def inspect_session_continuity(
     runtime_root: Path,
     *,
     config_path: Path,
     as_of: date,
     now: datetime | None = None,
-) -> SessionContinuityOutcome:
+) -> tuple[dict[str, object], list[dict[str, object]]]:
     runtime_root = runtime_root.resolve()
     observed_at = now or datetime.now(UTC)
     if observed_at.tzinfo is None:
@@ -79,9 +81,7 @@ def evaluate_session_continuity(
         )
     except (ForwardValidationError, OSError) as exc:
         raise SessionContinuityError(f"cannot trust the forward ledger: {exc}") from exc
-    shadow_events = _read_shadow_ledger(
-        runtime_root / "state" / "shadow_portfolio.jsonl"
-    )
+    shadow_events = _read_shadow_ledger(runtime_root / "state" / "shadow_portfolio.jsonl")
     shadow_tip = str(shadow_events[-1]["event_hash"]) if shadow_events else None
     entry_by_forecast: dict[str, date] = {}
     for event in shadow_events:
@@ -95,7 +95,14 @@ def evaluate_session_continuity(
         entry_by_forecast[forecast_id] = entry_date
     sessions = _read_session_ledger(runtime_root / "state" / "paper_sessions.jsonl")
     session_tip = str(sessions[-1]["record_hash"]) if sessions else None
-    warehouse = Warehouse(runtime_root / "data" / "atlas.duckdb")
+    excluded_entry_sessions = len(sessions)
+    sessions = effective_paper_sessions(sessions, shadow_events)
+    excluded_entry_sessions -= len(sessions)
+    warehouse = Warehouse(
+        runtime_root / "data" / "atlas.duckdb",
+        read_only=True,
+        observed_before=observed_at,
+    )
     if forward_records and not warehouse.path.is_file():
         raise SessionContinuityError("the analytical warehouse is unavailable")
     session_by_forecast: dict[str, list[dict[str, object]]] = {}
@@ -107,6 +114,14 @@ def evaluate_session_continuity(
     total_missing = 0
     total_ineligible = 0
     total_market_data_gaps = 0
+    snapshot_rows = []
+    all_symbols = sorted({str(h["symbol"]) for r in forward_records for h in r["holdings"]})
+    for symbol in all_symbols:
+        frame = warehouse.load_market_prices(symbol, as_of=as_of.isoformat())
+        snapshot_rows.extend(
+            (symbol, str(row["date"]), str(row["source_hash"])) for row in frame.to_dicts()
+        )
+    market_fingerprint = _hash_json(snapshot_rows)
     for record in forward_records:
         forecast_id = str(record["forecast_id"])
         holdings = record.get("holdings")
@@ -116,18 +131,22 @@ def evaluate_session_continuity(
         issued_as_of = date.fromisoformat(str(record["issued_as_of"]))
         entry_date = entry_by_forecast.get(forecast_id)
         expected_dates, market_data_gap_dates = (
-            _market_date_coverage(
-                warehouse, symbols=symbols, after=entry_date, as_of=as_of
-            )
+            _market_date_coverage(warehouse, symbols=symbols, after=entry_date, as_of=as_of)
             if entry_date is not None
             else ([], [])
         )
+        due_dates = (
+            due_market_dates(after=entry_date, as_of=as_of, now=observed_at)
+            if entry_date is not None
+            else []
+        )
+        no_ingestion_dates = set(due_dates) - set(expected_dates) - set(market_data_gap_dates)
+        market_data_gap_dates = sorted(set(market_data_gap_dates) & set(due_dates))
+        expected_dates = due_dates
         expected_set = set(expected_dates)
         forecast_sessions = session_by_forecast.get(forecast_id, [])
         visible_sessions = [
-            row
-            for row in forecast_sessions
-            if date.fromisoformat(str(row["market_date"])) <= as_of
+            row for row in forecast_sessions if date.fromisoformat(str(row["market_date"])) <= as_of
         ]
         captured_dates = {
             date.fromisoformat(str(row["market_date"]))
@@ -145,9 +164,7 @@ def evaluate_session_continuity(
                 f"paper sessions have no matching common market date: {forecast_id}"
             )
         missing_dates = expected_set - captured_dates
-        capture_rate = (
-            len(captured_dates) / len(expected_dates) if expected_dates else 1.0
-        )
+        capture_rate = len(captured_dates) / len(expected_dates) if expected_dates else 1.0
         forecast_results.append(
             {
                 "forecast_id": forecast_id,
@@ -165,9 +182,8 @@ def evaluate_session_continuity(
                 "captured_dates": [value.isoformat() for value in sorted(captured_dates)],
                 "ineligible_dates": [value.isoformat() for value in sorted(ineligible_dates)],
                 "missing_dates": [value.isoformat() for value in sorted(missing_dates)],
-                "market_data_gap_dates": [
-                    value.isoformat() for value in market_data_gap_dates
-                ],
+                "market_data_gap_dates": [value.isoformat() for value in market_data_gap_dates],
+                "no_ingestion_dates": [value.isoformat() for value in sorted(no_ingestion_dates)],
                 "blocking_checks_passed": (
                     len(missing_dates) <= config.maximum_missing_sessions
                     and capture_rate >= config.minimum_capture_rate
@@ -195,10 +211,7 @@ def evaluate_session_continuity(
         "missing_sessions": total_missing,
         "market_data_gap_sessions": total_market_data_gaps,
     }
-    run_id = (
-        f"continuity-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{_hash_json(identity)[:8]}"
-    )
+    run_id = f"continuity-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{_hash_json(identity)[:8]}"
     summary: dict[str, object] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -210,6 +223,8 @@ def evaluate_session_continuity(
         "expected_sessions": len(all_expected_dates),
         "captured_eligible_sessions": total_captured,
         "ineligible_sessions": total_ineligible,
+        "excluded_entry_sessions": excluded_entry_sessions,
+        "calendar_version": CALENDAR_VERSION,
         "missing_sessions": total_missing,
         "market_data_gap_sessions": total_market_data_gaps,
         "capture_rate": capture_rate,
@@ -221,6 +236,7 @@ def evaluate_session_continuity(
         ),
         "session_ledger_tip": session_tip,
         "shadow_ledger_tip": shadow_tip,
+        "market_fingerprint": market_fingerprint,
         "blocking_checks_passed": blocking_checks_passed,
         "backfill_counts_as_maturity": False,
         "broker_connected": False,
@@ -228,6 +244,28 @@ def evaluate_session_continuity(
         "investment_ready": False,
         "live_trading": False,
     }
+    return summary, forecast_results
+
+
+def evaluate_session_continuity(
+    runtime_root: Path,
+    *,
+    config_path: Path,
+    as_of: date,
+    now: datetime | None = None,
+) -> SessionContinuityOutcome:
+    summary, forecast_results = inspect_session_continuity(
+        runtime_root,
+        config_path=config_path,
+        as_of=as_of,
+        now=now,
+    )
+    config = load_session_continuity_config(config_path)
+    run_id = str(summary["run_id"])
+    total_missing = int(summary["missing_sessions"])
+    capture_rate = float(summary["capture_rate"])
+    total_market_data_gaps = int(summary["market_data_gap_sessions"])
+    blocking_checks_passed = summary["blocking_checks_passed"] is True
     artifact_dir = runtime_root / "artifacts" / "session_continuity" / run_id
     artifact_dir.mkdir(parents=True, exist_ok=False)
     _write_json(artifact_dir / "summary.json", summary)
@@ -267,9 +305,7 @@ def evaluate_session_continuity(
         "live_trading": False,
     }
     _write_json(artifact_dir / "manifest.json", manifest)
-    return SessionContinuityOutcome(
-        run_id, artifact_dir, summary, tuple(forecast_results)
-    )
+    return SessionContinuityOutcome(run_id, artifact_dir, summary, tuple(forecast_results))
 
 
 def _market_date_coverage(

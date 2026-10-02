@@ -73,16 +73,12 @@ def load_promotion_config(path: Path) -> PromotionGateConfig:
             minimum_complete_forward_evaluations=int(
                 payload["minimum_complete_forward_evaluations"]
             ),
-            minimum_forward_horizon_sessions=int(
-                payload["minimum_forward_horizon_sessions"]
-            ),
+            minimum_forward_horizon_sessions=int(payload["minimum_forward_horizon_sessions"]),
             minimum_observation_span_calendar_days=int(
                 payload["minimum_observation_span_calendar_days"]
             ),
             required_approval_roles=tuple(str(role) for role in roles),
-            approval_validity_calendar_days=int(
-                payload["approval_validity_calendar_days"]
-            ),
+            approval_validity_calendar_days=int(payload["approval_validity_calendar_days"]),
             proposed_pilot_notional_usd=float(payload["proposed_pilot_notional_usd"]),
             broker_adapters_enabled=bool(payload["broker_adapters_enabled"]),
             live_execution_enabled=bool(payload["live_execution_enabled"]),
@@ -111,9 +107,7 @@ def evaluate_pilot_promotion(
         identity_status = operator_identity_status(runtime_root)
     except OperatorIdentityError as exc:
         raise PromotionGateError(f"operator identity ledger is invalid: {exc}") from exc
-    sessions, session_tip = _read_session_ledger(
-        runtime_root / "state" / "paper_sessions.jsonl"
-    )
+    sessions, session_tip = _read_session_ledger(runtime_root / "state" / "paper_sessions.jsonl")
     reconciliation_dir = _select_artifact(
         runtime_root / "artifacts" / "paper_reconciliation",
         prefix="paper-reconcile-",
@@ -149,15 +143,59 @@ def evaluate_pilot_promotion(
     if not continuity_required.issubset(continuity):
         raise PromotionGateError("session-continuity evidence is incomplete")
     evaluations = _read_verified_csv(quant_dir, "forward_evaluations.csv")
-    if (
-        continuity.get("session_ledger_tip") != session_tip
-        or continuity.get("shadow_ledger_tip")
-        != reconciliation.get("shadow_event_tip")
-    ):
+    if continuity.get("session_ledger_tip") != session_tip or continuity.get(
+        "shadow_ledger_tip"
+    ) != reconciliation.get("shadow_event_tip"):
+        raise PromotionGateError("session-continuity evidence does not match the current ledgers")
+    from atlas_finance.control_plane import _read_control_ledger
+    from atlas_finance.paper_sessions import effective_paper_sessions
+    from atlas_finance.phase4_diagnostics import inspect_position_market
+    from atlas_finance.session_continuity import _read_shadow_ledger, inspect_session_continuity
+
+    shadow_events = _read_shadow_ledger(runtime_root / "state/shadow_portfolio.jsonl")
+    shadow_tip = shadow_events[-1]["event_hash"] if shadow_events else None
+    _read_verified_json(continuity_dir, "config.json")
+    current_continuity, _ = inspect_session_continuity(
+        runtime_root, config_path=continuity_dir / "config.json", as_of=as_of, now=observed_at
+    )
+    from atlas_finance.quant.forward_validation import read_forward_records
+
+    market = inspect_position_market(
+        runtime_root,
+        read_forward_records(runtime_root / "state/quant_forward_validation.jsonl"),
+        as_of=as_of,
+        now=observed_at,
+    )
+    control_events = _read_control_ledger(runtime_root / "state/control_plane.jsonl")
+    evidence_current = (
+        continuity.get("shadow_ledger_tip") == reconciliation.get("shadow_event_tip") == shadow_tip
+        and continuity.get("as_of")
+        == controls.get("as_of")
+        == reconciliation.get("source_shadow_as_of")
+        == as_of.isoformat()
+        and continuity.get("market_fingerprint") == current_continuity["market_fingerprint"]
+        and continuity.get("expected_sessions") == current_continuity["expected_sessions"]
+        and continuity.get("missing_sessions") == current_continuity["missing_sessions"]
+        and controls.get("shadow_event_tip") == shadow_tip
+        and controls.get("session_ledger_tip") == session_tip
+        and controls.get("market_fingerprint") == current_continuity["market_fingerprint"]
+        and controls.get("market_data") == market
+        and controls.get("control_events") == len(control_events)
+        and controls.get("operator_identity", {}).get("ledger_events")
+        == identity_status["ledger_events"]
+        and controls.get("source_continuity_run_id") == continuity_dir.name
+        and controls.get("source_reconciliation_run_id") == reconciliation_dir.name
+    )
+    if not evidence_current:
         raise PromotionGateError(
-            "session-continuity evidence does not match the current ledgers"
+            "operational evidence is stale; regenerate the complete paper cycle"
         )
-    eligible = [row for row in sessions if row.get("prospective_eligible") is True]
+
+    eligible = [
+        row
+        for row in effective_paper_sessions(sessions, shadow_events)
+        if row.get("prospective_eligible") is True
+    ]
     counts_by_forecast: dict[str, int] = {}
     for row in eligible:
         forecast_id = str(row["forecast_id"])
@@ -186,9 +224,7 @@ def evaluate_pilot_promotion(
             },
             "controls": {
                 "as_of": controls.get("as_of"),
-                "paper_kill_switch_engaged": controls.get(
-                    "paper_kill_switch_engaged"
-                ),
+                "paper_kill_switch_engaged": controls.get("paper_kill_switch_engaged"),
                 "hard_limits_passed": controls.get("hard_limits_passed"),
                 "breaches": controls.get("breaches"),
                 "active_accounts": controls.get("active_accounts"),
@@ -199,17 +235,11 @@ def evaluate_pilot_promotion(
                 "session_ledger_tip": continuity.get("session_ledger_tip"),
                 "shadow_ledger_tip": continuity.get("shadow_ledger_tip"),
                 "expected_sessions": continuity.get("expected_sessions"),
-                "captured_eligible_sessions": continuity.get(
-                    "captured_eligible_sessions"
-                ),
+                "captured_eligible_sessions": continuity.get("captured_eligible_sessions"),
                 "missing_sessions": continuity.get("missing_sessions"),
-                "market_data_gap_sessions": continuity.get(
-                    "market_data_gap_sessions"
-                ),
+                "market_data_gap_sessions": continuity.get("market_data_gap_sessions"),
                 "capture_rate": continuity.get("capture_rate"),
-                "blocking_checks_passed": continuity.get(
-                    "blocking_checks_passed"
-                ),
+                "blocking_checks_passed": continuity.get("blocking_checks_passed"),
             },
             "quant_run_id": quant_dir.name,
             "as_of": as_of.isoformat(),
@@ -283,10 +313,7 @@ def evaluate_pilot_promotion(
         status = "awaiting_human_approvals"
     else:
         status = "review_ready_execution_disabled"
-    run_id = (
-        f"promotion-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{evidence_fingerprint[:8]}"
-    )
+    run_id = f"promotion-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{evidence_fingerprint[:8]}"
     summary: dict[str, object] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -295,6 +322,12 @@ def evaluate_pilot_promotion(
         "as_of": as_of.isoformat(),
         "generated_at": observed_at.isoformat(),
         "evidence_fingerprint": evidence_fingerprint,
+        "shadow_event_tip": reconciliation.get("shadow_event_tip"),
+        "session_ledger_tip": session_tip,
+        "operator_identity_events": identity_status["ledger_events"],
+        "source_control_run_id": control_dir.name,
+        "source_continuity_run_id": continuity_dir.name,
+        "source_reconciliation_run_id": reconciliation_dir.name,
         "eligible_sessions": len(eligible),
         "mature_forecasts": len(mature_forecasts),
         "mature_forecast_ids": mature_forecasts,
@@ -408,9 +441,7 @@ def record_pilot_approval(
         "decision": decision,
         "reason": reason.strip(),
         "occurred_at": observed_at.isoformat(),
-        "operator_subject_fingerprint": identity_verification[
-            "subject_fingerprint"
-        ],
+        "operator_subject_fingerprint": identity_verification["subject_fingerprint"],
         "identity_assurance": identity_verification["assurance"],
         "identity_verified": True,
     }
@@ -446,10 +477,9 @@ def _validate_config(config: PromotionGateConfig) -> None:
         raise PromotionGateError("minimum forward horizon is outside the safe range")
     if not 0 <= config.minimum_observation_span_calendar_days <= 1000:
         raise PromotionGateError("minimum observation span is outside the safe range")
-    if (
-        set(config.required_approval_roles) != APPROVAL_ROLES
-        or len(config.required_approval_roles) != len(APPROVAL_ROLES)
-    ):
+    if set(config.required_approval_roles) != APPROVAL_ROLES or len(
+        config.required_approval_roles
+    ) != len(APPROVAL_ROLES):
         raise PromotionGateError("owner and risk-officer approvals are both required")
     if not 1 <= config.approval_validity_calendar_days <= 30:
         raise PromotionGateError("approval validity is outside the safe range")

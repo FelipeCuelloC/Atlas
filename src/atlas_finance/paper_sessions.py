@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from atlas_finance.market_calendar import due_market_dates
 from atlas_finance.quant.forward_validation import ForwardValidationError, read_forward_records
 
 PAPER_SESSION_POLICY = "continuous_paper_sessions_no_broker_v1"
@@ -50,15 +51,11 @@ def load_paper_session_config(path: Path) -> PaperSessionConfig:
         unknown = set(payload) - expected
         missing = expected - set(payload)
         if unknown or missing:
-            raise ValueError(
-                f"unknown={sorted(unknown)} missing={sorted(missing)}"
-            )
+            raise ValueError(f"unknown={sorted(unknown)} missing={sorted(missing)}")
         config = PaperSessionConfig(
             schema_version=int(payload["schema_version"]),
             policy=str(payload["policy"]),
-            maximum_capture_lag_calendar_days=int(
-                payload["maximum_capture_lag_calendar_days"]
-            ),
+            maximum_capture_lag_calendar_days=int(payload["maximum_capture_lag_calendar_days"]),
             minimum_mature_sessions=int(payload["minimum_mature_sessions"]),
             minimum_mature_forecasts=int(payload["minimum_mature_forecasts"]),
         )
@@ -88,9 +85,7 @@ def update_paper_sessions(
     observed_at = raw_now.astimezone(UTC)
     config = load_paper_session_config(config_path)
     try:
-        forecasts = read_forward_records(
-            runtime_root / "state" / "quant_forward_validation.jsonl"
-        )
+        forecasts = read_forward_records(runtime_root / "state" / "quant_forward_validation.jsonl")
     except (ForwardValidationError, OSError) as exc:
         raise PaperSessionError(f"cannot trust the forward ledger: {exc}") from exc
     forecast_by_id = {str(row["forecast_id"]): row for row in forecasts}
@@ -100,46 +95,47 @@ def update_paper_sessions(
         shadow_events,
         forecast_by_id=forecast_by_id,
         config=config,
+        now=observed_at,
     )
-    existing_by_key = {
-        (str(row["account_id"]), str(row["market_date"])): row for row in existing
-    }
+    existing_by_key = {(str(row["account_id"]), str(row["market_date"])): row for row in existing}
     appended: list[dict[str, object]] = []
     proposed = list(existing)
+    source_events = {str(e["event_id"]): e for e in shadow_events}
     for candidate in candidates:
         key = (str(candidate["account_id"]), str(candidate["market_date"]))
         prior = existing_by_key.get(key)
         if prior is not None:
-            if prior["session_identity"] != candidate["session_identity"]:
-                raise PaperSessionError("paper session changed for an existing market date")
+            original = dict(prior)
+            source = source_events.get(str(prior["source_shadow_event_id"]))
+            if source is None:
+                raise PaperSessionError("sealed paper session has no verified shadow source")
+            original["economic_fingerprint"] = _valuation_economics(source["payload"])
+            if _economics(original) != _economics(candidate):
+                raise PaperSessionError("economic discrepancy for an existing paper market date")
             continue
         event = _new_session_event(proposed, candidate)
         proposed.append(event)
         appended.append(event)
         existing_by_key[key] = event
     if appended:
-        _commit_session_ledger(
-            runtime_root / "state" / "paper_sessions.jsonl", existing, appended
-        )
+        _commit_session_ledger(runtime_root / "state" / "paper_sessions.jsonl", existing, appended)
 
-    eligible = [row for row in proposed if row["prospective_eligible"] is True]
+    effective = effective_paper_sessions(proposed, shadow_events)
+    eligible = [row for row in effective if row["prospective_eligible"] is True]
+    recaptures = _recapture_audit(shadow_events)
     mature_forecasts = {
         str(row["forecast_id"])
         for row in eligible
         if sum(
-            other["forecast_id"] == row["forecast_id"]
-            and other["prospective_eligible"] is True
-            for other in proposed
+            other["forecast_id"] == row["forecast_id"] and other["prospective_eligible"] is True
+            for other in effective
         )
         >= config.minimum_mature_sessions
     }
-    latest_market_date = max(
-        (str(row["market_date"]) for row in proposed), default=None
-    )
+    latest_market_date = max((str(row["market_date"]) for row in proposed), default=None)
     chain_tip = proposed[-1]["record_hash"] if proposed else None
     run_id = (
-        f"paper-sessions-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{str(chain_tip or 'empty')[:8]}"
+        f"paper-sessions-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{str(chain_tip or 'empty')[:8]}"
     )
     summary: dict[str, object] = {
         "schema_version": 1,
@@ -152,6 +148,8 @@ def update_paper_sessions(
         "distinct_market_sessions": len(proposed),
         "prospective_eligible_sessions": len(eligible),
         "sessions_appended": len(appended),
+        "excluded_entry_sessions": len(proposed) - len(effective),
+        "recaptures": len(recaptures),
         "mature_forecasts": len(mature_forecasts),
         "minimum_mature_sessions": config.minimum_mature_sessions,
         "minimum_mature_forecasts": config.minimum_mature_forecasts,
@@ -171,6 +169,8 @@ def update_paper_sessions(
     _write_json(artifact_dir / "summary.json", summary)
     _write_json(artifact_dir / "sessions.json", proposed)
     _write_json(artifact_dir / "sessions_appended.json", appended)
+    _write_json(artifact_dir / "recaptures.json", recaptures)
+    _write_json(artifact_dir / "effective_sessions.json", effective)
     _write_json(artifact_dir / "audit.json", audit)
     _write_json(artifact_dir / "config.json", config.to_dict())
     manifest = {
@@ -195,8 +195,22 @@ def _session_candidates(
     *,
     forecast_by_id: dict[str, dict[str, object]],
     config: PaperSessionConfig,
+    now: datetime | None = None,
 ) -> list[dict[str, object]]:
     candidates: dict[tuple[str, str], dict[str, object]] = {}
+    latest_due = None
+    if now is not None:
+        due = due_market_dates(
+            after=date(now.year, 1, 1),
+            as_of=now.astimezone(UTC).date(),
+            now=now,
+        )
+        latest_due = due[-1] if due else None
+    entries = {
+        str(event["forecast_id"]): date.fromisoformat(str(event["occurred_as_of"]))
+        for event in events
+        if event.get("event_type") == "entry_simulated"
+    }
     for event in events:
         if event.get("event_type") != "valuation":
             continue
@@ -208,7 +222,15 @@ def _session_candidates(
         if forecast is None:
             raise PaperSessionError("shadow valuation has no sealed forward forecast")
         market_date = date.fromisoformat(str(payload["valuation_date"]))
+        entry = entries.get(forecast_id)
+        if entry is None:
+            raise PaperSessionError("shadow valuation has no verified entry")
+        if market_date <= entry:
+            continue
         captured_as_of = date.fromisoformat(str(event["occurred_as_of"]))
+        if now is not None:
+            # Conversion today cannot certify a historical capture that paper never sealed.
+            captured_as_of = max(captured_as_of, now.astimezone(UTC).date())
         issued_as_of = date.fromisoformat(str(forecast["issued_as_of"]))
         lag = (captured_as_of - market_date).days
         marks = payload.get("marks")
@@ -223,20 +245,107 @@ def _session_candidates(
             "capture_lag_calendar_days": lag,
             "nav_usd": float(payload["nav_usd"]),
             "total_return": float(payload["total_return"]),
+            "economic_fingerprint": _valuation_economics(payload),
             "source_hashes": source_hashes,
             "source_shadow_event_id": str(event["event_id"]),
             "prospective_eligible": (
                 market_date > issued_as_of
                 and 0 <= lag <= config.maximum_capture_lag_calendar_days
+                and (now is None or market_date == latest_due)
             ),
+            "capture_kind": "current_session"
+            if now is None or market_date == latest_due
+            else "historical_backfill",
+            "recorded_at": now.astimezone(UTC).isoformat() if now is not None else None,
         }
         core["session_identity"] = _hash_json(core)
         key = (str(core["account_id"]), str(core["market_date"]))
         prior = candidates.get(key)
-        if prior and prior["session_identity"] != core["session_identity"]:
-            raise PaperSessionError("conflicting valuations exist for one market session")
-        candidates[key] = core
+        if prior:
+            if _economics(prior) != _economics(core):
+                raise PaperSessionError("economic discrepancy between shadow recaptures")
+        else:
+            candidates[key] = core
     return [candidates[key] for key in sorted(candidates, key=lambda row: (row[1], row[0]))]
+
+
+def _economics(row: dict[str, object]) -> tuple[object, ...]:
+    return tuple(
+        row[key]
+        for key in (
+            "account_id",
+            "forecast_id",
+            "market_date",
+            "nav_usd",
+            "total_return",
+            "economic_fingerprint",
+        )
+    )
+
+
+def _valuation_economics(payload: object) -> str:
+    if not isinstance(payload, dict):
+        raise PaperSessionError("valuation economics payload is invalid")
+    marks = payload.get("marks")
+    if not isinstance(marks, list):
+        raise PaperSessionError("valuation economic marks are invalid")
+    return _hash_json(
+        {
+            "cash_usd": payload.get("cash_usd"),
+            "positions_value_usd": payload.get("positions_value_usd"),
+            "marks": sorted(
+                (str(m["symbol"]), float(m["price"]), float(m["market_value_usd"])) for m in marks
+            ),
+        }
+    )
+
+
+def effective_paper_sessions(
+    sessions: list[dict[str, object]],
+    events: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Project eligibility without modifying or re-hashing historical records."""
+    entries = {
+        str(event["forecast_id"]): str(event["occurred_as_of"])
+        for event in events
+        if event.get("event_type") == "entry_simulated"
+    }
+    return [
+        row
+        for row in sessions
+        if str(row["forecast_id"]) in entries
+        and str(row["market_date"]) > entries[str(row["forecast_id"])]
+    ]
+
+
+def _recapture_audit(events: list[dict[str, object]]) -> list[dict[str, object]]:
+    first: dict[tuple[str, str], dict[str, object]] = {}
+    result: list[dict[str, object]] = []
+    for event in events:
+        if event.get("event_type") != "valuation":
+            continue
+        payload = event["payload"]
+        assert isinstance(payload, dict)
+        key = (str(event["account_id"]), str(payload["valuation_date"]))
+        if key in first:
+            original = first[key]
+            original_payload = original["payload"]
+            assert isinstance(original_payload, dict)
+            result.append(
+                {
+                    "account_id": key[0],
+                    "market_date": key[1],
+                    "first_event_id": original["event_id"],
+                    "recapture_event_id": event["event_id"],
+                    "first_captured_as_of": original["occurred_as_of"],
+                    "recaptured_as_of": event["occurred_as_of"],
+                    "provenance_changed": original_payload.get("marks") != payload.get("marks"),
+                    "changes_eligibility": False,
+                }
+            )
+        else:
+            first[key] = event
+    return result
 
 
 def _new_session_event(
@@ -311,36 +420,25 @@ def _commit_session_ledger(
     previous: list[dict[str, object]],
     appended: list[dict[str, object]],
 ) -> None:
-    current = _read_session_ledger(path)
-    expected_tip = str(previous[-1]["record_hash"]) if previous else None
-    current_tip = str(current[-1]["record_hash"]) if current else None
-    if current_tip != expected_tip:
-        raise PaperSessionError("paper-session ledger changed concurrently")
-    updated = [*current, *appended]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".jsonl.tmp")
-    temporary.write_text(
-        "".join(
-            json.dumps(row, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
-            for row in updated
-        ),
-        encoding="utf-8",
+    from atlas_finance.ledger_io import append_chained_records
+
+    append_chained_records(
+        path,
+        previous=previous,
+        appended=appended,
+        reader=_read_session_ledger,
+        hash_key="record_hash",
+        error_type=PaperSessionError,
     )
-    temporary.replace(path)
-    if len(_read_session_ledger(path)) != len(updated):
-        raise PaperSessionError("paper-session ledger verification failed after append")
 
 
-def _audit(
-    summary: dict[str, object], sessions: list[dict[str, object]]
-) -> dict[str, object]:
+def _audit(summary: dict[str, object], sessions: list[dict[str, object]]) -> dict[str, object]:
     checks = [
         _check("paper_policy", summary["policy"] == PAPER_SESSION_POLICY),
         _check("ledger_chain_verified", summary["chain_verified"] is True),
         _check(
             "unique_account_market_sessions",
-            len({(row["account_id"], row["market_date"]) for row in sessions})
-            == len(sessions),
+            len({(row["account_id"], row["market_date"]) for row in sessions}) == len(sessions),
         ),
         _check(
             "eligible_sessions_are_post_issue",

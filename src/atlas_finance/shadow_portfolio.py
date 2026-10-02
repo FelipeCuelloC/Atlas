@@ -108,7 +108,9 @@ def update_shadow_portfolios(
     events = _load_event_ledger(ledger_path)
     proposed = list(events)
     appended: list[dict[str, object]] = []
-    warehouse = Warehouse(runtime_root / "data" / "atlas.duckdb")
+    warehouse = Warehouse(
+        runtime_root / "data" / "atlas.duckdb", read_only=True, observed_before=observed_at
+    )
     if forecasts and not warehouse.path.is_file():
         raise ShadowPortfolioError("the analytical warehouse is unavailable")
 
@@ -210,10 +212,7 @@ def update_shadow_portfolios(
     if appended:
         _commit_event_ledger(ledger_path, events, appended)
     chain_tip = proposed[-1]["event_hash"] if proposed else None
-    run_id = (
-        f"shadow-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{str(chain_tip or 'empty')[:8]}"
-    )
+    run_id = f"shadow-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{str(chain_tip or 'empty')[:8]}"
     active = sum(account["status"] == "active" for account in accounts)
     pending = sum(account["status"] == "awaiting_entry" for account in accounts)
     payload: dict[str, object] = {
@@ -441,9 +440,7 @@ def _build_fill_payload(
         "cash_after_usd": config.initial_notional_usd - gross_total - fee_total,
         "entry_fee_bps": config.entry_fee_bps,
         "buy_slippage_bps": config.buy_slippage_bps,
-        "source_fingerprint": _hash_json(
-            [(fill["symbol"], fill["source_hash"]) for fill in fills]
-        ),
+        "source_fingerprint": _hash_json([(fill["symbol"], fill["source_hash"]) for fill in fills]),
         "broker_connected": False,
         "orders_sent": 0,
     }
@@ -486,17 +483,13 @@ def _build_valuation_payload(
         "positions_value_usd": position_value,
         "nav_usd": nav,
         "total_return": nav / config.initial_notional_usd - 1.0,
-        "source_fingerprint": _hash_json(
-            [(mark["symbol"], mark["source_hash"]) for mark in marks]
-        ),
+        "source_fingerprint": _hash_json([(mark["symbol"], mark["source_hash"]) for mark in marks]),
         "broker_connected": False,
         "orders_sent": 0,
     }
 
 
-def _validate_forecast(
-    forecast: dict[str, object], *, config: ShadowPortfolioConfig
-) -> None:
+def _validate_forecast(forecast: dict[str, object], *, config: ShadowPortfolioConfig) -> None:
     holdings = forecast.get("holdings")
     if not isinstance(holdings, list) or len(holdings) < config.minimum_positions:
         raise ShadowPortfolioError("forward forecast has insufficient shadow positions")
@@ -594,25 +587,16 @@ def _commit_event_ledger(
     previous: list[dict[str, object]],
     appended: list[dict[str, object]],
 ) -> None:
-    current = _load_event_ledger(path)
-    expected_tip = str(previous[-1]["event_hash"]) if previous else None
-    current_tip = str(current[-1]["event_hash"]) if current else None
-    if current_tip != expected_tip:
-        raise ShadowPortfolioError("shadow ledger changed concurrently; append aborted")
-    updated = [*current, *appended]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".jsonl.tmp")
-    temporary.write_text(
-        "".join(
-            json.dumps(event, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
-            for event in updated
-        ),
-        encoding="utf-8",
+    from atlas_finance.ledger_io import append_chained_records
+
+    append_chained_records(
+        path,
+        previous=previous,
+        appended=appended,
+        reader=_load_event_ledger,
+        hash_key="event_hash",
+        error_type=ShadowPortfolioError,
     )
-    temporary.replace(path)
-    verified = _load_event_ledger(path)
-    if len(verified) != len(updated) or verified[-1]["event_hash"] != updated[-1]["event_hash"]:
-        raise ShadowPortfolioError("shadow ledger verification failed after append")
 
 
 def _audit_shadow(

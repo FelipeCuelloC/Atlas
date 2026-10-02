@@ -45,8 +45,7 @@ def _write_config(path: Path, **overrides: object) -> Path:
 
 def _write_forward_record(runtime_root: Path, issued_as_of: date = date(2026, 1, 10)) -> None:
     rows = [
-        {"date": date(2026, 1, 9), "symbol": symbol, "asset_return": 0.01}
-        for symbol in SYMBOLS
+        {"date": date(2026, 1, 9), "symbol": symbol, "asset_return": 0.01} for symbol in SYMBOLS
     ]
     result = prepare_forward_validation(
         runtime_root / "state" / "quant_forward_validation.jsonl",
@@ -86,7 +85,9 @@ def _write_prices(
 ) -> None:
     warehouse = Warehouse(runtime_root / "data" / "atlas.duckdb")
     warehouse.initialize()
-    observed = datetime(2026, 1, 20 + revision, tzinfo=UTC)
+    observed = datetime(
+        market_date.year, market_date.month, market_date.day, 18 + revision, tzinfo=UTC
+    ).replace(tzinfo=None)  # TIMESTAMP stores UTC without a timezone.
     rows = [
         (
             symbol,
@@ -129,6 +130,20 @@ def _events(runtime_root: Path) -> list[dict[str, object]]:
         .read_text(encoding="utf-8")
         .splitlines()
     ]
+
+
+def test_prices_observed_after_now_cannot_create_a_fill(tmp_path: Path) -> None:
+    _write_forward_record(tmp_path)
+    _write_prices(tmp_path, date(2026, 1, 11), price=100.0)
+    config = _write_config(tmp_path / "shadow.json")
+    before_observation = update_shadow_portfolios(
+        tmp_path,
+        as_of=date(2026, 1, 11),
+        config_path=config,
+        now=datetime(2026, 1, 11, 18, tzinfo=UTC),
+    )
+    assert before_observation.payload["events_appended"] == 1
+    assert [row["event_type"] for row in _events(tmp_path)] == ["account_opened"]
 
 
 def test_shadow_account_waits_for_a_strictly_future_session(tmp_path: Path) -> None:
