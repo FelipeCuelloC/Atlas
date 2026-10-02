@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.21.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.22.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 23 de agosto de 2026 · Atlas v0.21.0**
+**Corte del estado: 2 de octubre de 2026 · Atlas v0.22.0**
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -50,10 +50,11 @@ capital sin atravesar controles deterministas y aprobación humana.
 | Fase 2 | Cerrada en alcance `research-only`: laboratorio cuantitativo y Research Operations |
 | Fase 3 | Cerrada en alcance `research-only`: grafo temporal e inteligencia mundial |
 | Fase 4 | **En curso:** infraestructura paper terminada; acumulación prospectiva pendiente |
-| Evidencia paper | 0/63 sesiones elegibles para el primer pronóstico al corte documentado |
-| Madurez | 0/3 pronósticos maduros y 0/3 evaluaciones forward completas |
+| Evidencia paper | Cero sesiones efectivas en el diagnóstico previo al ciclo; el registro de entrada se conserva pero se excluye |
+| Madurez | 0/3 pronósticos maduros y 0/3 evaluaciones forward admisibles para promoción; dos evaluaciones completas aún sin madurez paper |
 | Identidad local | `owner` inscrito en la instalación principal; `risk_officer` independiente pendiente |
-| Reconciliación | Implementación independiente disponible; cero discrepancias en el último ciclo |
+| Ciclo actual | Bloqueado antes de escribir: 15 pronósticos sellados superan el límite shadow del 40% por posición |
+| Reconciliación | Artefactos verificados contra puntas actuales; un ciclo antiguo no certifica el estado actual |
 | Ejecución | Bróker inexistente, trading real deshabilitado y cero órdenes enviadas |
 
 El software de Fase 4 ya puede observar una cartera sombra, registrar sesiones futuras, reconstruir
@@ -65,8 +66,14 @@ El estado de cada instalación vive fuera de Git. Puede consultarse en cualquier
 
 ```powershell
 .\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime operator-status
-.\scripts\run-phase4.ps1
+.\scripts\run-phase4.ps1 -ReadOnly
 ```
+
+`-ReadOnly` consulta cadenas, continuidad y cobertura por posición sin escribir evidencia.
+Sin ese parámetro, el script ejecuta un ciclo paper y añade evidencia y artefactos locales.
+La [etapa 22](docs/STAGE_22.md) documenta el diagnóstico y sus límites: calendario NYSE 2026
+versionado, capturas posteriores a entrada, recapturas conservadoras y bloqueo de evidencia
+obsoleta. Una cotización global reciente no garantiza retornos disponibles para cada posición.
 
 ## Qué puede hacer hoy
 
@@ -98,7 +105,7 @@ sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPAN
 - No suma eventos correlacionados como probabilidades independientes.
 - No permite que un LLM apruebe su propio trabajo.
 - No sustituye sesiones omitidas por backfill para aparentar madurez.
-- No puede conectarse a un bróker ni custodiar capital en v0.21.
+- No puede conectarse a un bróker ni custodiar capital en v0.22.
 
 ## Arquitectura
 

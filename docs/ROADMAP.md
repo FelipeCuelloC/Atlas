@@ -99,8 +99,14 @@ recomendaciones y ninguna acción se ejecuta automáticamente.
 - [ ] Solo tras evidencia sostenida: piloto real de tamaño mínimo con aprobación humana.
 
 Las fundaciones v0.20 viven en `docs/STAGE_20.md`; identidad y continuidad v0.21, en
-`docs/STAGE_21.md`. La infraestructura está operativa, pero la fase no está cerrada: al 23 de agosto
-de 2026 existen cero sesiones posteriores al primer pronóstico. Atlas no permite sustituir ese
-tiempo futuro por backfill. Las dos identidades humanas todavía deben inscribirse y cualquier
-implementación de bróker permanece fuera de alcance.
+`docs/STAGE_21.md`; integridad y diagnóstico v0.22, en `docs/STAGE_22.md`.
+La Fase 4 sigue en curso: el diagnóstico del 2 de octubre detecta huecos históricos y cobertura
+incompleta por posición. Un registro del día de entrada no aporta madurez; el backfill se conserva
+sin sustituir evidencia prospectiva. El owner está inscrito; falta la identidad independiente de
+riesgo y las revisiones humanas. Cualquier implementación de bróker permanece fuera de alcance.
+
+- [x] Diagnóstico CLI/API de solo lectura y panel actual en Operaciones.
+- [x] Calendario NYSE 2026 con sesiones cerradas, festivos y cobertura explícita.
+- [x] Recapturas económicas verificadas, exclusión de entrada y append sin reemplazar bytes.
+- [x] Frescura de evidencia contrastada con puntas de ledgers y huellas del mercado observado.
 

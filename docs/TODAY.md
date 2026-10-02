@@ -1,5 +1,23 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 22 · Atlas v0.22 · Integridad de operación paper
+
+Definición de terminado:
+
+1. Consultar mercado, cadenas, continuidad y bloqueos mediante un diagnóstico sin escrituras.
+2. Contar solo sesiones posteriores a entrada, conservando los registros históricos excluidos.
+3. Conservar la primera captura y auditar recapturas; rechazar cambios económicos.
+4. Comprobar frescura y disponibilidad de retornos por posición.
+5. Contrastar faltantes, tardías y cobertura parcial con sesiones cerradas del calendario NYSE 2026.
+6. Bloquear evidencia antigua mediante puntas reales, hashes y huellas del mercado observado.
+7. Exponer diagnóstico y acciones en CLI, API de lectura y Operaciones.
+8. Superar pruebas offline, Ruff, TypeScript, build y navegador; actualizar documentación y ADR.
+9. Ejecutar dos ciclos reales auditables sin duplicar ledgers ni ocultar huecos históricos.
+
+El detalle y la evidencia de cierre viven en `docs/STAGE_22.md`.
+Fuera de alcance: bróker, órdenes, custodia, inscripción de identidades, aprobaciones humanas
+automáticas y reparación de historia. Fase 4 permanece abierta.
+
 ## Definición de terminado
 
 Al cierre de esta jornada Atlas debe poder, con un único comando y sin internet:
