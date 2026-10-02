@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +82,12 @@ class AtlasReadModel:
         self.runtime_root = runtime_root.resolve()
         self.artifacts_root = self.runtime_root / "artifacts"
 
+    def phase4_status(self) -> dict[str, object]:
+        from atlas_finance.phase4_diagnostics import inspect_phase4
+
+        now = datetime.now(UTC)
+        return inspect_phase4(self.runtime_root, as_of=(now - timedelta(hours=5)).date(), now=now)
+
     def health(self) -> dict[str, object]:
         warehouse = self.runtime_root / "data" / "atlas.duckdb"
         terminal = self.runtime_root / "terminal" / "terminal.json"
@@ -114,9 +120,7 @@ class AtlasReadModel:
                 latest_decisions.get("status") if latest_decisions else None
             ),
             "work_queue_status": latest_work.get("status") if latest_work else None,
-            "research_drafts_status": (
-                latest_drafts.get("status") if latest_drafts else None
-            ),
+            "research_drafts_status": (latest_drafts.get("status") if latest_drafts else None),
             "draft_preflight_status": (
                 latest_draft_preflight.get("status") if latest_draft_preflight else None
             ),
@@ -417,9 +421,7 @@ class AtlasReadModel:
             "run_id": run_id,
             "summary": self._required_json(directory / "summary.json"),
             "proposals": self._required_json_value(directory / "proposals.json"),
-            "evidence_packages": self._required_json_value(
-                directory / "evidence_packages.json"
-            ),
+            "evidence_packages": self._required_json_value(directory / "evidence_packages.json"),
             "audit": self._required_json(directory / "audit.json"),
             "manifest": self._required_json(directory / "manifest.json"),
             "research_only": True,
@@ -544,27 +546,17 @@ class AtlasReadModel:
         directory = directories[0]
         summary = self._required_json(directory / "summary.json")
         components = self._required_json(directory / "components.json")
-        paper = self._component_summary(
-            "paper_sessions", components.get("paper_session_run_id")
-        )
+        paper = self._component_summary("paper_sessions", components.get("paper_session_run_id"))
         continuity = self._component_summary(
             "session_continuity", components.get("continuity_run_id")
         )
         reconciliation = self._component_summary(
             "paper_reconciliation", components.get("reconciliation_run_id")
         )
-        controls = self._component_summary(
-            "control_plane", components.get("control_run_id")
-        )
-        promotion = self._component_summary(
-            "promotion_gate", components.get("promotion_run_id")
-        )
-        promotion_dir = (
-            self.artifacts_root / "promotion_gate" / str(components["promotion_run_id"])
-        )
-        control_dir = self.artifacts_root / "control_plane" / str(
-            components["control_run_id"]
-        )
+        controls = self._component_summary("control_plane", components.get("control_run_id"))
+        promotion = self._component_summary("promotion_gate", components.get("promotion_run_id"))
+        promotion_dir = self.artifacts_root / "promotion_gate" / str(components["promotion_run_id"])
+        control_dir = self.artifacts_root / "control_plane" / str(components["control_run_id"])
         return {
             "schema_version": 1,
             "run_id": directory.name,
@@ -575,14 +567,10 @@ class AtlasReadModel:
             "reconciliation": reconciliation,
             "controls": controls,
             "promotion": promotion,
-            "requirements": self._required_json_value(
-                promotion_dir / "requirements.json"
-            ),
+            "requirements": self._required_json_value(promotion_dir / "requirements.json"),
             "breaches": self._required_json_value(control_dir / "breaches.json"),
             "permissions": self._required_json(control_dir / "permissions.json"),
-            "operator_identity": self._required_json(
-                control_dir / "operator_identity.json"
-            ),
+            "operator_identity": self._required_json(control_dir / "operator_identity.json"),
             "audit": self._required_json(directory / "audit.json"),
             "manifest": self._required_json(directory / "manifest.json"),
             "automatic_promotion": False,
@@ -734,9 +722,7 @@ class AtlasReadModel:
             "schema_version": 1,
             "run_id": directory.name,
             "summary": self._required_json(directory / "summary.json"),
-            "evidence_packages": self._required_json_value(
-                directory / "evidence_packages.json"
-            ),
+            "evidence_packages": self._required_json_value(directory / "evidence_packages.json"),
             "audit": self._required_json(directory / "audit.json"),
             "manifest": self._required_json(directory / "manifest.json"),
             "model_requests": 0,

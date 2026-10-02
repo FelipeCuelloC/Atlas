@@ -8,6 +8,7 @@ import type {
   EquityPoint,
   JsonRecord,
   Phase4Response,
+  Phase4Diagnostics,
   QuantRunResponse,
   QuantRunsResponse,
   ResourceResponse,
@@ -85,6 +86,8 @@ export const atlasApi = {
     getJson<ResearchOpsRunsResponse>("/operations/runs?limit=50", signal),
   latestPhase4: (signal?: AbortSignal) =>
     getJson<Phase4Response>("/phase4/latest", signal),
+  phase4Status: (signal?: AbortSignal) =>
+    getJson<Phase4Diagnostics>("/phase4/status", signal),
   latestDecisions: (signal?: AbortSignal) =>
     getJson<DecisionJournalResponse>("/decisions/latest", signal),
   latestWork: (signal?: AbortSignal) =>

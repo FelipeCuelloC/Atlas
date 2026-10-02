@@ -99,9 +99,7 @@ class AtlasApiRouter:
                 limit=self._integer(query, "limit", default=2_000),
             )
         if segments == ["api", "world-agents", "runs"]:
-            return self.model.world_agent_runs(
-                limit=self._integer(query, "limit", default=50)
-            )
+            return self.model.world_agent_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "world-agents", "latest"]:
             return self.model.latest_world_agents()
         if segments == ["api", "audits", "latest"]:
@@ -120,6 +118,8 @@ class AtlasApiRouter:
             return self.model.phase4_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "phase4", "latest"]:
             return self.model.latest_phase4()
+        if segments == ["api", "phase4", "status"]:
+            return self.model.phase4_status()
         if segments == ["api", "decisions", "runs"]:
             return self.model.decision_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "decisions", "latest"]:
@@ -133,9 +133,7 @@ class AtlasApiRouter:
         if segments == ["api", "drafts", "latest"]:
             return self.model.latest_drafts()
         if segments == ["api", "draft-preflight", "runs"]:
-            return self.model.draft_preflight_runs(
-                limit=self._integer(query, "limit", default=50)
-            )
+            return self.model.draft_preflight_runs(limit=self._integer(query, "limit", default=50))
         if segments == ["api", "draft-preflight", "latest"]:
             return self.model.latest_draft_preflight()
         if segments == ["api", "draft-reviews", "runs"]:
@@ -176,6 +174,7 @@ class AtlasApiRouter:
                 "GET /api/shadow/latest",
                 "GET /api/phase4/runs",
                 "GET /api/phase4/latest",
+                "GET /api/phase4/status",
                 "GET /api/decisions/runs",
                 "GET /api/decisions/latest",
                 "GET /api/work/runs",

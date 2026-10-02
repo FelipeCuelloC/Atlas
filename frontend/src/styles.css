@@ -453,3 +453,10 @@ footer { max-width:1644px;margin:0 auto;padding:0 42px 25px;display:flex;justify
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
 }
+.phase4-diagnostic { padding:24px; }
+.phase4-diagnostic p,.phase4-diagnostic li { color:var(--muted);font-size:12px;line-height:1.6; }
+.phase4-diagnostic h3 { margin:20px 0 10px;font-size:14px; }
+.phase4-diagnostic .phase4-metrics small { font-size:11px;line-height:1.4; }
+.diagnostic-table { overflow:auto; }
+.diagnostic-table table { width:100%;border-collapse:collapse;font-size:12px; }
+.diagnostic-table th,.diagnostic-table td { text-align:left;padding:8px;border-bottom:1px solid var(--line); }

@@ -1,7 +1,8 @@
 param(
     [string]$AsOf = (Get-Date).ToString('yyyy-MM-dd'),
     [string]$Runtime = '.atlas-runtime',
-    [string]$QuantRun = ''
+    [string]$QuantRun = '',
+    [switch]$ReadOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +16,10 @@ $arguments = @(
     '-m', 'atlas_finance', '--runtime', $Runtime,
     'phase4-run', '--as-of', $AsOf
 )
-if ($QuantRun) {
+if ($ReadOnly) {
+    $arguments = @('-m', 'atlas_finance', '--runtime', $Runtime, 'phase4-status', '--as-of', $AsOf)
+}
+if ($QuantRun -and -not $ReadOnly) {
     $arguments += @('--quant-run', $QuantRun)
 }
 

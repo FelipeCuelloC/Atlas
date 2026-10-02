@@ -39,6 +39,7 @@ import type {
   DataMode,
   EquityPoint,
   JsonRecord,
+  Phase4Diagnostics,
   QuantMetrics,
   QuantSummary,
   ResourceResponse,
@@ -208,7 +209,7 @@ function Sidebar({ page, open, onClose }: { page: PageId; open: boolean; onClose
       </nav>
       <div className="sidebar-foot">
         <div className="local-core"><span><StatusDot />Local core</span><small>Datos bajo tu control</small></div>
-        <span className="version">Atlas v0.21 · Controlled Paper</span>
+        <span className="version">Atlas v0.22 · Controlled Paper</span>
       </div>
     </aside>
   );
@@ -810,6 +811,8 @@ function OperationsPage({ status }: { status: StatusResponse }) {
   const operationsState = useRemoteData(atlasApi.latestOperations, demoOperationsLatest);
   const historyState = useRemoteData(atlasApi.operationsRuns, demoOperationsRuns);
   const phase4State = useRemoteData(atlasApi.latestPhase4, demoPhase4Latest);
+  const diagnosisState = useRemoteData<Phase4Diagnostics | null>(atlasApi.phase4Status, null);
+  const diagnosis = diagnosisState.data;
   const workState = useRemoteData(atlasApi.latestWork, demoWorkQueue);
   const draftState = useRemoteData(atlasApi.latestDrafts, demoResearchDrafts);
   const preflightState = useRemoteData(atlasApi.latestDraftPreflight, demoDraftPreflight);
@@ -828,6 +831,7 @@ function OperationsPage({ status }: { status: StatusResponse }) {
   const healthy = operationsConnected && cycleStatus === "complete" && health.status === "healthy";
   const phase4Connected = phase4State.mode === "live";
   const phase4Healthy = phase4Connected
+    && !!diagnosis?.operational_artifacts.every((artifact) => artifact.current)
     && phase4.reconciliation.blocking_checks_passed
     && phase4.controls.hard_limits_passed
     && phase4.session_continuity.blocking_checks_passed;
@@ -841,16 +845,42 @@ function OperationsPage({ status }: { status: StatusResponse }) {
   ] as const;
   return (
     <div className="page-grid">
+      <Card className="span-12 phase4-diagnostic">
+        <CardHeader eyebrow="Fase 4 · Estado actual" title="Integridad de la captura paper"
+          aside={<Pill tone={diagnosis ? "warn" : "neutral"}>{diagnosis ? "Diagnóstico local" : "Sin diagnóstico"}</Pill>} />
+        {diagnosisState.loading ? <Skeleton /> : diagnosis ? <>
+          <p>Corte {formatDate(diagnosis.as_of)}. Consulta de solo lectura. Las fechas históricas omitidas permanecen bloqueadas.</p>
+          <div className="phase4-metrics">
+            <span><b>{diagnosis.continuity.captured_eligible_sessions ?? "—"}</b><small>capturas válidas después de entrada</small></span>
+            <span><b>{diagnosis.continuity.missing_sessions ?? "—"}</b><small>faltantes entre pronósticos</small></span>
+            <span><b>{diagnosis.continuity.excluded_entry_sessions ?? "—"}</b><small>registros de entrada excluidos</small></span>
+            <span><b>{diagnosis.maturity.mature_forecasts}/3</b><small>pronósticos maduros</small></span>
+          </div>
+          <h3>Mercado por posición</h3>
+          <p>Última fecha global: {formatDate(diagnosis.market.global_latest_date)} · Sesión requerida: {formatDate(diagnosis.market.required_market_date)}</p>
+          <div className="diagnostic-table"><table><thead><tr><th>Activo</th><th>Último precio</th><th>Fechas sin retorno</th></tr></thead><tbody>
+            {diagnosis.market.positions.map((position) => <tr key={position.symbol}>
+              <td>{position.symbol}</td><td>{formatDate(position.latest_date)}</td>
+              <td>{position.missing_return_dates.length ? position.missing_return_dates.join(", ") : "Cobertura completa"}</td>
+            </tr>)}
+          </tbody></table></div>
+          <h3>Revisión necesaria</h3>
+          {diagnosis.rejected_forecasts?.length ? <p>{diagnosis.rejected_forecasts.length} pronósticos sellados incumplen los límites de cartera sombra. El ciclo se detiene antes de escribir evidencia.</p> : null}
+          <ul>{diagnosis.actions.map((action) => <li key={action.code}>{action.message}</li>)}</ul>
+          <p>Artefactos vigentes: {diagnosis.operational_artifacts.filter((artifact) => artifact.current).length}/{diagnosis.operational_artifacts.length} · Cadenas verificadas: {Object.values(diagnosis.ledgers).filter((ledger) => ledger.chain_verified).length}/{Object.keys(diagnosis.ledgers).length}</p>
+          <p>Órdenes: 0 · Trading real deshabilitado · Sin recomendación</p>
+        </> : <p role="status">{diagnosisState.error ?? "No hay diagnóstico disponible."} Conecta la API para consultar el estado real. Esta sección no usa datos de demostración.</p>}
+      </Card>
       <Card className="span-12 phase4-card">
         <CardHeader
           eyebrow="Fase 4 · Operación controlada"
-          title="Evidencia real antes de cualquier piloto"
+          title="Último ciclo archivado de Fase 4"
           aside={<Pill tone={phase4Connected ? "good" : "warn"}>{phase4Connected ? "API" : "Demo"}</Pill>}
         />
         <div className="phase4-layout">
           <div className="phase4-state" role="status">
             <span className="eyebrow"><StatusDot active={phase4Healthy} /> {phase4StatusLabels[phase4.summary.status] ?? humanize(phase4.summary.status)}</span>
-            <h2>{phase4.promotion.evidence_ready ? "Evidencia lista para revisión humana." : "Atlas está acumulando historial prospectivo."}</h2>
+            <h2>{!phase4Healthy ? "Revisar diagnóstico actual antes de usar este ciclo." : phase4.promotion.evidence_ready ? "Evidencia lista para revisión humana." : "Atlas está acumulando historial prospectivo."}</h2>
             <p>{phase4Connected ? `Corte ${formatDate(phase4.summary.as_of)}. Solo cuentan sesiones posteriores al pronóstico y capturadas a tiempo.` : "Vista demostrativa: conecta la API local para ver la evidencia real de esta laptop."}</p>
             <div className="phase4-metrics">
               <span><b>{phase4.paper_sessions.prospective_eligible_sessions}/{phase4.paper_sessions.minimum_mature_sessions}</b><small>sesiones por pronóstico</small></span>

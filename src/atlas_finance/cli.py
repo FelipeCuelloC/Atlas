@@ -552,11 +552,7 @@ def _phase4_run(args: argparse.Namespace, runtime_root: Path) -> int:
 
 
 def _paper_kill_switch(args: argparse.Namespace, runtime_root: Path) -> int:
-    action = (
-        "engage_paper_kill_switch"
-        if args.state == "engage"
-        else "release_paper_kill_switch"
-    )
+    action = "engage_paper_kill_switch" if args.state == "engage" else "release_paper_kill_switch"
     try:
         event = record_kill_switch_action(
             runtime_root,
@@ -643,6 +639,14 @@ def _operator_status(runtime_root: Path) -> int:
         return 2
     print(json.dumps(status, indent=2))
     return 0
+
+
+def _phase4_status(args: argparse.Namespace, runtime_root: Path) -> int:
+    from atlas_finance.phase4_diagnostics import inspect_phase4
+
+    result = inspect_phase4(runtime_root, as_of=args.as_of)
+    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    return 2 if result["status"] == "blocked" else 0
 
 
 def _decision_journal(args: argparse.Namespace, runtime_root: Path) -> int:
@@ -1289,12 +1293,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pilot_review_parser.add_argument("--evidence-fingerprint", required=True)
     pilot_review_parser.add_argument("--actor", required=True, help="local actor label")
-    pilot_review_parser.add_argument(
-        "--role", required=True, choices=("owner", "risk_officer")
-    )
-    pilot_review_parser.add_argument(
-        "--decision", required=True, choices=("approve", "reject")
-    )
+    pilot_review_parser.add_argument("--role", required=True, choices=("owner", "risk_officer"))
+    pilot_review_parser.add_argument("--decision", required=True, choices=("approve", "reject"))
     pilot_review_parser.add_argument("--reason", required=True)
     pilot_review_parser.add_argument(
         "--confirmation",
@@ -1312,9 +1312,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="request a sensitive role for the current operating-system identity",
     )
     operator_request_parser.add_argument("--actor", required=True)
-    operator_request_parser.add_argument(
-        "--role", required=True, choices=("owner", "risk_officer")
-    )
+    operator_request_parser.add_argument("--role", required=True, choices=("owner", "risk_officer"))
     operator_request_parser.add_argument("--reason", required=True)
     operator_approve_parser = subparsers.add_parser(
         "operator-approve",
@@ -1323,9 +1321,7 @@ def build_parser() -> argparse.ArgumentParser:
     operator_approve_parser.add_argument("--request-id", required=True)
     operator_approve_parser.add_argument("--sponsor", required=True)
     operator_approve_parser.add_argument("--confirmation", required=True)
-    subparsers.add_parser(
-        "operator-status", help="show sanitized OS-bound role enrollment status"
-    )
+    subparsers.add_parser("operator-status", help="show sanitized OS-bound role enrollment status")
     decision_parser = subparsers.add_parser(
         "decision-journal",
         help="seal and score human-authored hypotheses without recommendations",
@@ -1423,6 +1419,10 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="required acknowledgement that a person performed this review",
     )
+    phase4_status_parser = subparsers.add_parser(
+        "phase4-status", help="diagnose current Phase 4 state without writing data or artifacts"
+    )
+    phase4_status_parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
     serve_parser = subparsers.add_parser(
         "serve", help="start the loopback-only read API for the Atlas frontend"
     )
@@ -1507,6 +1507,8 @@ def main() -> None:
         raise SystemExit(_operator_approve(args, runtime_root))
     if args.command == "operator-status":
         raise SystemExit(_operator_status(runtime_root))
+    if args.command == "phase4-status":
+        raise SystemExit(_phase4_status(args, runtime_root))
     if args.command == "decision-journal":
         raise SystemExit(_decision_journal(args, runtime_root))
     if args.command == "work-queue":

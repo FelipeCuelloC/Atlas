@@ -684,6 +684,43 @@ export interface PaperSessionSummary extends JsonRecord {
   orders_sent: 0;
 }
 
+export interface Phase4Diagnostics {
+  status: string;
+  as_of: string;
+  read_only: true;
+  calendar_version: string;
+  evidence_fingerprint: string;
+  ledgers: Record<string, { chain_verified: boolean; records: number | null }>;
+  continuity: {
+    status: string;
+    blocking_checks_passed: boolean;
+    missing_sessions?: number;
+    captured_eligible_sessions?: number;
+    excluded_entry_sessions?: number;
+    ineligible_sessions?: number;
+  };
+  market: {
+    status: string;
+    required_market_date: string | null;
+    global_latest_date?: string | null;
+    positions: { symbol: string; latest_date: string | null; missing_return_dates: string[]; return_available: boolean }[];
+  };
+  operational_artifacts: { component: string; status: string; current: boolean }[];
+  rejected_forecasts?: { forecast_id: string; reason: string }[];
+  actions: { code: string; message: string }[];
+  maturity: {
+    eligible_by_forecast: Record<string, number>;
+    mature_forecasts: number;
+    minimum_sessions_per_forecast: number;
+    complete_forward_evaluations: number;
+    observation_span_calendar_days: number;
+  };
+  orders_sent: 0;
+  live_trading: false;
+  investment_ready: false;
+  recommendation: null;
+}
+
 export interface PaperReconciliationSummary extends JsonRecord {
   status: string;
   blocking_checks_passed: boolean;
