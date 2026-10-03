@@ -367,6 +367,8 @@ def run_refute(spec: Spec, context: Context) -> dict[str, Any]:
     attack = spec.params["attack"]
     if attack == "subperiods":
         blocks = np.array_split(values, max(1, values.size // int(5 * est.TRADING_DAYS)))
+        # A block where the strategy never traded (no fundamentals yet) is not a failure.
+        blocks = [block for block in blocks if np.any(block != 0)]
         sharpes = [est.sharpe(block) * math.sqrt(est.TRADING_DAYS) for block in blocks]
         return _clean(
             {

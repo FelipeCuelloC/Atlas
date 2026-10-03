@@ -1,5 +1,10 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 25 · Atlas v0.25 · Laboratorio y fábrica de investigación
+
+Definición de terminado y hallazgos en `docs/STAGE_25.md`: 414 experimentos registrados, barrera
+deflactada por intentos reales y proceso de fondo ligado a la ventana.
+
 ## Etapa 24 · Atlas v0.24 · Terminal operable
 
 Definición de terminado y evidencia en `docs/STAGE_24.md`: el terminal dice si Atlas trabaja o

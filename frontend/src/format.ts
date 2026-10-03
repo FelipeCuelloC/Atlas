@@ -13,7 +13,7 @@ export function num(value: unknown, digits = 2): string {
 
 export function pct(value: unknown, digits = 1, signed = false): string {
   if (!isNumber(value)) return "—";
-  const text = `${(value * 100).toFixed(digits)}%`;
+  const text = `${(value * 100).toFixed(digits).replace(".", ",")}%`;
   return signed && value > 0 ? `+${text}` : text;
 }
 

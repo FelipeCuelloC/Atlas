@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.24.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.25.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 3 de octubre de 2026 · Atlas v0.24.0**
+**Corte del estado: 3 de octubre de 2026 · Atlas v0.25.0**
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -108,7 +108,7 @@ sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPAN
 - No suma eventos correlacionados como probabilidades independientes.
 - No permite que un LLM apruebe su propio trabajo.
 - No sustituye sesiones omitidas por backfill para aparentar madurez.
-- No puede conectarse a un bróker ni custodiar capital en v0.24.
+- No puede conectarse a un bróker ni custodiar capital en v0.25.
 
 ## Arquitectura
 
@@ -355,6 +355,7 @@ Vistas principales:
 - **Monitor:** watchlist con retornos, volatilidad, atraso de datos, lista de atención y tareas nocturnas.
 - **Empresa:** precio, escenarios frente al cierre, ratios SEC por periodo y búsqueda en presentaciones.
 - **Quant:** torneo por estrategia (en muestra, fuera de muestra, deflactado, costo alto), curvas y pronósticos sellados.
+- **Laboratorio:** refutaciones de las estrategias vigentes, carteras candidatas con barrera deflactada, señales, riesgo y registro de experimentos.
 - **Fase 4:** compuerta de promoción, diagnóstico y sesiones por pronóstico.
 - **Mundo:** presión por entidad, eventos, comercio y propuestas de los agentes.
 - **Trabajos:** catálogo lanzable, salida en vivo, historial y pendientes de investigación.

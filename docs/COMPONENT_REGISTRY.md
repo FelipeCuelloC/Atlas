@@ -13,6 +13,10 @@ esta revisión.
 | duckdb | MIT | almacén analítico; instalado por `pip` |
 | polars | MIT | tablas y CSV; instalado por `pip` |
 
+Además, desde v0.25 (ADR 0030): numpy y scipy, ambos BSD-3-Clause. Las técnicas de
+purged-cross-validation, alphalens-reloaded, skfolio y qanat ya están reimplementadas en
+`atlas_finance.lab`; de RD-Agent se tomó el ciclo de la fábrica.
+
 ## Técnica que Atlas toma (reimplementada o como dependencia con ADR)
 
 | Repositorio | Licencia | Qué se toma | Dónde aterriza |

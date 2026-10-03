@@ -118,8 +118,9 @@ riesgo y las revisiones humanas. Cualquier implementación de bróker permanece 
 - [x] v0.23: aplicación de escritorio sobre el runtime existente (`docs/STAGE_23.md`).
 - [x] v0.24: terminal operable con actividad visible, trabajos lanzables y monitor en vivo
   (`docs/STAGE_24.md`).
-- [ ] Laboratorio econométrico y registro de experimentos con presupuesto real de pruebas.
-- [ ] Fábrica de investigación continua mientras la aplicación esté abierta.
+- [x] v0.25: laboratorio econométrico, registro de experimentos y fábrica continua mientras la
+  aplicación esté abierta (`docs/STAGE_25.md`).
+- [ ] Unificar el presupuesto de pruebas del torneo cuantitativo con el registro del laboratorio.
 - [ ] Carril de código en ramas para revisión humana, apagado por defecto.
 - [ ] Universo más amplio para regresiones de corte transversal.
 

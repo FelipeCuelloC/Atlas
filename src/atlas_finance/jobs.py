@@ -186,11 +186,20 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    return payload if isinstance(payload, dict) else None
+    for attempt in range(5):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return None
+        except (OSError, json.JSONDecodeError):
+            # The writer is replacing the file this instant; a miss here must not look
+            # like "no job is running".
+            if attempt == 4:
+                return None
+            time.sleep(0.05)
+            continue
+        return payload if isinstance(payload, dict) else None
+    return None
 
 
 class JobManager:
@@ -350,8 +359,18 @@ class JobManager:
             return None
         directory = self.jobs_root / str(lock.get("run_id"))
         record = _read_json(directory / "job.json")
+        owner_alive = _pid_alive(int(lock.get("owner_pid", 0)))
+        if record is None and owner_alive:
+            # Locked but unreadable: assume busy rather than start a second job.
+            return {
+                "run_id": lock.get("run_id"),
+                "label": "Trabajo en curso",
+                "status": "running",
+                "step_index": 0,
+                "steps": [],
+            }
         if record and record.get("status") == "running":
-            if _pid_alive(int(lock.get("owner_pid", 0))):
+            if owner_alive:
                 return record
             # The window that launched it was closed mid-run.
             record["status"] = "interrupted"
