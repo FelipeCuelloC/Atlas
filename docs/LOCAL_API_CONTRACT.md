@@ -108,6 +108,18 @@ Durante desarrollo, el frontend configura su adaptador con
 `http://127.0.0.1:8765/api`. Ningún componente debe importar fixtures o rutas del runtime de forma
 directa; todo pasa por el repositorio tipado del frontend.
 
+## Terminal servido por la API (v0.23)
+
+Con `serve --terminal`, o dentro de la aplicación de escritorio, el mismo servidor entrega el
+build de `frontend/dist` en la raíz y el frontend usa `/api` de su propio origen.
+
+- Solo `GET`; `POST` sigue devolviendo 405.
+- Solo loopback. La aplicación de escritorio toma un puerto libre en `127.0.0.1`.
+- Solo archivos dentro del build y con extensión conocida; cualquier otra ruta devuelve 404.
+- El HTML lleva una CSP propia que limita scripts, estilos, fuentes y conexiones al mismo origen.
+  Las respuestas JSON conservan `default-src 'none'`.
+- El origen propio del servidor queda permitido; cualquier otro `Origin` no declarado recibe 403.
+
 ## Fuera de alcance
 
 La versión 1 no ejecuta actualizaciones, no inicia experimentos y no sirve órdenes. Los futuros

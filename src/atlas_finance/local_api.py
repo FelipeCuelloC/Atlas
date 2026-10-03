@@ -7,7 +7,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from atlas_finance.frontend_data import (
     AtlasReadModel,
@@ -23,6 +23,23 @@ DEFAULT_CORS_ORIGINS = (
     "http://localhost:3000",
 )
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+STATIC_CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+}
+# The terminal only loads its own bundle and talks to its own origin.
+STATIC_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+)
 
 
 class LocalApiError(RuntimeError):
@@ -264,10 +281,12 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
         *args: Any,
         router: AtlasApiRouter,
         allowed_origins: tuple[str, ...],
+        static_root: Path | None = None,
         **kwargs: Any,
     ) -> None:
         self.router = router
         self.allowed_origins = allowed_origins
+        self.static_root = static_root
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:  # noqa: N802
@@ -278,8 +297,48 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
             )
             return
         parsed = urlsplit(self.path)
+        is_api = parsed.path == "/api" or parsed.path.startswith("/api/")
+        if self.static_root is not None and not is_api:
+            self._send_static(parsed.path)
+            return
         response = self.router.dispatch(parsed.path, parse_qs(parsed.query))
         self._send_json(response.status, response.payload)
+
+    def _send_static(self, request_path: str) -> None:
+        """Serve the built terminal; never a path outside the bundle, never a listing."""
+        assert self.static_root is not None
+        root = self.static_root.resolve()
+        relative = unquote(request_path).lstrip("/") or "index.html"
+        candidate = (root / relative).resolve()
+        inside = candidate == root or root in candidate.parents
+        if not inside or not candidate.is_file():
+            if inside and not Path(relative).suffix:
+                candidate = root / "index.html"  # client-side route
+            if not inside or not candidate.is_file():
+                self._send_json(
+                    HTTPStatus.NOT_FOUND,
+                    {"status": "error", "error": {"code": "not_found"}, "live_trading": False},
+                )
+                return
+        content_type = STATIC_CONTENT_TYPES.get(candidate.suffix.lower())
+        if content_type is None:
+            self._send_json(
+                HTTPStatus.NOT_FOUND,
+                {"status": "error", "error": {"code": "not_found"}, "live_trading": False},
+            )
+            return
+        body = candidate.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", STATIC_CSP)
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def do_OPTIONS(self) -> None:  # noqa: N802
         if not self._origin_allowed():
@@ -306,7 +365,8 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
 
     def _origin_allowed(self) -> bool:
         origin = self.headers.get("Origin")
-        return origin is None or origin in self.allowed_origins
+        own = getattr(self.server, "atlas_own_origins", ())
+        return origin is None or origin in self.allowed_origins or origin in own
 
     def _send_json(self, status: int, payload: dict[str, object]) -> None:
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -335,24 +395,54 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
         return
 
 
+def build_server(
+    runtime_root: Path,
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
+    static_root: Path | None = None,
+) -> ThreadingHTTPServer:
+    """Bind the read-only gateway; port 0 picks a free loopback port for the desktop shell."""
+    if host not in LOOPBACK_HOSTS:
+        raise LocalApiError("Atlas Local API only binds to a loopback host")
+    if not 0 <= port <= 65_535:
+        raise LocalApiError("port must be between 0 and 65535")
+    if static_root is not None and not (static_root / "index.html").is_file():
+        raise LocalApiError(f"the built terminal is missing: {static_root}")
+    router = AtlasApiRouter(AtlasReadModel(runtime_root))
+    handler = partial(
+        AtlasRequestHandler,
+        router=router,
+        allowed_origins=tuple(dict.fromkeys(allowed_origins)),
+        static_root=static_root,
+    )
+    server = ThreadingHTTPServer((host, port), handler)
+    bound = server.server_port
+    server.atlas_own_origins = (  # type: ignore[attr-defined]
+        f"http://127.0.0.1:{bound}",
+        f"http://localhost:{bound}",
+    )
+    return server
+
+
 def serve_local_api(
     runtime_root: Path,
     *,
     host: str = "127.0.0.1",
     port: int = 8765,
     allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
+    static_root: Path | None = None,
 ) -> None:
-    if host not in LOOPBACK_HOSTS:
-        raise LocalApiError("Atlas Local API only binds to a loopback host")
     if not 1 <= port <= 65_535:
         raise LocalApiError("port must be between 1 and 65535")
-    router = AtlasApiRouter(AtlasReadModel(runtime_root))
-    handler = partial(
-        AtlasRequestHandler,
-        router=router,
-        allowed_origins=tuple(dict.fromkeys(allowed_origins)),
-    )
-    with ThreadingHTTPServer((host, port), handler) as server:
+    with build_server(
+        runtime_root,
+        host=host,
+        port=port,
+        allowed_origins=allowed_origins,
+        static_root=static_root,
+    ) as server:
         print(
             json.dumps(
                 {

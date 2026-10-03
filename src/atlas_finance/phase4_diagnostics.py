@@ -34,7 +34,7 @@ from atlas_finance.promotion_gate import (
     load_promotion_config,
 )
 from atlas_finance.quant.forward_validation import read_forward_records
-from atlas_finance.runtime import repository_root
+from atlas_finance.runtime import config_root
 from atlas_finance.session_continuity import (
     _read_session_ledger,
     _read_shadow_ledger,
@@ -148,7 +148,7 @@ def inspect_phase4(
         blockers.append("ledger_invalid")
     if not identity["roles_ready_for_pilot_review"]:
         blockers.append("risk_identity_pending")
-    limits = inspect_limit_coherence(repository_root() / "config")
+    limits = inspect_limit_coherence(config_root())
     if limits["status"] != "coherent":
         blockers.append("limit_incoherent")
     quarantined: dict[str, dict[str, object]] = {}
@@ -170,7 +170,7 @@ def inspect_phase4(
             "error": f"Cadena inválida: state/{QUARANTINE_LEDGER}",
         }
         blockers.append("ledger_invalid")
-    shadow_config = load_shadow_portfolio_config(repository_root() / "config/shadow_portfolio.json")
+    shadow_config = load_shadow_portfolio_config(config_root() / "shadow_portfolio.json")
     rejected_forecasts = []
     for forecast in rows["forward"]:
         if str(forecast["forecast_id"]) in quarantined:
@@ -207,7 +207,7 @@ def inspect_phase4(
         try:
             continuity, forecasts = inspect_session_continuity(
                 root,
-                config_path=repository_root() / "config/session_continuity.json",
+                config_path=config_root() / "session_continuity.json",
                 as_of=as_of,
                 now=observed_at,
             )
@@ -222,7 +222,7 @@ def inspect_phase4(
         _session_candidates(
             rows["shadow"],
             forecast_by_id={str(r["forecast_id"]): r for r in rows["forward"]},
-            config=load_paper_session_config(repository_root() / "config/paper_sessions.json"),
+            config=load_paper_session_config(config_root() / "paper_sessions.json"),
             now=observed_at,
         )
     except (OSError, ValueError, RuntimeError):
@@ -240,7 +240,7 @@ def inspect_phase4(
         blockers.append("evidence_stale")
     if rows["controls"] and rows["controls"][-1].get("paper_kill_switch_engaged") is True:
         blockers.append("paper_kill_switch")
-    policy = load_promotion_config(repository_root() / "config/pilot_promotion.json")
+    policy = load_promotion_config(config_root() / "pilot_promotion.json")
     counted_forecasts = [f for f in forecasts if str(f["forecast_id"]) not in excluded]
     counts = {str(f["forecast_id"]): len(f["captured_dates"]) for f in counted_forecasts}
     mature = {

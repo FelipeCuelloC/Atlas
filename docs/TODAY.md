@@ -1,5 +1,10 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 23 · Atlas v0.23 · Aplicación de escritorio
+
+Definición de terminado y evidencia en `docs/STAGE_23.md`: la API sirve el terminal, el
+ejecutable reutiliza el runtime existente y hay una sola ventana por usuario.
+
 ## Etapa 22 · Atlas v0.22 · Integridad de operación paper
 
 Definición de terminado:

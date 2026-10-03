@@ -56,7 +56,7 @@ from atlas_finance.research_work_queue import (
     ResearchWorkQueueError,
     update_research_work_queue,
 )
-from atlas_finance.runtime import resolve_runtime_root
+from atlas_finance.runtime import frontend_dist, resolve_runtime_root
 from atlas_finance.shadow_portfolio import ShadowPortfolioError, update_shadow_portfolios
 from atlas_finance.storage import Warehouse
 from atlas_finance.terminal import build_terminal
@@ -843,6 +843,7 @@ def _serve(args: argparse.Namespace, runtime_root: Path) -> int:
             host=args.host,
             port=args.port,
             allowed_origins=origins,
+            static_root=frontend_dist() if args.terminal else None,
         )
     except KeyboardInterrupt:
         return 0
@@ -1512,6 +1513,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="loopback interface; network exposure is intentionally unsupported",
     )
     serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--terminal",
+        action="store_true",
+        help="also serve the built terminal from frontend/dist at the API root",
+    )
     serve_parser.add_argument(
         "--cors-origin",
         action="append",

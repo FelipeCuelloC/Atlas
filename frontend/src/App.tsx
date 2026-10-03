@@ -209,7 +209,7 @@ function Sidebar({ page, open, onClose }: { page: PageId; open: boolean; onClose
       </nav>
       <div className="sidebar-foot">
         <div className="local-core"><span><StatusDot />Local core</span><small>Datos bajo tu control</small></div>
-        <span className="version">Atlas v0.22 · Controlled Paper</span>
+        <span className="version">Atlas v0.23 · Controlled Paper</span>
       </div>
     </aside>
   );

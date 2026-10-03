@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.22.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.23.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 3 de octubre de 2026 · Atlas v0.22.0**
+**Corte del estado: 3 de octubre de 2026 · Atlas v0.23.0**
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -108,7 +108,7 @@ sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPAN
 - No suma eventos correlacionados como probabilidades independientes.
 - No permite que un LLM apruebe su propio trabajo.
 - No sustituye sesiones omitidas por backfill para aparentar madurez.
-- No puede conectarse a un bróker ni custodiar capital en v0.22.
+- No puede conectarse a un bróker ni custodiar capital en v0.23.
 
 ## Arquitectura
 
@@ -318,7 +318,19 @@ Después de poblar la caché, los flujos aceptan `-Offline`. Consulta los contra
 [financials](docs/FINANCIAL_DATA_CONTRACT.md) y
 [evidencia documental](docs/DOCUMENT_EVIDENCE_CONTRACT.md) antes de interpretar resultados.
 
-### Terminal local
+### Aplicación de escritorio
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[desktop]"
+.\scripts\build-desktop.ps1
+.\scripts\install-desktop.ps1
+```
+
+Crea el acceso directo **Atlas** en el Escritorio y el menú Inicio. La aplicación abre una
+ventana propia sobre el runtime existente; es terminal y API de lectura, no ejecuta ciclos.
+Detalle en la [etapa 23](docs/STAGE_23.md).
+
+### Terminal local en desarrollo
 
 En una terminal:
 

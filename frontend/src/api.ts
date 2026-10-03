@@ -23,7 +23,9 @@ import type {
 } from "./types";
 
 const configuredBase = import.meta.env.VITE_ATLAS_API_URL as string | undefined;
-export const API_BASE = (configuredBase || "http://127.0.0.1:8765/api").replace(/\/$/, "");
+// A production build is served by the Atlas API itself, so it talks to its own origin.
+const defaultBase = import.meta.env.DEV ? "http://127.0.0.1:8765/api" : "/api";
+export const API_BASE = (configuredBase || defaultBase).replace(/\/$/, "");
 
 export class AtlasApiError extends Error {
   constructor(
