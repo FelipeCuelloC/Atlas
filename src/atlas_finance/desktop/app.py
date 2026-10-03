@@ -7,9 +7,16 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from atlas_finance.local_api import LocalApiError, build_server
-from atlas_finance.runtime import default_runtime_root, frontend_dist, source_root
+from atlas_finance.runtime import (
+    default_runtime_root,
+    frontend_dist,
+    is_frozen,
+    repository_root,
+    source_root,
+)
 
 WINDOW_TITLE = "Atlas · Terminal local"
+APP_USER_MODEL_ID = "Atlas.Terminal"
 INSTANCE_MUTEX = "Local\\AtlasDesktopSingleInstance"
 ERROR_ALREADY_EXISTS = 183
 
@@ -104,8 +111,50 @@ def _notify(message: str) -> None:
         print(message, file=sys.stderr)
 
 
+def claim_taskbar_identity() -> None:
+    """Group the window under Atlas in the taskbar instead of under the Python launcher."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+
+
+def apply_window_icon(icon: Path) -> None:
+    """Running from source has no executable icon of its own, so set the window's."""
+    if sys.platform != "win32" or not icon.is_file():
+        return
+    import ctypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.FindWindowW.restype = ctypes.c_void_p
+    user32.FindWindowW.argtypes = (ctypes.c_wchar_p, ctypes.c_wchar_p)
+    user32.LoadImageW.restype = ctypes.c_void_p
+    user32.LoadImageW.argtypes = (
+        ctypes.c_void_p,
+        ctypes.c_wchar_p,
+        ctypes.c_uint,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_uint,
+    )
+    user32.SendMessageW.argtypes = (
+        ctypes.c_void_p,
+        ctypes.c_uint,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    )
+    window = user32.FindWindowW(None, WINDOW_TITLE)
+    if not window:
+        return
+    for slot, size in ((0, 16), (1, 32)):  # ICON_SMALL, ICON_BIG
+        handle = user32.LoadImageW(None, str(icon), 1, size, size, 0x10)  # IMAGE_ICON, LOADFROMFILE
+        if handle:
+            user32.SendMessageW(window, 0x80, slot, handle)  # WM_SETICON
+
+
 def main() -> int:
     try:
+        claim_taskbar_identity()
         instance = acquire_single_instance()
         if instance is None:
             focus_existing_window()
@@ -118,9 +167,12 @@ def main() -> int:
     try:
         import webview
 
-        webview.create_window(
+        window = webview.create_window(
             WINDOW_TITLE, desktop.url, width=1440, height=900, min_size=(1100, 700)
         )
+        if not is_frozen():
+            icon = repository_root() / "packaging" / "atlas.ico"
+            window.events.shown += lambda: apply_window_icon(icon)
         webview.start()
     finally:
         desktop.stop()

@@ -1,8 +1,10 @@
 param(
-    [switch]$SkipFrontend
+    [switch]$SkipFrontend,
+    [switch]$FrontendOnly
 )
 
-# Builds dist\Atlas\Atlas.exe: the terminal, the read-only API and the launcher.
+# Builds the terminal (frontend\dist) and, unless -FrontendOnly, dist\Atlas\Atlas.exe.
+# The default shortcut runs from source and only needs the frontend build.
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $pythonPath = Join-Path $projectRoot '.venv\Scripts\python.exe'
@@ -12,7 +14,8 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
 
 Push-Location $projectRoot
 try {
-    & $pythonPath -c "import webview, PyInstaller" 2>$null
+    $required = if ($FrontendOnly) { 'import webview' } else { 'import webview, PyInstaller' }
+    & $pythonPath -c $required 2>$null
     if ($LASTEXITCODE -ne 0) {
         throw 'Faltan dependencias de escritorio. Ejecuta: .\.venv\Scripts\python.exe -m pip install -e ".[desktop]"'
     }
@@ -35,6 +38,10 @@ try {
         throw 'Falta frontend\dist\index.html; construye el frontend primero.'
     }
     & $pythonPath 'packaging\make_icon.py'
+    if ($FrontendOnly) {
+        Write-Output (Join-Path $projectRoot 'frontend\dist\index.html')
+        return
+    }
     & $pythonPath -m PyInstaller 'packaging\atlas.spec' --noconfirm --clean `
         --distpath 'dist' --workpath 'build'
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller falló.' }
