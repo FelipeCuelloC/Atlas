@@ -322,7 +322,7 @@ Después de poblar la caché, los flujos aceptan `-Offline`. Consulta los contra
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[desktop]"
-.\scripts\build-desktop.ps1
+.\scripts\build-desktop.ps1 -FrontendOnly
 .\scripts\install-desktop.ps1
 ```
 

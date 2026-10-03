@@ -463,6 +463,10 @@ def build_server(
         static_root=static_root,
     )
     server = ThreadingHTTPServer((host, port), handler)
+    # A browser keeps idle speculative connections open; waiting for them on close would
+    # leave the process alive holding the single-instance lock.
+    server.daemon_threads = True
+    server.block_on_close = False
     bound = server.server_port
     server.atlas_own_origins = (  # type: ignore[attr-defined]
         f"http://127.0.0.1:{bound}",

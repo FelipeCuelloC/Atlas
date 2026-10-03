@@ -62,7 +62,13 @@ Abrir Atlas desde su icono. Sin empaquetar:
   - La lista de atención pasó de tres entradas a un aviso: los tres borradores de Ollama
     (`qwen3:4b`) fueron rechazados por el validador de citas.
 
+- El acceso directo del Escritorio abre la ventana, la API reporta trabajos habilitados, un
+  segundo doble clic no abre otra y al cerrar no queda ningún proceso.
+
 ## Límites
+
+- Windows bloqueó el ejecutable sin firma; el acceso directo usa el intérprete firmado del
+  proyecto (ver la actualización en `docs/STAGE_23.md`).
 
 - Un trabajo en curso no se puede cancelar desde el terminal.
 - Si se cierra la ventana durante un trabajo, el proceso termina por su cuenta pero queda

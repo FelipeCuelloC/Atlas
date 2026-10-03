@@ -43,3 +43,12 @@ Sin empaquetar, el mismo terminal se sirve con:
 
 El ejecutable es terminal, API de lectura y lanzador. No ejecuta ciclos, no escribe ledgers y no
 puede enviar órdenes. Los cambios de código requieren reconstruir e instalar.
+
+## Actualización del 3 de octubre (v0.24)
+
+Smart App Control de Windows bloqueó el ejecutable reconstruido porque no está firmado. Desde
+v0.24 el acceso directo abre la misma ventana con el `pythonw.exe` firmado del proyecto
+(`-m atlas_finance.desktop.app`), así que corre siempre el código actual y no hay nada que
+reconstruir tras un cambio de Python; el frontend sí requiere `build-desktop.ps1 -FrontendOnly`.
+El paquete congelado sigue disponible con `install-desktop.ps1 -Frozen` para equipos que lo
+permitan o cuando exista un certificado de firma. La protección de Windows no se modificó.
