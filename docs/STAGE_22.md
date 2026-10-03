@@ -61,7 +61,7 @@ SHA-256 y longitud de DuckDB y seis ledgers se conservaron entre ambos intentos.
 La idempotencia de estos rechazos está verificada; no equivale a demostrar dos ciclos completos
 exitosos sobre esta instalación. Las pruebas offline sí verifican repetición de un ciclo completo
 con insumos válidos. La resolución del conflicto entre pronósticos sellados y política requiere
-una decisión humana específica; v0.22 no introduce cuarentena ni omisión automática de pronósticos.
+una decisión humana específica; al 2 de octubre v0.22 no incluía cuarentena ni omisión automática.
 
 El diagnóstico final mantiene 20 pronósticos, 21 eventos shadow, un registro paper de entrada
 excluido, cero sesiones efectivas y cero pronósticos maduros. Exige 101 sesiones esperadas
@@ -76,3 +76,61 @@ La suite completa aprueba 314 pruebas deterministas sin red; Ruff y el formato d
 modificados, TypeScript y build pasan. El calendario no depende de tzdata ni de llamadas de red.
 Verificación visual: panel de Operaciones con API de lectura, versión v0.22, bloqueos reales y
 sin errores de consola. Los datos y las salidas locales permanecen fuera de Git.
+
+## Desbloqueo · 3 de octubre de 2026
+
+La decisión humana que faltaba quedó tomada y documentada en
+[ADR 0027](adr/0027-forecast-quarantine-and-account-lifecycle.md). El análisis de los ledgers
+mostró que el límite de 40 % era solo la primera de cuatro causas:
+
+| Causa | Corrección |
+|---|---|
+| Estrategia a 45 % frente a sombra y control a 40 % | `max_weight` 0,40; tope en el ledger forward; verificación de coherencia |
+| Un pronóstico por cada cambio del hash de datos | Un pronóstico por decisión |
+| Cuentas que nunca cierran, con tope de 5 activas | Cierre a 63 sesiones elegibles o 126 transcurridas |
+| Cuentas activas con huecos irrecuperables | Retiro firmado por el owner; huecos visibles, fuera de la compuerta |
+
+Además se añadió el calendario NYSE 2027, sin el cual todo ciclo fallaría el 1 de enero.
+
+### Comandos nuevos
+
+Ambos exigen la identidad `owner` inscrita y una frase exacta. No reescriben ledgers ni cambian
+límites.
+
+```powershell
+# Vista previa: no escribe nada.
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime `
+  forward-quarantine --actor "<owner>" --reason "<motivo>"
+
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime `
+  forward-quarantine --actor "<owner>" --reason "<motivo>" `
+  --confirmation "QUARANTINE ATLAS FORECASTS"
+
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime `
+  paper-retire --forecast-id "<id>" --actor "<owner>" --reason "<motivo>" `
+  --confirmation "RETIRE ATLAS PAPER ACCOUNTS"
+```
+
+### Ensayo sobre una copia de la instalación
+
+Antes de tocar la instalación real se copiaron `state/`, `atlas.duckdb` y el último artefacto
+quant a un directorio temporal y se ejecutó allí la secuencia completa:
+
+- Cuarentena: 15 pronósticos (secuencias 6–20). Retiro: 5 cuentas (secuencias 1–5).
+- Dos ciclos `phase4-run` consecutivos terminaron con `collecting_evidence`; continuidad,
+  reconciliación independiente y límites duros aprobados. El segundo no añadió eventos.
+- Los ledgers forward e identidades no cambiaron; sombra y paper conservaron sus bytes previos
+  y solo crecieron por el final.
+- `phase4-status` dejó cuatro bloqueos, todos legítimos: madurez, evaluaciones forward,
+  identidad de riesgo y aprobaciones humanas. Los 101 faltantes históricos siguen contados en
+  `excluded_missing_sessions`.
+
+El criterio 9 sobre la instalación real requiere que el owner ejecute la cuarentena y el
+retiro. La suite aprueba 331 pruebas deterministas sin red; Ruff, TypeScript y build pasan.
+
+### Pendiente fuera de esta etapa
+
+La ingesta diaria de mercado no completa desde el 29 de septiembre: COST, GOOGL y UNH no tienen
+precio del 30 de septiembre y `quant-run` falla cerrado, de modo que todavía no puede sellarse
+el pronóstico de esa decisión. La corrida del 1 de octubre se detuvo después de AAPL. La causa
+no está diagnosticada.

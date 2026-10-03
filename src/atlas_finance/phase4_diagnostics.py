@@ -12,8 +12,16 @@ from typing import Any
 import duckdb
 
 from atlas_finance.control_plane import _read_control_ledger
+from atlas_finance.forward_quarantine import (
+    QUARANTINE_LEDGER,
+    quarantine_summary,
+    quarantined_forecasts,
+    read_quarantine_ledger,
+)
+from atlas_finance.limit_coherence import inspect_limit_coherence
 from atlas_finance.market_calendar import CALENDAR_VERSION, MarketCalendarError, due_market_dates
 from atlas_finance.operator_identity import operator_identity_status
+from atlas_finance.paper_lifecycle import account_closures
 from atlas_finance.paper_sessions import (
     _recapture_audit,
     _session_candidates,
@@ -41,8 +49,12 @@ from atlas_finance.storage import Warehouse
 
 ACTIONS = {
     "shadow_policy_violation": (
-        "Revisar los pronósticos sellados que incumplen límites de cartera sombra; "
-        "conservarlos y mantener los límites. El ciclo no puede continuar con esos insumos."
+        "Revisar los pronósticos sellados que incumplen límites de cartera sombra. El owner "
+        "puede ponerlos en cuarentena con forward-quarantine; los límites no cambian."
+    ),
+    "limit_incoherent": (
+        "Alinear los topes de estrategia, forward, sombra y control antes de sellar "
+        "nuevos pronósticos."
     ),
     "warehouse_unavailable": (
         "Revisar disponibilidad del almacén local; no crear ni reemplazar la base."
@@ -136,16 +148,51 @@ def inspect_phase4(
         blockers.append("ledger_invalid")
     if not identity["roles_ready_for_pilot_review"]:
         blockers.append("risk_identity_pending")
+    limits = inspect_limit_coherence(repository_root() / "config")
+    if limits["status"] != "coherent":
+        blockers.append("limit_incoherent")
+    quarantined: dict[str, dict[str, object]] = {}
+    closures: dict[str, dict[str, object]] = {}
+    try:
+        quarantine_events = read_quarantine_ledger(root / "state" / QUARANTINE_LEDGER)
+        quarantined = quarantined_forecasts(root, rows["forward"])
+        closures = account_closures(rows["shadow"])
+        ledgers["quarantine"] = {
+            "chain_verified": True,
+            "records": len(quarantine_events),
+            "tip": quarantine_events[-1].get("event_hash") if quarantine_events else None,
+        }
+    except (OSError, ValueError, RuntimeError):
+        ledgers["quarantine"] = {
+            "chain_verified": False,
+            "records": None,
+            "tip": None,
+            "error": f"Cadena inválida: state/{QUARANTINE_LEDGER}",
+        }
+        blockers.append("ledger_invalid")
     shadow_config = load_shadow_portfolio_config(repository_root() / "config/shadow_portfolio.json")
     rejected_forecasts = []
     for forecast in rows["forward"]:
+        if str(forecast["forecast_id"]) in quarantined:
+            continue
         try:
             _validate_forecast(forecast, config=shadow_config)
         except ShadowPortfolioError as exc:
             rejected_forecasts.append({"forecast_id": forecast["forecast_id"], "reason": str(exc)})
     if rejected_forecasts:
         blockers.append("shadow_policy_violation")
-    market = inspect_position_market(root, rows["forward"], as_of=as_of, now=observed_at)
+    excluded = {
+        forecast_id
+        for forecast_id, closure in closures.items()
+        if closure["counts_toward_gate"] is not True
+    }
+    held_records = [
+        record
+        for record in rows["forward"]
+        if str(record["forecast_id"]) not in quarantined
+        and str(record["forecast_id"]) not in closures
+    ]
+    market = inspect_position_market(root, held_records, as_of=as_of, now=observed_at)
     if market["status"] == "missing":
         blockers.append("warehouse_unavailable")
     elif market["status"] == "calendar_unavailable":
@@ -194,13 +241,14 @@ def inspect_phase4(
     if rows["controls"] and rows["controls"][-1].get("paper_kill_switch_engaged") is True:
         blockers.append("paper_kill_switch")
     policy = load_promotion_config(repository_root() / "config/pilot_promotion.json")
-    counts = {str(f["forecast_id"]): len(f["captured_dates"]) for f in forecasts}
+    counted_forecasts = [f for f in forecasts if str(f["forecast_id"]) not in excluded]
+    counts = {str(f["forecast_id"]): len(f["captured_dates"]) for f in counted_forecasts}
     mature = {
         fid
         for fid, count in counts.items()
         if count >= policy.minimum_eligible_sessions_per_forecast
     }
-    captured = sorted({d for f in forecasts for d in f["captured_dates"]})
+    captured = sorted({d for f in counted_forecasts for d in f["captured_dates"]})
     span = (
         (date.fromisoformat(captured[-1]) - date.fromisoformat(captured[0])).days if captured else 0
     )
@@ -241,12 +289,17 @@ def inspect_phase4(
     if set(approvals) != set(policy.required_approval_roles):
         blockers.append("human_approvals_pending")
     blockers = sorted(set(blockers))
+    quarantined_rows = quarantine_summary(quarantined)
+    closed_rows = [closures[key] for key in sorted(closures)]
     fingerprint_payload = {
         "as_of": as_of.isoformat(),
         "ledgers": ledgers,
         "market": market,
         "forecasts": forecasts,
         "rejected_forecasts": rejected_forecasts,
+        "quarantined_forecasts": quarantined_rows,
+        "closed_accounts": closed_rows,
+        "limit_coherence": limits,
         "identity": identity,
         "calendar": CALENDAR_VERSION,
     }
@@ -271,6 +324,9 @@ def inspect_phase4(
         "continuity": continuity,
         "forecasts": forecasts,
         "rejected_forecasts": rejected_forecasts,
+        "quarantined_forecasts": quarantined_rows,
+        "closed_accounts": closed_rows,
+        "limit_coherence": limits,
         "recaptures": recaptures,
         "operational_artifacts": artifacts,
         "blockers": blockers,

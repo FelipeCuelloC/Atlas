@@ -83,6 +83,17 @@ def inspect_session_continuity(
         raise SessionContinuityError(f"cannot trust the forward ledger: {exc}") from exc
     shadow_events = _read_shadow_ledger(runtime_root / "state" / "shadow_portfolio.jsonl")
     shadow_tip = str(shadow_events[-1]["event_hash"]) if shadow_events else None
+    from atlas_finance.forward_quarantine import ForwardQuarantineError, quarantined_forecasts
+    from atlas_finance.paper_lifecycle import PaperLifecycleError, account_closures
+
+    try:
+        quarantined = quarantined_forecasts(runtime_root, forward_records)
+        closures = account_closures(shadow_events)
+    except (ForwardQuarantineError, PaperLifecycleError) as exc:
+        raise SessionContinuityError(f"cannot trust quarantine or closure evidence: {exc}") from exc
+    forward_records = [
+        record for record in forward_records if str(record["forecast_id"]) not in quarantined
+    ]
     entry_by_forecast: dict[str, date] = {}
     for event in shadow_events:
         if event.get("event_type") != "entry_simulated":
@@ -114,6 +125,8 @@ def inspect_session_continuity(
     total_missing = 0
     total_ineligible = 0
     total_market_data_gaps = 0
+    excluded_forecasts = 0
+    excluded_missing = 0
     snapshot_rows = []
     all_symbols = sorted({str(h["symbol"]) for r in forward_records for h in r["holdings"]})
     for symbol in all_symbols:
@@ -130,14 +143,21 @@ def inspect_session_continuity(
         symbols = [str(row["symbol"]) for row in holdings]
         issued_as_of = date.fromisoformat(str(record["issued_as_of"]))
         entry_date = entry_by_forecast.get(forecast_id)
+        closure = closures.get(forecast_id)
+        # A closed account owes sessions only up to its closing date.
+        horizon = (
+            min(as_of, date.fromisoformat(str(closure["close_date"]))) if closure else as_of
+        )
+        counted = closure is None or closure["counts_toward_gate"] is True
+        measurable = entry_date is not None and entry_date <= horizon
         expected_dates, market_data_gap_dates = (
-            _market_date_coverage(warehouse, symbols=symbols, after=entry_date, as_of=as_of)
-            if entry_date is not None
+            _market_date_coverage(warehouse, symbols=symbols, after=entry_date, as_of=horizon)
+            if measurable
             else ([], [])
         )
         due_dates = (
-            due_market_dates(after=entry_date, as_of=as_of, now=observed_at)
-            if entry_date is not None
+            due_market_dates(after=entry_date, as_of=horizon, now=observed_at)
+            if measurable
             else []
         )
         no_ingestion_dates = set(due_dates) - set(expected_dates) - set(market_data_gap_dates)
@@ -170,7 +190,12 @@ def inspect_session_continuity(
                 "forecast_id": forecast_id,
                 "issued_as_of": issued_as_of.isoformat(),
                 "entry_date": entry_date.isoformat() if entry_date else None,
-                "account_status": "active" if entry_date else "awaiting_entry",
+                "account_status": (
+                    "closed" if closure else "active" if entry_date else "awaiting_entry"
+                ),
+                "close_reason": closure["reason"] if closure else None,
+                "close_date": closure["close_date"] if closure else None,
+                "counts_toward_gate": counted,
                 "symbols": symbols,
                 "expected_sessions": len(expected_dates),
                 "captured_eligible_sessions": len(captured_dates),
@@ -191,6 +216,11 @@ def inspect_session_continuity(
                 ),
             }
         )
+        if not counted:
+            # Retired or expired accounts keep their gaps visible but leave the gate.
+            excluded_forecasts += 1
+            excluded_missing += len(missing_dates)
+            continue
         all_expected_dates.extend(expected_dates)
         total_captured += len(captured_dates)
         total_missing += len(missing_dates)
@@ -201,7 +231,11 @@ def inspect_session_continuity(
         total_missing <= config.maximum_missing_sessions
         and capture_rate >= config.minimum_capture_rate
         and total_market_data_gaps == 0
-        and all(row["blocking_checks_passed"] is True for row in forecast_results)
+        and all(
+            row["blocking_checks_passed"] is True
+            for row in forecast_results
+            if row["counts_toward_gate"] is True
+        )
     )
     identity = {
         "as_of": as_of.isoformat(),
@@ -228,6 +262,9 @@ def inspect_session_continuity(
         "missing_sessions": total_missing,
         "market_data_gap_sessions": total_market_data_gaps,
         "capture_rate": capture_rate,
+        "quarantined_forecasts": len(quarantined),
+        "excluded_closed_forecasts": excluded_forecasts,
+        "excluded_missing_sessions": excluded_missing,
         "earliest_expected_market_date": (
             min(all_expected_dates).isoformat() if all_expected_dates else None
         ),

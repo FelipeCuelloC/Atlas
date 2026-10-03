@@ -61,10 +61,38 @@ def test_calendar_fails_closed_outside_supported_year() -> None:
 
     with pytest.raises(MarketCalendarError, match="coverage"):
         due_market_dates(
-            after=date(2026, 12, 31),
-            as_of=date(2027, 1, 4),
-            now=datetime(2027, 1, 4, 22, tzinfo=UTC),
+            after=date(2027, 12, 31),
+            as_of=date(2028, 1, 4),
+            now=datetime(2028, 1, 4, 22, tzinfo=UTC),
         )
+
+
+def test_calendar_crosses_into_2027_without_failing() -> None:
+    from atlas_finance.market_calendar import due_market_dates
+
+    # 1 January is a holiday and 2-3 January are a weekend.
+    assert due_market_dates(
+        after=date(2026, 12, 30),
+        as_of=date(2027, 1, 4),
+        now=datetime(2027, 1, 4, 22, tzinfo=UTC),
+    ) == [date(2026, 12, 31), date(2027, 1, 4)]
+
+
+def test_calendar_2027_observed_holidays_and_early_close() -> None:
+    from atlas_finance.market_calendar import due_market_dates
+
+    # Juneteenth falls on a Saturday and is observed on Friday 18 June.
+    assert due_market_dates(
+        after=date(2027, 6, 16),
+        as_of=date(2027, 6, 21),
+        now=datetime(2027, 6, 21, 22, tzinfo=UTC),
+    ) == [date(2027, 6, 17), date(2027, 6, 21)]
+    # The day after Thanksgiving closes at 13:00 New York time, 18:00 UTC.
+    assert due_market_dates(
+        after=date(2027, 11, 24),
+        as_of=date(2027, 11, 26),
+        now=datetime(2027, 11, 26, 18, tzinfo=UTC),
+    ) == [date(2027, 11, 26)]
 
 
 def _hashes(root: Path) -> dict[str, str]:

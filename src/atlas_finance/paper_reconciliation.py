@@ -307,6 +307,14 @@ def _reconstruct_accounts(
         account = accounts.get(account_id)
         if account is None or account["forecast_id"] != forecast_id:
             raise PaperReconciliationError("event has no matching opened account")
+        if account["status"] == "closed":
+            raise PaperReconciliationError("event follows account closure")
+        if event_type == "account_closed":
+            # Independent rule: closure only changes status; cash, positions and NAV stay frozen.
+            if payload.get("reason") not in ("matured", "expired_incomplete", "retired_by_owner"):
+                raise PaperReconciliationError("account closure reason is invalid")
+            account["status"] = "closed"
+            continue
         if event_type == "entry_simulated":
             _apply_entry(account, event=event, payload=payload, rules=rules, config=config)
         elif event_type == "valuation":

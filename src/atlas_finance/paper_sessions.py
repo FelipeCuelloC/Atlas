@@ -120,13 +120,20 @@ def update_paper_sessions(
     if appended:
         _commit_session_ledger(runtime_root / "state" / "paper_sessions.jsonl", existing, appended)
 
+    from atlas_finance.paper_lifecycle import PaperLifecycleError, excluded_forecast_ids
+
+    try:
+        excluded = excluded_forecast_ids(shadow_events)
+    except PaperLifecycleError as exc:
+        raise PaperSessionError(f"cannot trust paper account closures: {exc}") from exc
     effective = effective_paper_sessions(proposed, shadow_events)
     eligible = [row for row in effective if row["prospective_eligible"] is True]
     recaptures = _recapture_audit(shadow_events)
     mature_forecasts = {
         str(row["forecast_id"])
         for row in eligible
-        if sum(
+        if str(row["forecast_id"]) not in excluded
+        and sum(
             other["forecast_id"] == row["forecast_id"] and other["prospective_eligible"] is True
             for other in effective
         )

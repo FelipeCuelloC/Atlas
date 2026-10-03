@@ -353,7 +353,8 @@ def _capped_inverse_volatility_weights(
     while active:
         raw_total = sum(raw[symbol] for symbol in active)
         proposed = {symbol: remaining * raw[symbol] / raw_total for symbol in sorted(active)}
-        over_cap = [symbol for symbol, value in proposed.items() if value > max_weight + 1e-12]
+        # Exact comparison: downstream paper limits reject any weight above the cap.
+        over_cap = [symbol for symbol, value in proposed.items() if value > max_weight]
         if not over_cap:
             weights.update(proposed)
             break

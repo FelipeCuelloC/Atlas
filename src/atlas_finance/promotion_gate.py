@@ -158,11 +158,26 @@ def evaluate_pilot_promotion(
     current_continuity, _ = inspect_session_continuity(
         runtime_root, config_path=continuity_dir / "config.json", as_of=as_of, now=observed_at
     )
+    from atlas_finance.forward_quarantine import ForwardQuarantineError, quarantined_forecasts
+    from atlas_finance.paper_lifecycle import (
+        PaperLifecycleError,
+        excluded_forecast_ids,
+        open_forward_records,
+    )
     from atlas_finance.quant.forward_validation import read_forward_records
 
+    forward_records = read_forward_records(runtime_root / "state/quant_forward_validation.jsonl")
+    try:
+        quarantined = quarantined_forecasts(runtime_root, forward_records)
+        excluded_forecasts = excluded_forecast_ids(shadow_events) | set(quarantined)
+        held_records = open_forward_records(
+            forward_records, shadow_events, quarantined=set(quarantined)
+        )
+    except (ForwardQuarantineError, PaperLifecycleError) as exc:
+        raise PromotionGateError(f"cannot trust quarantine or closure evidence: {exc}") from exc
     market = inspect_position_market(
         runtime_root,
-        read_forward_records(runtime_root / "state/quant_forward_validation.jsonl"),
+        held_records,
         as_of=as_of,
         now=observed_at,
     )
@@ -195,6 +210,8 @@ def evaluate_pilot_promotion(
         row
         for row in effective_paper_sessions(sessions, shadow_events)
         if row.get("prospective_eligible") is True
+        # Retired, expired or quarantined forecasts never count toward promotion.
+        and str(row.get("forecast_id")) not in excluded_forecasts
     ]
     counts_by_forecast: dict[str, int] = {}
     for row in eligible:

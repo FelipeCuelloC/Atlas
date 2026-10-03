@@ -866,6 +866,9 @@ function OperationsPage({ status }: { status: StatusResponse }) {
           </tbody></table></div>
           <h3>Revisión necesaria</h3>
           {diagnosis.rejected_forecasts?.length ? <p>{diagnosis.rejected_forecasts.length} pronósticos sellados incumplen los límites de cartera sombra. El ciclo se detiene antes de escribir evidencia.</p> : null}
+          {diagnosis.quarantined_forecasts?.length ? <p>{diagnosis.quarantined_forecasts.length} pronósticos en cuarentena firmada: siguen sellados y visibles, no abren cuenta ni cuentan para madurez.</p> : null}
+          {diagnosis.closed_accounts?.length ? <p>{diagnosis.closed_accounts.length} cuentas paper cerradas · {diagnosis.closed_accounts.filter((account) => account.counts_toward_gate).length} maduras · {diagnosis.closed_accounts.filter((account) => !account.counts_toward_gate).length} retiradas o vencidas, excluidas de la compuerta.</p> : null}
+          {diagnosis.limit_coherence && diagnosis.limit_coherence.status !== "coherent" ? <p>Límites incoherentes: {diagnosis.limit_coherence.violations.join("; ")}</p> : null}
           <ul>{diagnosis.actions.map((action) => <li key={action.code}>{action.message}</li>)}</ul>
           <p>Artefactos vigentes: {diagnosis.operational_artifacts.filter((artifact) => artifact.current).length}/{diagnosis.operational_artifacts.length} · Cadenas verificadas: {Object.values(diagnosis.ledgers).filter((ledger) => ledger.chain_verified).length}/{Object.keys(diagnosis.ledgers).length}</p>
           <p>Órdenes: 0 · Trading real deshabilitado · Sin recomendación</p>

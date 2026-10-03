@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "policy": "paper_account_lifecycle_v1",
+  "close_after_eligible_sessions": 63,
+  "close_after_elapsed_sessions": 126
+}

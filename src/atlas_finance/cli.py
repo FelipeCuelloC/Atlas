@@ -641,6 +641,57 @@ def _operator_status(runtime_root: Path) -> int:
     return 0
 
 
+def _forward_quarantine(args: argparse.Namespace, runtime_root: Path) -> int:
+    from atlas_finance.forward_quarantine import (
+        ForwardQuarantineError,
+        quarantine_candidates,
+        quarantine_invalid_forecasts,
+    )
+
+    try:
+        if args.confirmation is None:
+            # Preview only: nothing is written without the exact confirmation phrase.
+            candidates = quarantine_candidates(runtime_root, shadow_config_path=args.shadow_config)
+            print(
+                json.dumps(
+                    {"status": "preview", "written": False, "candidates": candidates}, indent=2
+                )
+            )
+            return 0
+        result = quarantine_invalid_forecasts(
+            runtime_root,
+            shadow_config_path=args.shadow_config,
+            actor_id=args.actor,
+            reason=args.reason,
+            confirmation=args.confirmation,
+        )
+    except ForwardQuarantineError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def _paper_retire(args: argparse.Namespace, runtime_root: Path) -> int:
+    from atlas_finance.paper_lifecycle import PaperLifecycleError, retire_paper_accounts
+
+    try:
+        result = retire_paper_accounts(
+            runtime_root,
+            forecast_ids=args.forecast_id,
+            shadow_config_path=args.shadow_config,
+            actor_id=args.actor,
+            reason=args.reason,
+            confirmation=args.confirmation,
+            as_of=args.as_of,
+        )
+    except PaperLifecycleError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def _phase4_status(args: argparse.Namespace, runtime_root: Path) -> int:
     from atlas_finance.phase4_diagnostics import inspect_phase4
 
@@ -1423,6 +1474,34 @@ def build_parser() -> argparse.ArgumentParser:
         "phase4-status", help="diagnose current Phase 4 state without writing data or artifacts"
     )
     phase4_status_parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    quarantine_parser = subparsers.add_parser(
+        "forward-quarantine",
+        help="owner-signed quarantine of sealed forecasts that violate paper limits",
+    )
+    quarantine_parser.add_argument("--actor", required=True, help="enrolled owner label")
+    quarantine_parser.add_argument("--reason", required=True)
+    quarantine_parser.add_argument(
+        "--confirmation",
+        default=None,
+        help="exact confirmation phrase; omit it to preview without writing",
+    )
+    quarantine_parser.add_argument(
+        "--shadow-config", type=Path, default=Path("config/shadow_portfolio.json")
+    )
+    retire_parser = subparsers.add_parser(
+        "paper-retire",
+        help="owner-signed retirement of paper accounts; history stays visible",
+    )
+    retire_parser.add_argument(
+        "--forecast-id", action="append", required=True, help="repeat for each account"
+    )
+    retire_parser.add_argument("--actor", required=True, help="enrolled owner label")
+    retire_parser.add_argument("--reason", required=True)
+    retire_parser.add_argument("--confirmation", required=True)
+    retire_parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    retire_parser.add_argument(
+        "--shadow-config", type=Path, default=Path("config/shadow_portfolio.json")
+    )
     serve_parser = subparsers.add_parser(
         "serve", help="start the loopback-only read API for the Atlas frontend"
     )
@@ -1509,6 +1588,10 @@ def main() -> None:
         raise SystemExit(_operator_status(runtime_root))
     if args.command == "phase4-status":
         raise SystemExit(_phase4_status(args, runtime_root))
+    if args.command == "forward-quarantine":
+        raise SystemExit(_forward_quarantine(args, runtime_root))
+    if args.command == "paper-retire":
+        raise SystemExit(_paper_retire(args, runtime_root))
     if args.command == "decision-journal":
         raise SystemExit(_decision_journal(args, runtime_root))
     if args.command == "work-queue":

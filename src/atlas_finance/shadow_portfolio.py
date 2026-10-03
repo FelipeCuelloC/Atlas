@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from atlas_finance.market_calendar import MarketCalendarError, due_market_dates
 from atlas_finance.quant.forward_validation import (
     ForwardValidationError,
     read_forward_records,
@@ -113,12 +114,34 @@ def update_shadow_portfolios(
     )
     if forecasts and not warehouse.path.is_file():
         raise ShadowPortfolioError("the analytical warehouse is unavailable")
+    from atlas_finance.forward_quarantine import ForwardQuarantineError, quarantined_forecasts
+    from atlas_finance.paper_lifecycle import (
+        CLOSE_EVENT,
+        PaperLifecycleError,
+        eligible_dates_by_forecast,
+        planned_closure,
+        sibling_lifecycle_config,
+    )
+
+    try:
+        quarantined = quarantined_forecasts(runtime_root, forecasts)
+        lifecycle = sibling_lifecycle_config(config_path)
+        eligible_by_forecast = (
+            eligible_dates_by_forecast(runtime_root, events) if lifecycle is not None else {}
+        )
+    except (ForwardQuarantineError, PaperLifecycleError, RuntimeError, ValueError) as exc:
+        raise ShadowPortfolioError(f"cannot trust quarantine or lifecycle evidence: {exc}") from exc
 
     for forecast in forecasts:
-        _validate_forecast(forecast, config=config)
         forecast_id = str(forecast["forecast_id"])
+        if forecast_id in quarantined:
+            # Sealed, visible and excluded: an owner-signed quarantine never opens an account.
+            continue
+        _validate_forecast(forecast, config=config)
         account_id = _account_id(forecast_id)
         account_events = [event for event in proposed if event["account_id"] == account_id]
+        if any(event["event_type"] == CLOSE_EVENT for event in account_events):
+            continue
         opened = next(
             (event for event in account_events if event["event_type"] == "account_opened"),
             None,
@@ -170,6 +193,30 @@ def update_shadow_portfolios(
                 appended.append(filled)
                 account_events.append(filled)
 
+        if filled is not None and lifecycle is not None:
+            entry_date = date.fromisoformat(str(filled["occurred_as_of"]))
+            try:
+                due_dates = due_market_dates(after=entry_date, as_of=as_of, now=observed_at)
+            except MarketCalendarError as exc:
+                raise ShadowPortfolioError(f"cannot evaluate account lifecycle: {exc}") from exc
+            closure = planned_closure(
+                eligible_dates=eligible_by_forecast.get(forecast_id, set()),
+                due_dates=due_dates,
+                config=lifecycle,
+            )
+            if closure is not None:
+                closed = _new_event(
+                    proposed,
+                    event_type=CLOSE_EVENT,
+                    account_id=account_id,
+                    forecast_id=forecast_id,
+                    occurred_as_of=as_of,
+                    payload={**closure, "lifecycle_policy": lifecycle.policy},
+                )
+                proposed.append(closed)
+                appended.append(closed)
+                continue
+
         if filled is not None:
             entry_date = date.fromisoformat(str(filled["occurred_as_of"]))
             valuation_date = _common_date(histories, after=entry_date, latest=True, inclusive=True)
@@ -215,6 +262,7 @@ def update_shadow_portfolios(
     run_id = f"shadow-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{str(chain_tip or 'empty')[:8]}"
     active = sum(account["status"] == "active" for account in accounts)
     pending = sum(account["status"] == "awaiting_entry" for account in accounts)
+    closed_accounts = sum(account["status"] == "closed" for account in accounts)
     payload: dict[str, object] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -226,6 +274,8 @@ def update_shadow_portfolios(
         "accounts": len(accounts),
         "active_accounts": active,
         "awaiting_entry_accounts": pending,
+        "closed_accounts": closed_accounts,
+        "quarantined_forecasts": len(quarantined),
         "ledger_events": len(proposed),
         "events_appended": len(appended),
         "chain_verified": True,
@@ -292,6 +342,8 @@ def reconcile_shadow_events(
                 "nav_usd": payload["initial_notional_usd"],
                 "total_return": 0.0,
                 "currency": payload["currency"],
+                "closed_as_of": None,
+                "close_reason": None,
                 "reconciled": True,
                 "broker_connected": False,
                 "orders_sent": 0,
@@ -302,6 +354,19 @@ def reconcile_shadow_events(
         account = accounts.get(account_id)
         if account is None:
             raise ShadowPortfolioError("shadow event precedes account opening")
+        if account["status"] == "closed":
+            raise ShadowPortfolioError("shadow event follows account closure")
+        if event_type == "account_closed":
+            if payload.get("reason") not in {"matured", "expired_incomplete", "retired_by_owner"}:
+                raise ShadowPortfolioError("shadow account closure reason is invalid")
+            account.update(
+                {
+                    "status": "closed",
+                    "closed_as_of": payload.get("close_date"),
+                    "close_reason": payload["reason"],
+                }
+            )
+            continue
         if event_type == "entry_simulated":
             if account["status"] != "awaiting_entry":
                 raise ShadowPortfolioError("shadow account has duplicate simulated entry")

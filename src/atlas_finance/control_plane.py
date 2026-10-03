@@ -198,15 +198,26 @@ def evaluate_operational_controls(
     continuity_summary = _read_continuity(continuity_dir)
     sessions = _read_paper_sessions(runtime_root / "state" / "paper_sessions.jsonl")
     session_tip = str(sessions[-1]["record_hash"]) if sessions else None
+    from atlas_finance.forward_quarantine import ForwardQuarantineError, quarantined_forecasts
+    from atlas_finance.paper_lifecycle import PaperLifecycleError, open_forward_records
     from atlas_finance.phase4_diagnostics import inspect_position_market
     from atlas_finance.quant.forward_validation import read_forward_records
     from atlas_finance.session_continuity import _read_shadow_ledger, inspect_session_continuity
 
     shadow_events = _read_shadow_ledger(runtime_root / "state/shadow_portfolio.jsonl")
     shadow_tip = str(shadow_events[-1]["event_hash"]) if shadow_events else None
+    forward_records = read_forward_records(runtime_root / "state/quant_forward_validation.jsonl")
+    try:
+        held_records = open_forward_records(
+            forward_records,
+            shadow_events,
+            quarantined=set(quarantined_forecasts(runtime_root, forward_records)),
+        )
+    except (ForwardQuarantineError, PaperLifecycleError) as exc:
+        raise ControlPlaneError(f"cannot trust quarantine or closure evidence: {exc}") from exc
     market = inspect_position_market(
         runtime_root,
-        read_forward_records(runtime_root / "state/quant_forward_validation.jsonl"),
+        held_records,
         as_of=as_of,
         now=observed_at,
     )

@@ -42,7 +42,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 2 de octubre de 2026 · Atlas v0.22.0**
+**Corte del estado: 3 de octubre de 2026 · Atlas v0.22.0**
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -53,7 +53,8 @@ capital sin atravesar controles deterministas y aprobación humana.
 | Evidencia paper | Cero sesiones efectivas en el diagnóstico previo al ciclo; el registro de entrada se conserva pero se excluye |
 | Madurez | 0/3 pronósticos maduros y 0/3 evaluaciones forward admisibles para promoción; dos evaluaciones completas aún sin madurez paper |
 | Identidad local | `owner` inscrito en la instalación principal; `risk_officer` independiente pendiente |
-| Ciclo actual | Bloqueado antes de escribir: 15 pronósticos sellados superan el límite shadow del 40% por posición |
+| Ciclo actual | Desbloqueo implementado y ensayado en copia: cuarentena firmada de 15 pronósticos y retiro de 5 cuentas; falta que el owner lo ejecute en la instalación real |
+| Reinicio de evidencia | La evidencia prospectiva empieza de nuevo con el primer pronóstico posterior al desbloqueo; un pronóstico por decisión y cierre de cuenta a 63 sesiones |
 | Reconciliación | Artefactos verificados contra puntas actuales; un ciclo antiguo no certifica el estado actual |
 | Ejecución | Bróker inexistente, trading real deshabilitado y cero órdenes enviadas |
 
@@ -71,9 +72,11 @@ El estado de cada instalación vive fuera de Git. Puede consultarse en cualquier
 
 `-ReadOnly` consulta cadenas, continuidad y cobertura por posición sin escribir evidencia.
 Sin ese parámetro, el script ejecuta un ciclo paper y añade evidencia y artefactos locales.
-La [etapa 22](docs/STAGE_22.md) documenta el diagnóstico y sus límites: calendario NYSE 2026
-versionado, capturas posteriores a entrada, recapturas conservadoras y bloqueo de evidencia
-obsoleta. Una cotización global reciente no garantiza retornos disponibles para cada posición.
+La [etapa 22](docs/STAGE_22.md) documenta el diagnóstico y sus límites: calendario NYSE
+2026–2027 versionado, capturas posteriores a entrada, recapturas conservadoras y bloqueo de
+evidencia obsoleta. Una cotización global reciente no garantiza retornos disponibles para cada
+posición. La cuarentena de pronósticos y el ciclo de vida de las cuentas paper están en el
+[ADR 0027](docs/adr/0027-forecast-quarantine-and-account-lifecycle.md).
 
 ## Qué puede hacer hoy
 

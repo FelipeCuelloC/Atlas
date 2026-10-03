@@ -26,6 +26,7 @@ class ForwardValidationConfig:
     horizons_sessions: tuple[int, ...]
     entry_cost_bps: float
     minimum_positions: int
+    maximum_position_weight: float = 1.0
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -53,6 +54,7 @@ def load_forward_validation_config(path: Path) -> ForwardValidationConfig:
             horizons_sessions=tuple(int(value) for value in payload["horizons_sessions"]),
             entry_cost_bps=float(payload["entry_cost_bps"]),
             minimum_positions=int(payload["minimum_positions"]),
+            maximum_position_weight=float(payload.get("maximum_position_weight", 1.0)),
         )
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise ForwardValidationError(f"invalid forward-validation config {path}: {exc}") from exc
@@ -268,6 +270,13 @@ def _forecast_identity(
         weight = float(position.get("target_weight", 0.0))
         if not symbol or not math.isfinite(weight) or weight <= 0:
             raise ForwardValidationError("forward holdings require positive finite weights")
+        if weight > config.maximum_position_weight:
+            # Sealing a forecast the paper limits will reject would block every later cycle.
+            raise ForwardValidationError(
+                f"forward holding {symbol} weighs {weight:.4f}, above the "
+                f"{config.maximum_position_weight:.4f} cap; align the strategy max_weight "
+                "with the forward and paper limits"
+            )
         holdings.append({"symbol": symbol, "target_weight": weight})
     holdings.sort(key=lambda row: str(row["symbol"]))
     if abs(sum(float(row["target_weight"]) for row in holdings) - 1.0) > 1e-9:
@@ -297,6 +306,8 @@ def _forecast_id(identity: dict[str, object]) -> str:
 
 
 def _forecast_evidence_fingerprint(identity: dict[str, object]) -> str:
+    # One forecast per decision: a refreshed dataset or a 1e-13 weight drift on the same
+    # month-end decision is the same prospective bet, not independent evidence.
     content = {
         key: identity[key]
         for key in (
@@ -304,10 +315,8 @@ def _forecast_evidence_fingerprint(identity: dict[str, object]) -> str:
             "policy",
             "strategy_id",
             "source_decision_date",
-            "source_data_sha256",
             "horizons_sessions",
             "entry_cost_bps",
-            "holdings",
         )
     }
     canonical = json.dumps(
@@ -505,3 +514,5 @@ def _validate_config(config: ForwardValidationConfig) -> None:
         raise ForwardValidationError("entry_cost_bps must be between 0 and 100")
     if not 1 <= config.minimum_positions <= 100:
         raise ForwardValidationError("minimum_positions must be between 1 and 100")
+    if not 0 < config.maximum_position_weight <= 1:
+        raise ForwardValidationError("maximum_position_weight must be in (0, 1]")

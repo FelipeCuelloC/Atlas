@@ -707,6 +707,9 @@ export interface Phase4Diagnostics {
   };
   operational_artifacts: { component: string; status: string; current: boolean }[];
   rejected_forecasts?: { forecast_id: string; reason: string }[];
+  quarantined_forecasts?: { forecast_id: string; reason_code: string; quarantined_at: string }[];
+  closed_accounts?: { forecast_id: string; reason: string; close_date: string; counts_toward_gate: boolean }[];
+  limit_coherence?: { status: string; violations: string[] };
   actions: { code: string; message: string }[];
   maturity: {
     eligible_by_forecast: Record<string, number>;

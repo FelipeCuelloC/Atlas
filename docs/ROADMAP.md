@@ -106,7 +106,10 @@ sin sustituir evidencia prospectiva. El owner está inscrito; falta la identidad
 riesgo y las revisiones humanas. Cualquier implementación de bróker permanece fuera de alcance.
 
 - [x] Diagnóstico CLI/API de solo lectura y panel actual en Operaciones.
-- [x] Calendario NYSE 2026 con sesiones cerradas, festivos y cobertura explícita.
+- [x] Calendario NYSE 2026–2027 con sesiones cerradas, festivos y cobertura explícita.
+- [x] Cuarentena firmada de pronósticos inválidos, sin reescribir el ledger ni relajar límites.
+- [x] Un pronóstico por decisión, topes alineados a 40 % y verificación de coherencia.
+- [x] Ciclo de vida de cuentas paper: cierre por madurez, vencimiento o retiro firmado.
 - [x] Recapturas económicas verificadas, exclusión de entrada y append sin reemplazar bytes.
 - [x] Frescura de evidencia contrastada con puntas de ledgers y huellas del mercado observado.
 

@@ -16,7 +16,7 @@
     "min_positions": 3,
     "min_history_sessions": 253,
     "weighting": "inverse_volatility",
-    "max_weight": 0.45,
+    "max_weight": 0.4,
     "long_only": true
   },
   "execution": {

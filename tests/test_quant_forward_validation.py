@@ -101,7 +101,54 @@ def test_identical_evidence_on_a_later_day_does_not_create_a_new_forecast(
     assert duplicate.payload["duplicate_evidence_suppressed"] is True
     assert duplicate.payload["ledger_records"] == 1
     assert duplicate.current_record["forecast_id"] == first.current_record["forecast_id"]
-    assert changed_source.append_required is True
+    # A refreshed dataset on the same decision is the same bet, not a new forecast.
+    assert changed_source.append_required is False
+    assert changed_source.payload["duplicate_evidence_suppressed"] is True
+
+
+def test_weight_drift_on_the_same_decision_does_not_create_a_new_forecast(
+    tmp_path: Path,
+) -> None:
+    ledger = tmp_path / "forward.jsonl"
+    commit_forward_record(_prepare(ledger, as_of=date(2026, 1, 10)))
+
+    drifted = _prepare(
+        ledger,
+        as_of=date(2026, 1, 11),
+        portfolio=_portfolio(weight=0.6 + 1e-13),
+        data_sha256="b" * 64,
+    )
+
+    assert drifted.append_required is False
+    assert drifted.payload["ledger_records"] == 1
+
+
+def test_a_new_decision_date_creates_a_new_forecast(tmp_path: Path) -> None:
+    ledger = tmp_path / "forward.jsonl"
+    commit_forward_record(_prepare(ledger, as_of=date(2026, 1, 10)))
+    later = {**_portfolio(), "decision_date": "2026-01-12"}
+
+    result = _prepare(ledger, as_of=date(2026, 1, 13), portfolio=later)
+
+    assert result.append_required is True
+    assert result.payload["ledger_records"] == 2
+
+
+def test_weight_above_the_forward_cap_is_never_sealed(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    ledger = tmp_path / "forward.jsonl"
+    with pytest.raises(ForwardValidationError, match="cap"):
+        prepare_forward_validation(
+            ledger,
+            _features().filter(pl.col("date") <= date(2026, 1, 10)),
+            latest_portfolio=_portfolio(weight=0.6),
+            as_of=date(2026, 1, 10),
+            issued_at=datetime(2026, 1, 10, tzinfo=UTC),
+            data_sha256="a" * 64,
+            config=replace(_config(), maximum_position_weight=0.5),
+        )
+    assert not ledger.exists()
 
 
 def test_only_sessions_after_issue_affect_completed_horizon(tmp_path: Path) -> None:
