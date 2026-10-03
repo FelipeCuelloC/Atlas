@@ -50,6 +50,8 @@ button.primary { border-color: var(--amber); color: var(--amber); }
 .activity { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12px; background: #000; }
 .activity.running { color: #000; background: var(--warn); border-color: var(--warn); font-weight: 600; }
 .activity.running:hover:not(:disabled) { color: #000; }
+.activity.researching { color: #000; background: var(--link); border-color: var(--link); font-weight: 600; }
+.activity.researching:hover:not(:disabled) { color: #000; }
 .pulse { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: #000; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: 0.2; } }
 .px { font: 12px var(--mono); white-space: nowrap; }

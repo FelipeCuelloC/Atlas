@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import threading
 from dataclasses import dataclass
@@ -152,6 +154,52 @@ def apply_window_icon(icon: Path) -> None:
             user32.SendMessageW(window, 0x80, slot, handle)  # WM_SETICON
 
 
+def start_lab_worker(runtime_root: Path, source: Path | None) -> subprocess.Popen[bytes] | None:
+    """Start the research factory for as long as this window lives.
+
+    It runs from the checkout's own interpreter at low priority, and stops by itself if this
+    process disappears.
+    """
+    if source is None:
+        return None
+    name = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+    python = source / ".venv" / name
+    if not python.is_file() or not (source / "config" / "research_lab.json").is_file():
+        return None
+    (runtime_root / "state").mkdir(parents=True, exist_ok=True)
+    log = (runtime_root / "state" / "lab_worker.log").open("ab")
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("PYTHON")}
+    environment.update({"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
+    command = [str(python), "-m", "atlas_finance", "--runtime", str(runtime_root), "lab-run"]
+    command += ["--loop", "--parent-pid", str(os.getpid())]
+    try:
+        return subprocess.Popen(  # noqa: S603 - fixed command, no user input
+            command,
+            cwd=source,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=environment,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except OSError:
+        return None
+    finally:
+        log.close()
+
+
+def stop_lab_worker(worker: subprocess.Popen[bytes] | None, runtime_root: Path) -> None:
+    if worker is None or worker.poll() is not None:
+        return
+    from atlas_finance.lab.factory import request_stop
+
+    request_stop(runtime_root)
+    try:
+        worker.wait(timeout=20)  # lets the trial in flight finish its ledger append
+    except subprocess.TimeoutExpired:
+        worker.terminate()
+
+
 def main() -> int:
     try:
         claim_taskbar_identity()
@@ -164,6 +212,7 @@ def main() -> int:
     except (DesktopError, RuntimeError) as exc:
         _notify(str(exc))
         return 2
+    worker = start_lab_worker(runtime_root, source_root())
     try:
         import webview
 
@@ -175,6 +224,7 @@ def main() -> int:
             window.events.shown += lambda: apply_window_icon(icon)
         webview.start()
     finally:
+        stop_lab_worker(worker, runtime_root)
         desktop.stop()
     return 0
 

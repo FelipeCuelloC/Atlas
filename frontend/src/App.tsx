@@ -4,17 +4,19 @@ import { ago, day, duration } from "./format";
 import { useApi } from "./hooks";
 import { CompanyScreen } from "./screens/Company";
 import { JobsScreen } from "./screens/Jobs";
+import { LabScreen, labStateText } from "./screens/Lab";
 import { MonitorScreen } from "./screens/Monitor";
 import { Phase4Screen } from "./screens/Phase4";
 import { QuantScreen } from "./screens/Quant";
 import { WorldScreen } from "./screens/World";
 import type { ActivityResponse } from "./types";
 
-type PageId = "monitor" | "company" | "quant" | "phase4" | "world" | "jobs";
+type PageId = "monitor" | "company" | "quant" | "lab" | "phase4" | "world" | "jobs";
 const PAGES: { id: PageId; label: string; aliases: string[] }[] = [
   { id: "monitor", label: "Monitor", aliases: ["mon", "monitor", "inicio"] },
   { id: "company", label: "Empresa", aliases: ["emp", "empresa", "eq"] },
   { id: "quant", label: "Quant", aliases: ["qnt", "quant"] },
+  { id: "lab", label: "Laboratorio", aliases: ["lab", "laboratorio"] },
   { id: "phase4", label: "Fase 4", aliases: ["f4", "fase4", "fase", "paper"] },
   { id: "world", label: "Mundo", aliases: ["mundo", "wld", "world"] },
   { id: "jobs", label: "Trabajos", aliases: ["job", "jobs", "trabajos", "trab"] },
@@ -34,8 +36,10 @@ function readHash(): { page: PageId; ticker: string | null } {
 }
 
 /** The one place that answers "is Atlas doing something right now?". */
-function ActivityBadge({ activity, error, onClick }: { activity: ActivityResponse | null; error: string | null; onClick: () => void }) {
+function ActivityBadge({ activity, error, onOpen }: { activity: ActivityResponse | null; error: string | null; onOpen: (page: PageId) => void }) {
+  const onClick = () => onOpen("jobs");
   if (!activity) return <button className="activity down" onClick={onClick}>● SIN CONEXIÓN{error ? ` · ${error}` : ""}</button>;
+  const lab = labStateText(activity.lab);
   if (activity.running) {
     const run = activity.running;
     const step = run.steps[run.step_index];
@@ -48,12 +52,19 @@ function ActivityBadge({ activity, error, onClick }: { activity: ActivityRespons
   if (activity.state === "external") {
     return <button className="activity running" onClick={onClick}><i className="pulse" /> TRABAJANDO · tarea programada {activity.external_running.join(", ")}</button>;
   }
+  if (lab.working) {
+    return (
+      <button className="activity researching" onClick={() => onOpen("lab")} title="Ver el laboratorio">
+        <i className="pulse" /> INVESTIGANDO · {activity.lab.current?.name} · faltan {activity.lab.pending} de {activity.lab.space}
+      </button>
+    );
+  }
   const last = activity.last_finished;
   const next = activity.scheduled.map((task) => task.next_run).filter((value): value is string => !!value).sort()[0];
   return (
     <button className="activity idle" onClick={onClick} title="Ver trabajos">
-      ○ QUIETO
-      {last ? <> · último: {last.label} <span className={last.status === "succeeded" ? "up" : "down"}>{last.status === "succeeded" ? "bien" : "falló"}</span> {ago(last.finished_at)}</> : " · nada lanzado desde aquí"}
+      ○ QUIETO · {lab.text}
+      {last ? <> · último trabajo: {last.label} <span className={last.status === "succeeded" ? "up" : "down"}>{last.status === "succeeded" ? "bien" : "falló"}</span> {ago(last.finished_at)}</> : null}
       {next ? <> · próxima tarea {ago(next)}</> : null}
     </button>
   );
@@ -109,7 +120,7 @@ export function App() {
     if (!text) return;
     setCommand("");
     if (text === "?" || text === "ayuda" || text === "help") {
-      setMessage({ text: "Ticker (AAPL) abre la empresa · mon, emp, qnt, f4, mundo, job cambian de pantalla · run datos | quant | fase4 | ciclo | mundo lanza un trabajo · teclas 1-6 y /", bad: false });
+      setMessage({ text: "Ticker (AAPL) abre la empresa · mon, emp, qnt, lab, f4, mundo, job cambian de pantalla · run datos | quant | fase4 | ciclo | mundo lanza un trabajo · teclas 1-7 y /", bad: false });
       return;
     }
     const symbol = rows.find((row) => row.symbol.toLowerCase() === text);
@@ -149,7 +160,7 @@ export function App() {
           <input ref={input} value={command} onChange={(event) => setCommand(event.target.value)} spellCheck={false}
             placeholder="Ticker o comando ( / para escribir, ? ayuda )" aria-label="Línea de comandos" />
         </form>
-        <ActivityBadge activity={activity} error={activityState.error} onClick={() => go("jobs")} />
+        <ActivityBadge activity={activity} error={activityState.error} onOpen={(page) => go(page)} />
         <span className={`px ${stale ? "down" : "up"}`} title="Fecha del precio más reciente guardado">
           precios {day(latestPrice)}{stale ? " · atrasados" : ""}
         </span>
@@ -166,11 +177,12 @@ export function App() {
         {route.page === "monitor" ? <MonitorScreen monitor={monitor} activity={activity} onOpen={(symbol) => go("company", symbol)} onRun={runJob} /> : null}
         {route.page === "company" ? <CompanyScreen ticker={activeTicker} rows={rows} onSelect={(symbol) => go("company", symbol)} /> : null}
         {route.page === "quant" ? <QuantScreen reloadKey={reloadKey} /> : null}
-        {route.page === "phase4" ? <Phase4Screen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
+        {route.page === "lab" ? <LabScreen lab={activity?.lab ?? null} reloadKey={reloadKey} /> : null}
+        {route.page === "phase4" ?<Phase4Screen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
         {route.page === "world" ? <WorldScreen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
         {route.page === "jobs" ? <JobsScreen activity={activity} onRun={runJob} reloadKey={reloadKey} /> : null}
       </main>
-      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.24</footer>
+      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.25</footer>
     </div>
   );
 }

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "policy": "research_lab_trials_no_selection_no_orders_v1",
+  "universes": ["watchlist", "all_stored"],
+  "signals": [
+    "momentum_21",
+    "momentum_63",
+    "momentum_126",
+    "momentum_252_skip_21",
+    "reversal_5",
+    "low_volatility_63",
+    "low_volatility_252",
+    "volatility_trend",
+    "near_52w_high",
+    "volume_surge"
+  ],
+  "ic_horizons_sessions": [5, 21, 63],
+  "portfolio": {
+    "top": [3, 5],
+    "schemes": ["equal", "inverse_volatility", "hierarchical_risk_parity", "minimum_variance"],
+    "rebalance_sessions": [21, 63],
+    "cost_bps": 5.0,
+    "stress_cost_bps": 25.0,
+    "weight_cap": 0.4
+  },
+  "refute_attacks": ["subperiods", "benchmark_alpha", "recent_decay"],
+  "bar": {
+    "minimum_observations": 1260,
+    "minimum_deflated_sharpe_probability": 0.95,
+    "minimum_alpha_t_stat": 2.0,
+    "minimum_block_win_fraction": 0.6,
+    "require_positive_stress_alpha": true
+  },
+  "budget": {
+    "maximum_trials_per_day": 600,
+    "idle_poll_seconds": 60,
+    "pause_on_battery": true
+  }
+}

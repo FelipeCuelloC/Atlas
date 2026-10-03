@@ -1171,6 +1171,77 @@ export interface ActivityResponse {
   jobs_enabled: boolean;
   jobs_disabled_reason: string | null;
   catalog: JobSpec[];
+  lab: LabStatus;
+}
+
+export interface LabStatus {
+  state: "running" | "idle" | "paused_battery" | "waiting_job" | "budget_spent" | "error" | "stopped" | "stalled" | "never_started";
+  worker_alive: boolean;
+  updated_at: string | null;
+  current: { family: string; name: string } | null;
+  detail: string | null;
+  pending: number | null;
+  space: number | null;
+  data_end: string | null;
+}
+
+export interface LabPortfolio {
+  name: string;
+  sharpe: number | null;
+  benchmark_sharpe: number | null;
+  annual_return: number | null;
+  benchmark_annual_return: number | null;
+  max_drawdown: number | null;
+  annual_turnover: number | null;
+  alpha_annual: number | null;
+  alpha_t_stat: number | null;
+  stress_alpha_annual: number | null;
+  block_win_fraction: number | null;
+  deflated_probability: number;
+  status: "proposal_for_human_review" | "rejected";
+  reasons: string[];
+}
+
+export interface LabDiversification {
+  assets: number;
+  effective_assets: number;
+  average_volatility: number;
+  average_correlation: number;
+  portfolio_volatility: number;
+  equal_weight_formula_volatility: number;
+  systematic_floor: number;
+  diversification_ratio: number;
+}
+
+export interface LabFindings {
+  data_end: string | null;
+  counts: {
+    ledger_records: number;
+    results: number;
+    failed: number;
+    distinct_experiments: number;
+    portfolio_trials: number;
+    proposals: number;
+    refuted: number;
+    refutation_attempts: number;
+  };
+  luck_sharpe_annual: number;
+  bar: JsonRecord;
+  proposals: LabPortfolio[];
+  portfolios: LabPortfolio[];
+  signals: (JsonRecord & { name: string; signal: string; horizon: number; universe: string })[];
+  refutations: (JsonRecord & { name: string; strategy_id: string; attack: string; refuted?: boolean })[];
+  risk: {
+    garch: (JsonRecord & { symbol: string })[];
+    betas: (JsonRecord & { symbol: string })[];
+    diversification?: { equal_weight: LabDiversification; model_portfolio?: LabDiversification; model_holdings?: string[]; shrinkage: number };
+    cointegration_scan?: { pairs_tested: number; pairs_passing_5pct: number; expected_by_chance: number; pairs: { pair: string; adf_t_stat: number; hedge_ratio: number; half_life_sessions: number | null }[] };
+  };
+}
+
+export interface LabTrialsResponse {
+  count: number;
+  trials: { sequence: number; recorded_at: string; family: string; name: string; status: string; duration_seconds: number | null; error: string | null; data_end: string }[];
 }
 
 export interface JobLogResponse {

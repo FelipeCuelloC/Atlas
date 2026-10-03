@@ -5,6 +5,8 @@ import type {
   JobLogResponse,
   JobRun,
   JsonRecord,
+  LabFindings,
+  LabTrialsResponse,
   MonitorResponse,
   Phase4Diagnostics,
   Phase4Response,
@@ -64,6 +66,8 @@ export const atlasApi = {
       method: "POST",
       headers: { Accept: "application/json", "X-Atlas-Action": "run" },
     }),
+  labFindings: (signal?: AbortSignal) => getJson<LabFindings>("/lab/findings", signal),
+  labTrials: (signal?: AbortSignal) => getJson<LabTrialsResponse>("/lab/trials?limit=60", signal),
   company: (ticker: string, signal?: AbortSignal) =>
     getJson<CompanyResponse>(`/companies/${encodeURIComponent(ticker)}`, signal),
   companyResource: <T = JsonRecord[]>(ticker: string, resource: string, signal?: AbortSignal) =>

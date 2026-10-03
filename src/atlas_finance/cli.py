@@ -857,6 +857,38 @@ def _serve(args: argparse.Namespace, runtime_root: Path) -> int:
     return 0
 
 
+def _lab_run(args: argparse.Namespace, runtime_root: Path) -> int:
+    from atlas_finance.lab import factory, findings, ledger
+    from atlas_finance.lab.data import LabDataError
+
+    if args.loop:
+        return factory.run_loop(
+            runtime_root, args.config, args.watchlist, parent_pid=args.parent_pid
+        )
+    try:
+        config = factory.load_config(args.config)
+        summary = factory.run_batch(
+            runtime_root, config, args.watchlist, maximum_trials=args.max_trials
+        )
+        counts = findings.build_findings(runtime_root, config.bar)["counts"]
+    except (factory.LabError, LabDataError, ledger.LabLedgerError) as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
+        return 2
+    print(
+        json.dumps(
+            {
+                "status": "success",
+                **summary,
+                "counts": counts,
+                "recommendation": None,
+                "live_trading": False,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def _market_client(
     runtime_root: Path, provider: str, *, adjusted: bool = False
 ) -> MarketDataClient:
@@ -1533,6 +1565,20 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="allowed local frontend origin; repeat for more than one",
     )
+    lab_parser = subparsers.add_parser(
+        "lab-run", help="run pending research-lab experiments and record every attempt"
+    )
+    lab_parser.add_argument("--config", type=Path, default=Path("config/research_lab.json"))
+    lab_parser.add_argument("--watchlist", type=Path, default=Path("config/watchlist.json"))
+    lab_parser.add_argument("--max-trials", type=int, default=50)
+    lab_parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="keep working until the stop file appears; sleeps when nothing is untried",
+    )
+    lab_parser.add_argument(
+        "--parent-pid", type=int, default=None, help="exit when this process is gone"
+    )
     thesis_parser = subparsers.add_parser(
         "thesis-add", help="add a human-authored measurable hypothesis to a versioned thesis"
     )
@@ -1619,6 +1665,8 @@ def main() -> None:
         raise SystemExit(_draft_review(args, runtime_root))
     if args.command == "serve":
         raise SystemExit(_serve(args, runtime_root))
+    if args.command == "lab-run":
+        raise SystemExit(_lab_run(args, runtime_root))
     if args.command == "thesis-add":
         raise SystemExit(_thesis_add(args, runtime_root))
     actions = {"doctor": _doctor, "demo": _demo, "status": _status}

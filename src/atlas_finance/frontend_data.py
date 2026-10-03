@@ -100,6 +100,29 @@ class AtlasReadModel:
             self._last_monitor = payload
         return payload
 
+    def lab_status(self) -> dict[str, object]:
+        from atlas_finance.lab import factory
+
+        return factory.status(self.runtime_root)
+
+    def lab_findings(self) -> dict[str, object]:
+        from atlas_finance.lab import factory, findings, ledger
+        from atlas_finance.runtime import config_root
+
+        try:
+            config = factory.load_config(config_root() / "research_lab.json")
+            return _json_safe(findings.build_findings(self.runtime_root, config.bar))
+        except (factory.LabError, ledger.LabLedgerError) as exc:
+            raise FrontendDataError(str(exc)) from exc
+
+    def lab_trials(self, *, limit: int = 100) -> dict[str, object]:
+        from atlas_finance.lab import findings, ledger
+
+        try:
+            return findings.recent_trials(self.runtime_root, self._limit(limit, maximum=1_000))
+        except ledger.LabLedgerError as exc:
+            raise FrontendDataError(str(exc)) from exc
+
     def health(self) -> dict[str, object]:
         warehouse = self.runtime_root / "data" / "atlas.duckdb"
         terminal = self.runtime_root / "terminal" / "terminal.json"

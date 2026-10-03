@@ -99,7 +99,13 @@ class AtlasApiRouter:
         if segments == ["api", "monitor"]:
             return self.model.monitor()
         if segments == ["api", "activity"]:
-            return self.jobs.activity()
+            return {**self.jobs.activity(), "lab": self.model.lab_status()}
+        if segments == ["api", "lab", "status"]:
+            return self.model.lab_status()
+        if segments == ["api", "lab", "findings"]:
+            return self.model.lab_findings()
+        if segments == ["api", "lab", "trials"]:
+            return self.model.lab_trials(limit=self._integer(query, "limit", default=100))
         if len(segments) == 4 and segments[:2] == ["api", "jobs"] and segments[3] == "log":
             return self.jobs.log_tail(segments[2])
         if segments == ["api", "health"]:
@@ -198,6 +204,9 @@ class AtlasApiRouter:
             "endpoints": [
                 "GET /api/monitor",
                 "GET /api/activity",
+                "GET /api/lab/status",
+                "GET /api/lab/findings",
+                "GET /api/lab/trials",
                 "GET /api/jobs/{run_id}/log",
                 "POST /api/jobs/{job_id}/run",
                 "GET /api/health",
