@@ -39,7 +39,7 @@ Se implementa en la rama `codex/stage22-integrity`, sin modificar el checkout pr
   snapshot antiguo, hash inválido y runtime inexistente sin escrituras.
 - [x] CLI/API/Operaciones: comando `phase4-status`, endpoint `/api/phase4/status` y panel
   de diagnóstico real separado del demo. Validar contrato API, TypeScript, build y navegador.
-- [ ] Integración y cierre: suite completa, revisión de cambios, versión y documentación;
+- [x] Integración y cierre: suite completa, revisión de cambios, versión y documentación;
   dos ciclos auditados sobre instalación, verificar idempotencia de ledgers y publicar resultados locales.
 
 ## Decisiones de ejecución
@@ -125,8 +125,21 @@ quant a un directorio temporal y se ejecutó allí la secuencia completa:
   identidad de riesgo y aprobaciones humanas. Los 101 faltantes históricos siguen contados en
   `excluded_missing_sessions`.
 
-El criterio 9 sobre la instalación real requiere que el owner ejecute la cuarentena y el
-retiro. La suite aprueba 331 pruebas deterministas sin red; Ruff, TypeScript y build pasan.
+La suite aprueba 331 pruebas deterministas sin red; Ruff, TypeScript y build pasan.
+
+### Cierre sobre la instalación real · 3 de octubre de 2026
+
+El owner ejecutó la cuarentena (15 pronósticos) y el retiro (5 cuentas) con su identidad de
+Windows. Después se corrieron dos ciclos consecutivos con corte 2026-10-03:
+
+| Ciclo | Run | Resultado |
+|---|---|---|
+| 1 | `phase4-20261003T052247073585Z-ac64ea97` | `collecting_evidence`; continuidad, reconciliación y límites aprobados |
+| 2 | `phase4-20261003T052256942847Z-37957d6f` | Igual; ningún ledger cambió |
+
+El primer ciclo convirtió seis valuaciones sombra antiguas en registros paper rotulados como
+backfill no elegible. El segundo no añadió evidencia. El criterio 9 queda cumplido y la etapa 22
+se cierra. Sesiones elegibles: 0; pronósticos maduros: 0; órdenes: 0.
 
 ### Pendiente fuera de esta etapa
 

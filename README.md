@@ -53,7 +53,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 | Evidencia paper | Cero sesiones efectivas en el diagnóstico previo al ciclo; el registro de entrada se conserva pero se excluye |
 | Madurez | 0/3 pronósticos maduros y 0/3 evaluaciones forward admisibles para promoción; dos evaluaciones completas aún sin madurez paper |
 | Identidad local | `owner` inscrito en la instalación principal; `risk_officer` independiente pendiente |
-| Ciclo actual | Desbloqueo implementado y ensayado en copia: cuarentena firmada de 15 pronósticos y retiro de 5 cuentas; falta que el owner lo ejecute en la instalación real |
+| Ciclo actual | Desbloqueado el 3 de octubre: cuarentena firmada de 15 pronósticos, retiro de 5 cuentas y dos ciclos reales completos |
 | Reinicio de evidencia | La evidencia prospectiva empieza de nuevo con el primer pronóstico posterior al desbloqueo; un pronóstico por decisión y cierre de cuenta a 63 sesiones |
 | Reconciliación | Artefactos verificados contra puntas actuales; un ciclo antiguo no certifica el estado actual |
 | Ejecución | Bróker inexistente, trading real deshabilitado y cero órdenes enviadas |
