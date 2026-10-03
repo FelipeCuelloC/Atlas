@@ -111,9 +111,7 @@ def run_portfolio_backtest(
                 )
                 target = dict(drifted)
             target = {
-                symbol: weight
-                for symbol, weight in target.items()
-                if symbol not in forced_events
+                symbol: weight for symbol, weight in target.items() if symbol not in forced_events
             }
             target_cash = 1.0 - sum(target.values())
             symbols = sorted(set(all_symbols).union(drifted).union(target))
@@ -128,14 +126,10 @@ def run_portfolio_backtest(
                 delta = target_weight - previous_weight
                 exit_event = forced_events.get(symbol)
                 row_decision_date = (
-                    exit_event["previous_trade_date"]
-                    if exit_event is not None
-                    else decision_date
+                    exit_event["previous_trade_date"] if exit_event is not None else decision_date
                 )
                 event_type = (
-                    "forced_delisting_exit"
-                    if exit_event is not None
-                    else "scheduled_rebalance"
+                    "forced_delisting_exit" if exit_event is not None else "scheduled_rebalance"
                 )
                 position_rows.append(
                     {
@@ -150,9 +144,7 @@ def run_portfolio_backtest(
                             exit_event["delisting_date"] if exit_event is not None else None
                         ),
                         "exit_source_hash": (
-                            exit_event["price_source_hash"]
-                            if exit_event is not None
-                            else None
+                            exit_event["price_source_hash"] if exit_event is not None else None
                         ),
                     }
                 )
@@ -169,14 +161,10 @@ def run_portfolio_backtest(
                             "asset_cost_contribution": 0.5 * abs(delta) * cost_rate,
                             "event_type": event_type,
                             "delisting_date": (
-                                exit_event["delisting_date"]
-                                if exit_event is not None
-                                else None
+                                exit_event["delisting_date"] if exit_event is not None else None
                             ),
                             "exit_source_hash": (
-                                exit_event["price_source_hash"]
-                                if exit_event is not None
-                                else None
+                                exit_event["price_source_hash"] if exit_event is not None else None
                             ),
                         }
                     )
@@ -247,9 +235,7 @@ def _exit_events_by_date(
     complete = exit_events.filter(pl.col("status") == "complete")
     if complete.height != exit_events.height:
         raise BacktestError("all supplied exit events must have status=complete")
-    duplicates = complete.group_by(["symbol", "last_trade_date"]).len().filter(
-        pl.col("len") > 1
-    )
+    duplicates = complete.group_by(["symbol", "last_trade_date"]).len().filter(pl.col("len") > 1)
     if not duplicates.is_empty():
         raise BacktestError("exit events contain duplicate symbol-date rows")
     result: dict[date, dict[str, dict[str, object]]] = {}

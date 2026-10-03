@@ -117,9 +117,7 @@ def run_walk_forward_optimization(
         symbols = sorted(str(row["symbol"]) for row in candidates)
         if len(symbols) < quant_config.portfolio.min_positions:
             continue
-        missing_sectors = sorted(
-            set(symbols).difference(optimization_config.sector_by_symbol)
-        )
+        missing_sectors = sorted(set(symbols).difference(optimization_config.sector_by_symbol))
         if missing_sectors:
             raise RobustOptimizationError(
                 f"sector mapping is missing eligible symbols: {missing_sectors}"
@@ -222,8 +220,7 @@ def run_walk_forward_optimization(
                 "volatility_limit": volatility_limit,
                 "minimum_adv_usd": min(adv_by_symbol.values()),
                 "maximum_participation_at_design_aum": max(
-                    weights[symbol] * optimization_config.design_aum_usd
-                    / adv_by_symbol[symbol]
+                    weights[symbol] * optimization_config.design_aum_usd / adv_by_symbol[symbol]
                     for symbol in weights
                 ),
                 "constraints_passed": True,
@@ -317,10 +314,14 @@ def _estimate_training_distribution(
             right_values = [values[right][value] for value in common]
             left_mean = sum(left_values) / len(left_values)
             right_mean = sum(right_values) / len(right_values)
-            sample = 252.0 * sum(
-                (lval - left_mean) * (rval - right_mean)
-                for lval, rval in zip(left_values, right_values, strict=True)
-            ) / max(1, len(common) - 1)
+            sample = (
+                252.0
+                * sum(
+                    (lval - left_mean) * (rval - right_mean)
+                    for lval, rval in zip(left_values, right_values, strict=True)
+                )
+                / max(1, len(common) - 1)
+            )
             target = average_variance if left == right else 0.0
             shrunk = (1.0 - covariance_shrinkage) * sample + covariance_shrinkage * target
             if left == right:
@@ -397,8 +398,7 @@ def _optimize_weights(
         gradients: list[float] = []
         for left in symbols:
             risk_gradient = 2.0 * sum(
-                covariance[(left, right)] * weights[index]
-                for index, right in enumerate(symbols)
+                covariance[(left, right)] * weights[index] for index, right in enumerate(symbols)
             )
             gradients.append(
                 risk_gradient
@@ -482,9 +482,7 @@ def _project_constraints(
                         for index, symbol in enumerate(symbols)
                         if sectors[symbol] == sectors[symbols[receiver]]
                     )
-                    room = min(
-                        upper_bounds[symbols[receiver]] - weights[receiver], sector_room
-                    )
+                    room = min(upper_bounds[symbols[receiver]] - weights[receiver], sector_room)
                     amount = min(weights[donor], room, (exposure - volatility_limit) / gap)
                     if amount > 1e-12:
                         weights[donor] -= amount
@@ -511,17 +509,13 @@ def _capped_simplex(values: list[float], upper: list[float]) -> list[float]:
     for _ in range(100):
         midpoint = (low + high) / 2.0
         total = sum(
-            min(cap, max(0.0, value - midpoint))
-            for value, cap in zip(values, upper, strict=True)
+            min(cap, max(0.0, value - midpoint)) for value, cap in zip(values, upper, strict=True)
         )
         if total > 1.0:
             low = midpoint
         else:
             high = midpoint
-    result = [
-        min(cap, max(0.0, value - high))
-        for value, cap in zip(values, upper, strict=True)
-    ]
+    result = [min(cap, max(0.0, value - high)) for value, cap in zip(values, upper, strict=True)]
     residual = 1.0 - sum(result)
     for index in range(len(result)):
         room = upper[index] - result[index]
@@ -586,12 +580,9 @@ def _constraint_checks(
             value <= upper_bounds[symbol] + 1e-8 for symbol, value in weights.items()
         ),
         "sector_caps": all(
-            value <= sector_cap + 1e-8
-            for value in _sector_weights(weights, sectors).values()
+            value <= sector_cap + 1e-8 for value in _sector_weights(weights, sectors).values()
         ),
-        "volatility_exposure": sum(
-            weights[symbol] * volatilities[symbol] for symbol in weights
-        )
+        "volatility_exposure": sum(weights[symbol] * volatilities[symbol] for symbol in weights)
         <= volatility_limit + 1e-8,
     }
 

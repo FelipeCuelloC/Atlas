@@ -30,9 +30,9 @@ class RetrievedWorldSource:
 
     @property
     def source_id(self) -> str:
-        identity = "|".join(
-            (self.provider, self.source_type, self.uri, self.source_hash)
-        ).encode("utf-8")
+        identity = "|".join((self.provider, self.source_type, self.uri, self.source_hash)).encode(
+            "utf-8"
+        )
         return f"source:{hashlib.sha256(identity).hexdigest()[:32]}"
 
     def read_bytes(self) -> bytes:

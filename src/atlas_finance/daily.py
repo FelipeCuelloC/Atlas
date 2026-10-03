@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -44,6 +45,7 @@ def run_daily(
     ollama_transport: OllamaTransport | None = None,
     valuation_scenarios: tuple[ValuationScenario, ...] = DEFAULT_SCENARIOS,
     ollama_policy: str = "changes",
+    progress: Callable[[str], None] | None = None,
 ) -> DailyOutcome:
     if ollama_policy not in {"changes", "all"}:
         raise DailyRunError("ollama_policy must be 'changes' or 'all'")
@@ -57,6 +59,15 @@ def run_daily(
     results: list[dict[str, object]] = []
     tasks: list[dict[str, str]] = []
     drafts: dict[str, OllamaEvidenceDraft] = {}
+
+    def report(ticker_result: dict[str, object]) -> None:
+        results.append(ticker_result)
+        if progress is not None:
+            detail = ticker_result.get("market_error") or ticker_result.get("research_error") or ""
+            progress(
+                f"{ticker_result['ticker']}: mercado={ticker_result['market']} "
+                f"investigación={ticker_result['research']} {detail}".rstrip()
+            )
 
     for ticker in watchlist:
         ticker_result: dict[str, object] = {
@@ -87,7 +98,7 @@ def run_daily(
                     "task": f"Create the SEC dossier: atlas company {ticker}",
                 }
             )
-            results.append(ticker_result)
+            report(ticker_result)
             continue
 
         if not offline and market_client is not None:
@@ -151,12 +162,11 @@ def run_daily(
                     "task": "Resolve the research error and rerun the ticker.",
                 }
             )
-            results.append(ticker_result)
+            report(ticker_result)
             continue
 
         should_draft = bool(
-            ollama_model
-            and (ollama_policy == "all" or int(ticker_result.get("alerts", 0)) > 0)
+            ollama_model and (ollama_policy == "all" or int(ticker_result.get("alerts", 0)) > 0)
         )
         if should_draft:
             fragments = warehouse.load_document_fragments(ticker, limit=8)
@@ -181,7 +191,7 @@ def run_daily(
                 )
         elif ollama_model:
             ticker_result["ollama"] = "skipped_no_material_changes"
-        results.append(ticker_result)
+        report(ticker_result)
 
     output_dir = runtime_root / "artifacts" / "daily" / run_id
     output_dir.mkdir(parents=True, exist_ok=False)
@@ -206,6 +216,12 @@ def run_daily(
         "ollama_policy": ollama_policy,
         "alerts_created": sum(int(item.get("alerts", 0)) for item in results),
         "tasks_proposed": len(tasks),
+        "market_updated": sum(item["market"] == "updated" for item in results),
+        "market_errors": [
+            {"ticker": item["ticker"], "error": str(item.get("market_error", ""))}
+            for item in results
+            if item["market"] == "error"
+        ],
         "live_trading": False,
     }
     (output_dir / "daily.json").write_text(

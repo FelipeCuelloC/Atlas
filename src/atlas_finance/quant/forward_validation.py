@@ -123,9 +123,7 @@ def prepare_forward_validation(
     )
     forecast_id = _forecast_id(current_identity)
     same_day = [record for record in records if record["issued_as_of"] == as_of.isoformat()]
-    existing = next(
-        (record for record in same_day if record["forecast_id"] == forecast_id), None
-    )
+    existing = next((record for record in same_day if record["forecast_id"] == forecast_id), None)
     if same_day and existing is None:
         raise ForwardValidationError(
             "a different forward record already exists for this as-of date; "
@@ -145,9 +143,7 @@ def prepare_forward_validation(
         None,
     )
 
-    expected_previous_hash = (
-        str(records[-1]["record_hash"]) if records else None
-    )
+    expected_previous_hash = str(records[-1]["record_hash"]) if records else None
     append_required = existing is None and equivalent is None
     if append_required:
         _validate_issued_at(issued_at, as_of=as_of)
@@ -212,10 +208,7 @@ def commit_forward_record(result: ForwardValidationResult) -> None:
     current_tip = str(records[-1]["record_hash"]) if records else None
     if current_tip != result.expected_previous_hash:
         raise ForwardValidationError("forward ledger changed concurrently; append aborted")
-    if any(
-        record["forecast_id"] == result.current_record["forecast_id"]
-        for record in records
-    ):
+    if any(record["forecast_id"] == result.current_record["forecast_id"] for record in records):
         return
     updated = [*records, result.current_record]
     result.ledger_path.parent.mkdir(parents=True, exist_ok=True)
@@ -418,9 +411,7 @@ def _evaluate_records(
                     "sequence": record["sequence"],
                     "strategy_id": record["strategy_id"],
                     "issued_as_of": issued_as_of,
-                    "source_decision_date": date.fromisoformat(
-                        str(record["source_decision_date"])
-                    ),
+                    "source_decision_date": date.fromisoformat(str(record["source_decision_date"])),
                     "horizon_sessions": horizon,
                     "status": "complete" if complete else "pending",
                     "sessions_available": len(portfolio_returns),
@@ -441,9 +432,7 @@ def _evaluate_records(
                 }
             )
     return (
-        pl.DataFrame(rows, strict=False, infer_schema_length=None)
-        if rows
-        else _empty_evaluations()
+        pl.DataFrame(rows, strict=False, infer_schema_length=None) if rows else _empty_evaluations()
     )
 
 

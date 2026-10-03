@@ -159,8 +159,7 @@ def evaluate_statistical_evidence(
                     skewness=skewness,
                     kurtosis=kurtosis,
                 ),
-                "deflated_sharpe_benchmark_annualized": deflated_benchmark
-                * math.sqrt(252.0),
+                "deflated_sharpe_benchmark_annualized": deflated_benchmark * math.sqrt(252.0),
                 "deflated_sharpe_probability": _probabilistic_sharpe(
                     daily_sharpe,
                     benchmark=deflated_benchmark,
@@ -335,10 +334,9 @@ def _deflated_sharpe_benchmark(sharpes: list[float], *, trials: int) -> float:
     if dispersion <= 0:
         return 0.0
     normal = NormalDist()
-    expected_maximum = (
-        (1.0 - EULER_MASCHERONI) * normal.inv_cdf(1.0 - 1.0 / trials)
-        + EULER_MASCHERONI * normal.inv_cdf(1.0 - 1.0 / (trials * math.e))
-    )
+    expected_maximum = (1.0 - EULER_MASCHERONI) * normal.inv_cdf(
+        1.0 - 1.0 / trials
+    ) + EULER_MASCHERONI * normal.inv_cdf(1.0 - 1.0 / (trials * math.e))
     return dispersion * expected_maximum
 
 
@@ -372,11 +370,7 @@ def _reality_check(
     series_by_strategy: dict[str, list[float]], *, config: EvidenceConfig
 ) -> dict[str, object]:
     lengths = {len(values) for values in series_by_strategy.values()}
-    if (
-        len(lengths) != 1
-        or not lengths
-        or min(lengths) < config.minimum_oos_observations
-    ):
+    if len(lengths) != 1 or not lengths or min(lengths) < config.minimum_oos_observations:
         return {
             "status": "insufficient_common_data",
             "p_value": None,
@@ -385,8 +379,7 @@ def _reality_check(
         }
     observations = next(iter(lengths))
     means = {
-        strategy_id: statistics.fmean(values)
-        for strategy_id, values in series_by_strategy.items()
+        strategy_id: statistics.fmean(values) for strategy_id, values in series_by_strategy.items()
     }
     observed_maximum = max(means.values()) - config.null_daily_mean
     centered = {
@@ -400,8 +393,7 @@ def _reality_check(
             observations, block_size=config.block_size_sessions, rng=rng
         )
         null_maximum = max(
-            statistics.fmean(values[index] for index in indices)
-            for values in centered.values()
+            statistics.fmean(values[index] for index in indices) for values in centered.values()
         )
         if null_maximum >= observed_maximum:
             exceedances += 1
@@ -420,9 +412,7 @@ def _reality_check(
     }
 
 
-def _circular_block_indices(
-    observations: int, *, block_size: int, rng: random.Random
-) -> list[int]:
+def _circular_block_indices(observations: int, *, block_size: int, rng: random.Random) -> list[int]:
     indices: list[int] = []
     while len(indices) < observations:
         start = rng.randrange(observations)
@@ -512,9 +502,7 @@ def _validate_config(config: EvidenceConfig) -> None:
         raise EvidenceConfigError("minimum_oos_observations is too short for the block size")
     if not 1 <= config.declared_total_trials <= 100:
         raise EvidenceConfigError("declared_total_trials must be between 1 and 100")
-    if len(config.strategy_ids) < 2 or len(set(config.strategy_ids)) != len(
-        config.strategy_ids
-    ):
+    if len(config.strategy_ids) < 2 or len(set(config.strategy_ids)) != len(config.strategy_ids):
         raise EvidenceConfigError("strategy_ids must contain at least two unique candidates")
     if config.declared_total_trials < len(config.strategy_ids):
         raise EvidenceConfigError("declared_total_trials cannot be below the cohort size")

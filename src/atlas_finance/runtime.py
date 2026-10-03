@@ -76,6 +76,14 @@ def config_root() -> Path:
     return resource_root() / "config"
 
 
+def source_root() -> Path | None:
+    """Checkout whose .venv runs jobs; the frozen shell learns it from the pointer."""
+    if is_frozen():
+        pointed = read_home_pointer().get("source_root")
+        return Path(pointed).expanduser().resolve() if pointed else None
+    return repository_root()
+
+
 def frontend_dist() -> Path:
     if is_frozen():
         return resource_root() / "frontend_dist"

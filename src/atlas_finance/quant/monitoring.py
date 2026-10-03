@@ -230,10 +230,7 @@ def _degradation_deltas(
             triggers.append("sharpe_drop")
         if cagr_delta is not None and cagr_delta < -THRESHOLDS["cagr_drop"]:
             triggers.append("cagr_drop")
-        if (
-            drawdown_delta is not None
-            and drawdown_delta < -THRESHOLDS["max_drawdown_worsening"]
-        ):
+        if drawdown_delta is not None and drawdown_delta < -THRESHOLDS["max_drawdown_worsening"]:
             triggers.append("max_drawdown_worsening")
         if turnover_multiple is not None and turnover_multiple > THRESHOLDS["turnover_multiple"]:
             triggers.append("turnover_increase")

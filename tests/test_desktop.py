@@ -55,7 +55,7 @@ def test_desktop_server_serves_terminal_and_read_only_api(tmp_path: Path) -> Non
     assert api_headers["Content-Security-Policy"].startswith("default-src 'none'")
     assert route[0] == 200 and b"<title>Atlas</title>" in route[2]
     assert own_origin[0] == 200 and foreign[0] == 403
-    assert rejected.value.code == 405
+    assert rejected.value.code == 403
     assert desktop.url.startswith("http://127.0.0.1:")
 
 

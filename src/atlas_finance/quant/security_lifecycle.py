@@ -188,17 +188,13 @@ def derive_exit_returns(
                 "previous_trade_date": previous_row["date"] if previous_row else None,
                 "exit_raw_close": float(last_row["raw_close"]) if last_row else None,
                 "exit_adjusted_close": float(last_row["price"]) if last_row else None,
-                "previous_adjusted_close": (
-                    float(previous_row["price"]) if previous_row else None
-                ),
+                "previous_adjusted_close": (float(previous_row["price"]) if previous_row else None),
                 "exit_return": (
                     float(last_row["price"]) / float(previous_row["price"]) - 1.0
                     if last_row and previous_row
                     else None
                 ),
-                "exit_gap_days": (
-                    (delisting_date - last_row["date"]).days if last_row else None
-                ),
+                "exit_gap_days": ((delisting_date - last_row["date"]).days if last_row else None),
                 "price_provider": str(last_row["provider"]) if last_row else None,
                 "price_source_hash": str(last_row["source_hash"]) if last_row else None,
                 "price_observed_at": last_row["observed_at"] if last_row else None,
@@ -238,17 +234,14 @@ def audit_security_lifecycle(
         for row in exits_in_window.select("symbol", "listing_date").iter_rows()
     }
     complete_keys = {
-        (str(row[0]), row[1])
-        for row in complete_exits.select("symbol", "listing_date").iter_rows()
+        (str(row[0]), row[1]) for row in complete_exits.select("symbol", "listing_date").iter_rows()
     }
     missing = tuple(sorted(symbol for symbol, _ in expected_keys.difference(complete_keys)))
     lifecycle_hashes = lifecycles["source_hash"].n_unique()
     price_hashes = prices["source_hash"].n_unique() if not prices.is_empty() else 0
     checks = (
         _check("active_state_present", active.height > 0, f"{active.height} active rows"),
-        _check(
-            "delisted_state_present", delisted.height > 0, f"{delisted.height} delisted rows"
-        ),
+        _check("delisted_state_present", delisted.height > 0, f"{delisted.height} delisted rows"),
         _check(
             "exit_return_coverage",
             expected_keys == complete_keys,
@@ -266,9 +259,7 @@ def audit_security_lifecycle(
         ),
         _check(
             "no_future_lifecycle",
-            bool(
-                lifecycles.filter(pl.col("listing_date") > pl.lit(analysis_end)).is_empty()
-            ),
+            bool(lifecycles.filter(pl.col("listing_date") > pl.lit(analysis_end)).is_empty()),
             "all included lifecycles overlap the declared analysis window",
         ),
     )
@@ -380,11 +371,7 @@ def _validate_price_frame(prices: pl.DataFrame) -> None:
 
 
 def _reject_cross_snapshot_conflicts(lifecycles: pl.DataFrame) -> None:
-    duplicates = (
-        lifecycles.group_by(["symbol", "listing_date"])
-        .len()
-        .filter(pl.col("len") > 1)
-    )
+    duplicates = lifecycles.group_by(["symbol", "listing_date"]).len().filter(pl.col("len") > 1)
     if not duplicates.is_empty():
         raise SecurityLifecycleError("active/delisted snapshots contain duplicate lifecycles")
     for symbol in lifecycles["symbol"].unique().sort().to_list():

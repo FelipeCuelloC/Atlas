@@ -81,10 +81,7 @@ def run_world_intelligence(
             "observed_at": run_instant.isoformat(),
         }
     )
-    run_id = (
-        f"world-{run_instant.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{fingerprint[:8]}"
-    )
+    run_id = f"world-{run_instant.strftime('%Y%m%dT%H%M%S%fZ')}-{fingerprint[:8]}"
     artifact_root = runtime_root / "artifacts" / "world"
     artifact_dir = artifact_root / run_id
     if artifact_dir.exists():
@@ -155,9 +152,7 @@ def run_world_intelligence(
         offline=offline,
         observed_at=run_instant,
     )
-    wikidata_source_record = _add_retrieved_source(
-        graph, source_records, wikidata_source
-    )
+    wikidata_source_record = _add_retrieved_source(graph, source_records, wikidata_source)
     _add_wikidata_relations(
         graph,
         relations=wikidata_relations,
@@ -173,19 +168,17 @@ def run_world_intelligence(
     comtrade = UnComtradeClient(cache_root, transport=transport_map.get("un_comtrade"))
     flow_specs_by_reporter: dict[str, list[dict[str, object]]] = {}
     for flow_spec in _object_list(trade_config, "flows"):
-        flow_specs_by_reporter.setdefault(str(flow_spec["reporter_iso3"]), []).append(
-            flow_spec
-        )
+        flow_specs_by_reporter.setdefault(str(flow_spec["reporter_iso3"]), []).append(flow_spec)
     for reporter_iso3, flow_specs in sorted(flow_specs_by_reporter.items()):
         reporter = country_by_iso3[reporter_iso3]
         partner_codes = tuple(
             sorted(
                 {
-                0,
-                *(
-                    int(country_by_iso3[str(spec["partner_iso3"])]["m49"])
-                    for spec in flow_specs
-                ),
+                    0,
+                    *(
+                        int(country_by_iso3[str(spec["partner_iso3"])]["m49"])
+                        for spec in flow_specs
+                    ),
                 }
             )
         )
@@ -198,12 +191,8 @@ def run_world_intelligence(
             offline=offline,
             observed_at=run_instant,
         )
-        batch_source_record = _add_retrieved_source(
-            graph, source_records, batch_source
-        )
-        flow_by_key = {
-            (flow.partner_code, flow.commodity_code): flow for flow in batch_flows
-        }
+        batch_source_record = _add_retrieved_source(graph, source_records, batch_source)
+        flow_by_key = {(flow.partner_code, flow.commodity_code): flow for flow in batch_flows}
         for flow_spec in flow_specs:
             partner_iso3 = str(flow_spec["partner_iso3"])
             commodity_code = str(flow_spec["commodity_code"])
@@ -286,9 +275,7 @@ def run_world_intelligence(
         maximum_depth=_integer(exposure_config, "maximum_depth"),
         minimum_path_score=_number(exposure_config, "minimum_path_score"),
         event_half_life_days=_number(exposure_config, "event_half_life_days"),
-        maximum_paths_per_entity=_integer(
-            exposure_config, "maximum_paths_per_entity"
-        ),
+        maximum_paths_per_entity=_integer(exposure_config, "maximum_paths_per_entity"),
     )
     risk_summaries = aggregate_entity_risk(exposures)
     graph_quality = graph.quality_report(run_instant)
@@ -308,9 +295,7 @@ def run_world_intelligence(
             for check in audit["checks"]
             if check["blocking"] and not check["passed"]
         ]
-        raise WorldIntelligenceError(
-            "world-intelligence audit failed: " + ", ".join(failed)
-        )
+        raise WorldIntelligenceError("world-intelligence audit failed: " + ", ".join(failed))
 
     summary = _summary(
         run_id=run_id,
@@ -941,12 +926,12 @@ table{{width:100%;border-collapse:collapse;margin-top:24px}}
 th,td{{padding:9px;border-bottom:1px solid #29415e;text-align:left}}
 .ok{{color:#56ddb4}}small{{color:#8ba2ba}}</style></head><body>
 <h1>Atlas World Intelligence</h1><p class="ok">Corrida auditada · research-only</p>
-<small>{html.escape(str(summary['run_id']))} · {html.escape(str(summary['observed_at']))}</small>
+<small>{html.escape(str(summary["run_id"]))} · {html.escape(str(summary["observed_at"]))}</small>
 <div class="grid">
-<div class="card"><b>{counts['entities']}</b><br>entidades</div>
-<div class="card"><b>{counts['relations']}</b><br>relaciones</div>
-<div class="card"><b>{counts['events']}</b><br>eventos</div>
-<div class="card"><b>{counts['exposures']}</b><br>exposiciones explicables</div>
+<div class="card"><b>{counts["entities"]}</b><br>entidades</div>
+<div class="card"><b>{counts["relations"]}</b><br>relaciones</div>
+<div class="card"><b>{counts["events"]}</b><br>eventos</div>
+<div class="card"><b>{counts["exposures"]}</b><br>exposiciones explicables</div>
 </div><h2>Presión por entidad</h2><table><thead><tr>
 <th>Entidad</th><th>Tipo</th><th>Adversa</th><th>Oportunidad</th>
 <th>Neta</th><th>Eventos</th></tr></thead>

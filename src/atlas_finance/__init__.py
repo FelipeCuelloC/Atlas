@@ -1,3 +1,3 @@
-"""Atlas investment-intelligence research core."""
+﻿"""Atlas investment-intelligence research core."""
 
-__version__ = "0.23.0"
+__version__ = "0.24.0"

@@ -234,9 +234,9 @@ def _polarity(tone: float) -> str:
 
 
 def _risk_index(rows: list[ExposureRecord], polarity: str) -> float:
-    scores = sorted(
-        (row.exposure_score for row in rows if row.polarity == polarity), reverse=True
-    )[:5]
+    scores = sorted((row.exposure_score for row in rows if row.polarity == polarity), reverse=True)[
+        :5
+    ]
     if not scores:
         return 0.0
     return 0.7 * scores[0] + 0.3 * (sum(scores) / len(scores))

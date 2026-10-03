@@ -79,32 +79,20 @@ def validate_market_price_bundle(
             column for column in required_action_columns if column not in prices.columns
         ]
         if missing_action_columns:
-            errors.append(
-                "adjusted market rows are missing: " + ", ".join(missing_action_columns)
-            )
+            errors.append("adjusted market rows are missing: " + ", ".join(missing_action_columns))
         else:
             nulls = sum(
                 prices.get_column(column).null_count() for column in required_action_columns
             )
-            invalid_adjusted = int(
-                prices.select((pl.col("adjusted_close") <= 0).sum()).item()
-            )
-            invalid_dividends = int(
-                prices.select((pl.col("dividend_amount") < 0).sum()).item()
-            )
-            invalid_splits = int(
-                prices.select((pl.col("split_coefficient") <= 0).sum()).item()
-            )
+            invalid_adjusted = int(prices.select((pl.col("adjusted_close") <= 0).sum()).item())
+            invalid_dividends = int(prices.select((pl.col("dividend_amount") < 0).sum()).item())
+            invalid_splits = int(prices.select((pl.col("split_coefficient") <= 0).sum()).item())
             if nulls:
                 errors.append(f"adjusted market rows contain {nulls} null action values")
             if invalid_adjusted or invalid_dividends or invalid_splits:
                 errors.append("adjusted market rows contain invalid action or adjusted values")
-            dividend_events = int(
-                prices.select((pl.col("dividend_amount") > 0).sum()).item()
-            )
-            split_events = int(
-                prices.select((pl.col("split_coefficient") != 1.0).sum()).item()
-            )
+            dividend_events = int(prices.select((pl.col("dividend_amount") > 0).sum()).item())
+            split_events = int(prices.select((pl.col("split_coefficient") != 1.0).sum()).item())
             corporate_actions_identified = not (
                 nulls or invalid_adjusted or invalid_dividends or invalid_splits
             )

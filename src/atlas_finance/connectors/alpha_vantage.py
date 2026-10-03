@@ -321,9 +321,7 @@ def _normalize_symbol(symbol: str) -> str:
     return normalized
 
 
-def _build_url(
-    symbol: str, *, api_key: str | None, outputsize: str, function: str
-) -> str:
+def _build_url(symbol: str, *, api_key: str | None, outputsize: str, function: str) -> str:
     parameters = {
         "function": function,
         "symbol": symbol,

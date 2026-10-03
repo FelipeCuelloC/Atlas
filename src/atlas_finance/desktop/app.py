@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from atlas_finance.local_api import LocalApiError, build_server
-from atlas_finance.runtime import default_runtime_root, frontend_dist
+from atlas_finance.runtime import default_runtime_root, frontend_dist, source_root
 
 WINDOW_TITLE = "Atlas · Terminal local"
 INSTANCE_MUTEX = "Local\\AtlasDesktopSingleInstance"
@@ -30,11 +30,22 @@ class DesktopServer:
         self.thread.join(timeout=5)
 
 
-def start_desktop_server(runtime_root: Path, static_root: Path) -> DesktopServer:
-    """Serve the terminal and its read-only API on a free loopback port."""
+def start_desktop_server(
+    runtime_root: Path, static_root: Path, *, jobs_source: Path | None = None
+) -> DesktopServer:
+    """Serve the terminal and its API on a free loopback port.
+
+    jobs_source is the checkout whose .venv runs the job catalogue; without it the
+    terminal can only read.
+    """
     try:
         server = build_server(
-            runtime_root, host="127.0.0.1", port=0, allowed_origins=(), static_root=static_root
+            runtime_root,
+            host="127.0.0.1",
+            port=0,
+            allowed_origins=(),
+            static_root=static_root,
+            source_root=jobs_source,
         )
     except (LocalApiError, OSError) as exc:
         raise DesktopError(f"Atlas no pudo iniciar su servidor local: {exc}") from exc
@@ -100,7 +111,7 @@ def main() -> int:
             focus_existing_window()
             return 0
         runtime_root = default_runtime_root()
-        desktop = start_desktop_server(runtime_root, frontend_dist())
+        desktop = start_desktop_server(runtime_root, frontend_dist(), jobs_source=source_root())
     except (DesktopError, RuntimeError) as exc:
         _notify(str(exc))
         return 2

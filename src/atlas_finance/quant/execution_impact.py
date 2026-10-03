@@ -195,8 +195,7 @@ def _analyze_trade(
     volatility = float(market["trailing_volatility"])
     participation = notional / adv if adv > 0 else None
     raw_spread = (
-        config.base_spread_bps
-        + volatility * 10_000.0 * config.volatility_spread_multiplier
+        config.base_spread_bps + volatility * 10_000.0 * config.volatility_spread_multiplier
     )
     spread = min(config.maximum_spread_bps, max(config.minimum_spread_bps, raw_spread))
     spread *= scenario.spread_multiplier
@@ -217,9 +216,7 @@ def _analyze_trade(
         * math.sqrt(sum(bucket.execution_fraction**2 for bucket in config.intraday_buckets))
     )
     status = "complete" if participation is not None else "insufficient_liquidity"
-    breach = bool(
-        participation is not None and participation > config.participation_limit
-    )
+    breach = bool(participation is not None and participation > config.participation_limit)
     common = {
         "strategy_id": strategy_id,
         "scenario_id": scenario.scenario_id,
@@ -241,9 +238,7 @@ def _analyze_trade(
         "estimated_impact_bps": impact,
         "expected_cost_bps": expected_cost_bps,
         "expected_cost_usd": (
-            notional * expected_cost_bps / 10_000.0
-            if expected_cost_bps is not None
-            else None
+            notional * expected_cost_bps / 10_000.0 if expected_cost_bps is not None else None
         ),
         "timing_risk_bps": timing_risk_bps,
         "status": status,
@@ -297,9 +292,7 @@ def _trailing_market_state(
 ) -> pl.DataFrame:
     return (
         features.sort(["symbol", "date"])
-        .with_columns(
-            (pl.col("raw_close") * pl.col("volume")).alias("dollar_volume")
-        )
+        .with_columns((pl.col("raw_close") * pl.col("volume")).alias("dollar_volume"))
         .with_columns(
             pl.col("dollar_volume")
             .rolling_mean(

@@ -62,8 +62,7 @@ def add_thesis_hypothesis(
     if not math.isfinite(threshold):
         raise ThesisError("Hypothesis threshold must be finite")
     if confidence_probability is not None and (
-        not math.isfinite(confidence_probability)
-        or not 0.01 <= confidence_probability <= 0.99
+        not math.isfinite(confidence_probability) or not 0.01 <= confidence_probability <= 0.99
     ):
         raise ThesisError("Confidence probability must be between 0.01 and 0.99")
     if deadline < as_of:
@@ -89,8 +88,7 @@ def add_thesis_hypothesis(
     )[:20]
     hypotheses = list(previous.get("hypotheses", [])) if previous else []
     if any(
-        isinstance(item, dict) and item.get("hypothesis_id") == hypothesis_id
-        for item in hypotheses
+        isinstance(item, dict) and item.get("hypothesis_id") == hypothesis_id for item in hypotheses
     ):
         raise ThesisError("This hypothesis already exists in the latest thesis")
     hypotheses.append(

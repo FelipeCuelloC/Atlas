@@ -95,9 +95,7 @@ def load_research_draft_config(path: Path) -> ResearchDraftConfig:
     return config
 
 
-def select_delegable_tasks(
-    tasks: list[dict[str, object]], limit: int
-) -> list[dict[str, object]]:
+def select_delegable_tasks(tasks: list[dict[str, object]], limit: int) -> list[dict[str, object]]:
     if not 0 <= limit <= 100:
         raise ResearchDraftError("draft selection limit must be between 0 and 100")
     if limit == 0:
@@ -169,9 +167,7 @@ def plan_delegable_tasks(
     annotated: list[dict[str, object]] = []
     for index, (task, package) in enumerate(zip(tasks, packages, strict=True)):
         relevance_status = str(package["relevance"]["status"])
-        question_family = "|".join(
-            str(term) for term in package["relevance"]["question_terms"]
-        )
+        question_family = "|".join(str(term) for term in package["relevance"]["question_terms"])
         if index in position_by_index:
             status = "planned"
         elif relevance_status == "adequate":
@@ -380,8 +376,7 @@ def update_research_drafts(
         "tasks_selected": len(selected),
         "evidence_candidates_inspected": len(candidate_packages),
         "evidence_candidates_ready": sum(
-            package["relevance"]["status"] == "adequate"
-            for package in candidate_packages
+            package["relevance"]["status"] == "adequate" for package in candidate_packages
         ),
         "model_requests": len(selected),
         "drafts_created": len(drafts),
@@ -485,9 +480,7 @@ def preflight_research_drafts(
     )
     ready = sum(package["relevance"]["status"] == "adequate" for package in packages)
     blocked = len(packages) - ready
-    coverages = [
-        float(package["relevance"]["question_term_coverage"]) for package in packages
-    ]
+    coverages = [float(package["relevance"]["question_term_coverage"]) for package in packages]
     scores = [int(package["relevance"]["best_score"]) for package in packages]
     input_fingerprint = _hash_json(
         {
@@ -640,9 +633,7 @@ def _evidence_package(
     }
 
 
-def _load_evidence(
-    path: Path, *, as_of: date, ticker: str
-) -> tuple[EvidenceFragment, ...]:
+def _load_evidence(path: Path, *, as_of: date, ticker: str) -> tuple[EvidenceFragment, ...]:
     try:
         with path.open("r", encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))

@@ -152,9 +152,7 @@ def reconcile_paper_accounts(
         "live_trading": False,
     }
     _write_json(artifact_dir / "manifest.json", manifest)
-    return PaperReconciliationOutcome(
-        run_id, artifact_dir, summary, tuple(discrepancies)
-    )
+    return PaperReconciliationOutcome(run_id, artifact_dir, summary, tuple(discrepancies))
 
 
 def load_reconciliation_config(path: Path) -> PaperReconciliationConfig:
@@ -171,9 +169,7 @@ def load_reconciliation_config(path: Path) -> PaperReconciliationConfig:
         config = PaperReconciliationConfig(
             schema_version=int(payload["schema_version"]),
             policy=str(payload["policy"]),
-            money_absolute_tolerance_usd=float(
-                payload["money_absolute_tolerance_usd"]
-            ),
+            money_absolute_tolerance_usd=float(payload["money_absolute_tolerance_usd"]),
             return_absolute_tolerance=float(payload["return_absolute_tolerance"]),
         )
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
@@ -431,15 +427,11 @@ def _apply_valuation(
     ):
         raise PaperReconciliationError("valuation position total does not reconcile")
     cash = float(account["cash_usd"])
-    if not _close(
-        float(payload.get("cash_usd", -1)), cash, config.money_absolute_tolerance_usd
-    ):
+    if not _close(float(payload.get("cash_usd", -1)), cash, config.money_absolute_tolerance_usd):
         raise PaperReconciliationError("valuation cash does not reconcile")
     nav = cash + position_value
     total_return = nav / rules.initial_notional_usd - 1
-    if not _close(
-        float(payload.get("nav_usd", -1)), nav, config.money_absolute_tolerance_usd
-    ):
+    if not _close(float(payload.get("nav_usd", -1)), nav, config.money_absolute_tolerance_usd):
         raise PaperReconciliationError("valuation NAV does not reconcile")
     if not _close(
         float(payload.get("total_return", -1)),
@@ -519,9 +511,7 @@ def _compare_accounts(
                     _difference(account_id, field, expected_row.get(field), actual_row.get(field))
                 )
         for field in ("initial_notional_usd", "cash_usd", "nav_usd"):
-            if not _numeric_equal(
-                expected_row.get(field), actual_row.get(field), money_tolerance
-            ):
+            if not _numeric_equal(expected_row.get(field), actual_row.get(field), money_tolerance):
                 discrepancies.append(
                     _difference(account_id, field, expected_row.get(field), actual_row.get(field))
                 )
@@ -570,8 +560,10 @@ def _numeric_equal(expected: object, actual: object, tolerance: float) -> bool:
 
 
 def _close(left: float, right: float, tolerance: float) -> bool:
-    return math.isfinite(left) and math.isfinite(right) and math.isclose(
-        left, right, rel_tol=0, abs_tol=tolerance
+    return (
+        math.isfinite(left)
+        and math.isfinite(right)
+        and math.isclose(left, right, rel_tol=0, abs_tol=tolerance)
     )
 
 

@@ -108,8 +108,7 @@ class GdeltClient:
                     part
                     for line in lines
                     for part in line.split()
-                    if part.startswith(("http://", "https://"))
-                    and part.endswith(".export.CSV.zip")
+                    if part.startswith(("http://", "https://")) and part.endswith(".export.CSV.zip")
                 ),
                 None,
             )
@@ -123,9 +122,7 @@ class GdeltClient:
         archive = fetch_immutable_source(
             provider="gdelt",
             source_type=(
-                "daily_event_export_archive"
-                if feed == "daily"
-                else "event_export_archive"
+                "daily_event_export_archive" if feed == "daily" else "event_export_archive"
             ),
             uri=archive_uri,
             cache_root=self.cache_root,
@@ -197,9 +194,7 @@ def _parse_archive(
             articles = int(row[33])
             confidence = min(
                 1.0,
-                0.3
-                + 0.12 * math.log1p(max(source_count, 0))
-                + 0.05 * math.log1p(max(mentions, 0)),
+                0.3 + 0.12 * math.log1p(max(source_count, 0)) + 0.05 * math.log1p(max(mentions, 0)),
             )
             events.append(
                 GdeltEvent(

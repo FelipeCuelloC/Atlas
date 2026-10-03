@@ -99,15 +99,12 @@ def record_draft_review(
             idempotent_replay=True,
         )
     if any(
-        row.get("draft_run_id") == draft_run_id
-        and row.get("task_id") == normalized["task_id"]
+        row.get("draft_run_id") == draft_run_id and row.get("task_id") == normalized["task_id"]
         for row in ledger
     ):
         raise DraftReviewError("this stored draft already has an immutable human review")
 
-    review_id = (
-        f"review-{reviewed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{review_key[:8]}"
-    )
+    review_id = f"review-{reviewed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{review_key[:8]}"
     review = {
         **review_input,
         "review_id": review_id,
@@ -240,8 +237,7 @@ def _validated_input(**values: object) -> dict[str, object]:
     reviewer = str(values["reviewer_label"]).strip()
     verdict = str(values["verdict"])
     checks = {
-        key: str(values[key])
-        for key in ("citation_check", "relevance_check", "factual_check")
+        key: str(values[key]) for key in ("citation_check", "relevance_check", "factual_check")
     }
     raw_minutes = values["minutes_saved"]
     if isinstance(raw_minutes, bool) or (

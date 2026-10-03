@@ -132,9 +132,7 @@ def _summarize_prices(prices: pl.DataFrame) -> dict[str, object]:
             int((ordered.get_column("dividend_amount") > 0).sum()) if actions_available else 0
         ),
         "split_events": (
-            int((ordered.get_column("split_coefficient") != 1.0).sum())
-            if actions_available
-            else 0
+            int((ordered.get_column("split_coefficient") != 1.0).sum()) if actions_available else 0
         ),
     }
 

@@ -270,15 +270,13 @@ def _eligible_candidates(
     }
     enriched = features.with_columns(
         (
-            pl.col("universe_eligible")
-            if "universe_eligible" in features.columns
-            else pl.lit(True)
+            pl.col("universe_eligible") if "universe_eligible" in features.columns else pl.lit(True)
         ).alias("universe_eligible"),
         *(
             pl.lit(None).cast(dtype).alias(field)
             for field, dtype in optional_types.items()
             if field not in features.columns
-        )
+        ),
     )
     predicate = (
         (pl.col("date") == decision_date)

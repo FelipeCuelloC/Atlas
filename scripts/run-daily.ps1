@@ -18,8 +18,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'local-secrets.ps1')
-Import-AtlasLocalSecrets -Runtime $Runtime
 $arguments = @(
     '--runtime', $Runtime, 'daily', '--watchlist', $Watchlist,
     '--as-of', $AsOf, '--ollama-model', $OllamaModel,
@@ -31,4 +31,13 @@ if ($AdjustedMarket -and $MarketProvider -eq 'alpha-vantage') {
 }
 if ($OllamaAll) { $arguments += '--ollama-all' }
 
-& '.\.venv\Scripts\python.exe' -m atlas_finance @arguments
+Push-Location $projectRoot
+try {
+    Import-AtlasLocalSecrets -Runtime $Runtime
+    & '.\.venv\Scripts\python.exe' -m atlas_finance @arguments
+    # Without this the scheduled task reports success even when the run failed.
+    exit $LASTEXITCODE
+}
+finally {
+    Pop-Location
+}

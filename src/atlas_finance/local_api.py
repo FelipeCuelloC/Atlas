@@ -15,6 +15,7 @@ from atlas_finance.frontend_data import (
     FrontendDataNotFound,
     FrontendDataRequestError,
 )
+from atlas_finance.jobs import JobBusy, JobError, JobManager, JobNotFound, JobsDisabled
 
 DEFAULT_CORS_ORIGINS = (
     "http://127.0.0.1:5173",
@@ -23,6 +24,8 @@ DEFAULT_CORS_ORIGINS = (
     "http://localhost:3000",
 )
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+ACTION_HEADER = "X-Atlas-Action"
+ACTION_HEADER_VALUE = "run"
 STATIC_CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -53,8 +56,9 @@ class ApiResponse:
 
 
 class AtlasApiRouter:
-    def __init__(self, model: AtlasReadModel) -> None:
+    def __init__(self, model: AtlasReadModel, jobs: JobManager | None = None) -> None:
         self.model = model
+        self.jobs = jobs or JobManager(model.runtime_root, source_root=None, enabled=False)
 
     def dispatch(self, path: str, query: dict[str, list[str]] | None = None) -> ApiResponse:
         query = query or {}
@@ -62,7 +66,7 @@ class AtlasApiRouter:
         try:
             payload = self._route(segments, query)
             return ApiResponse(HTTPStatus.OK, payload)
-        except FrontendDataNotFound as exc:
+        except (FrontendDataNotFound, JobNotFound) as exc:
             return self._error(HTTPStatus.NOT_FOUND, "not_found", str(exc))
         except FrontendDataRequestError as exc:
             return self._error(HTTPStatus.BAD_REQUEST, "invalid_request", str(exc))
@@ -73,9 +77,31 @@ class AtlasApiRouter:
                 f"Atlas could not read a local artifact: {exc}",
             )
 
+    def start_job(self, path: str) -> ApiResponse:
+        """The only mutating route: launch one job from the closed catalogue."""
+        segments = [segment for segment in path.split("/") if segment]
+        if len(segments) != 4 or segments[:2] != ["api", "jobs"] or segments[3] != "run":
+            return self._error(HTTPStatus.NOT_FOUND, "not_found", "unknown action")
+        try:
+            return ApiResponse(HTTPStatus.ACCEPTED, {"run": self.jobs.start(segments[2])})
+        except JobsDisabled as exc:
+            return self._error(HTTPStatus.FORBIDDEN, "jobs_disabled", str(exc))
+        except JobNotFound as exc:
+            return self._error(HTTPStatus.NOT_FOUND, "not_found", str(exc))
+        except JobBusy as exc:
+            return self._error(HTTPStatus.CONFLICT, "busy", str(exc))
+        except (JobError, OSError) as exc:
+            return self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "job_error", str(exc))
+
     def _route(self, segments: list[str], query: dict[str, list[str]]) -> dict[str, object]:
         if segments == ["api"]:
             return self.contract()
+        if segments == ["api", "monitor"]:
+            return self.model.monitor()
+        if segments == ["api", "activity"]:
+            return self.jobs.activity()
+        if len(segments) == 4 and segments[:2] == ["api", "jobs"] and segments[3] == "log":
+            return self.jobs.log_tail(segments[2])
         if segments == ["api", "health"]:
             return self.model.health()
         if segments == ["api", "status"]:
@@ -159,16 +185,21 @@ class AtlasApiRouter:
             return self.model.latest_draft_reviews()
         raise FrontendDataNotFound(f"unknown endpoint: /{'/'.join(segments)}")
 
-    @staticmethod
-    def contract() -> dict[str, object]:
+    def contract(self) -> dict[str, object]:
         return {
-            "name": "Atlas Local Read API",
-            "schema_version": 1,
-            "read_only": True,
+            "name": "Atlas Local API",
+            "schema_version": 2,
+            # Reads never change state. The single POST launches a job from a closed catalogue,
+            # and only on a server that was started with that permission.
+            "read_only": not self.jobs.enabled,
             "research_only": True,
             "investment_ready": False,
             "live_trading": False,
             "endpoints": [
+                "GET /api/monitor",
+                "GET /api/activity",
+                "GET /api/jobs/{run_id}/log",
+                "POST /api/jobs/{job_id}/run",
                 "GET /api/health",
                 "GET /api/status",
                 "GET /api/watchlist",
@@ -349,19 +380,28 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
             return
         self.send_response(HTTPStatus.NO_CONTENT)
         self._send_common_headers(content_length=0)
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", f"Content-Type, {ACTION_HEADER}")
         self.end_headers()
 
     def do_POST(self) -> None:  # noqa: N802
-        self._send_json(
-            HTTPStatus.METHOD_NOT_ALLOWED,
-            {
-                "status": "error",
-                "error": {"code": "read_only", "message": "only GET is allowed"},
-                "live_trading": False,
-            },
-        )
+        # A page from another site cannot set this header without a preflight, and the
+        # preflight is refused for any origin that is not the terminal itself.
+        origin = self.headers.get("Origin")
+        own = getattr(self.server, "atlas_own_origins", ())
+        trusted = origin in self.allowed_origins or origin in own
+        if not trusted or self.headers.get(ACTION_HEADER) != ACTION_HEADER_VALUE:
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {
+                    "status": "error",
+                    "error": {"code": "action_denied", "message": "untrusted action request"},
+                    "live_trading": False,
+                },
+            )
+            return
+        response = self.router.start_job(urlsplit(self.path).path)
+        self._send_json(response.status, response.payload)
 
     def _origin_allowed(self) -> bool:
         origin = self.headers.get("Origin")
@@ -402,15 +442,20 @@ def build_server(
     port: int = 8765,
     allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
     static_root: Path | None = None,
+    source_root: Path | None = None,
 ) -> ThreadingHTTPServer:
-    """Bind the read-only gateway; port 0 picks a free loopback port for the desktop shell."""
+    """Bind the loopback gateway; port 0 picks a free port for the desktop shell.
+
+    Jobs can only be launched when source_root names the checkout that owns the .venv.
+    """
     if host not in LOOPBACK_HOSTS:
         raise LocalApiError("Atlas Local API only binds to a loopback host")
     if not 0 <= port <= 65_535:
         raise LocalApiError("port must be between 0 and 65535")
     if static_root is not None and not (static_root / "index.html").is_file():
         raise LocalApiError(f"the built terminal is missing: {static_root}")
-    router = AtlasApiRouter(AtlasReadModel(runtime_root))
+    jobs = JobManager(runtime_root, source_root=source_root, enabled=source_root is not None)
+    router = AtlasApiRouter(AtlasReadModel(runtime_root), jobs)
     handler = partial(
         AtlasRequestHandler,
         router=router,
@@ -433,6 +478,7 @@ def serve_local_api(
     port: int = 8765,
     allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
     static_root: Path | None = None,
+    source_root: Path | None = None,
 ) -> None:
     if not 1 <= port <= 65_535:
         raise LocalApiError("port must be between 1 and 65535")
@@ -442,13 +488,14 @@ def serve_local_api(
         port=port,
         allowed_origins=allowed_origins,
         static_root=static_root,
+        source_root=source_root,
     ) as server:
         print(
             json.dumps(
                 {
                     "status": "ready",
                     "url": f"http://{host}:{port}/api",
-                    "read_only": True,
+                    "read_only": source_root is None,
                     "investment_ready": False,
                     "live_trading": False,
                 },

@@ -118,9 +118,7 @@ class TiingoClient:
             cache_dir = metadata_path.parent.resolve()
             snapshot_path = (cache_dir / metadata["snapshot_file"]).resolve()
             if snapshot_path.parent != cache_dir or snapshot_path.suffix != ".json":
-                raise MarketDataResponseError(
-                    f"unsafe Tiingo cache snapshot path: {snapshot_path}"
-                )
+                raise MarketDataResponseError(f"unsafe Tiingo cache snapshot path: {snapshot_path}")
             raw = snapshot_path.read_bytes()
             digest = hashlib.sha256(raw).hexdigest()
             if digest != metadata["sha256"]:

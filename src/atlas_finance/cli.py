@@ -56,7 +56,7 @@ from atlas_finance.research_work_queue import (
     ResearchWorkQueueError,
     update_research_work_queue,
 )
-from atlas_finance.runtime import frontend_dist, resolve_runtime_root
+from atlas_finance.runtime import frontend_dist, repository_root, resolve_runtime_root
 from atlas_finance.shadow_portfolio import ShadowPortfolioError, update_shadow_portfolios
 from atlas_finance.storage import Warehouse
 from atlas_finance.terminal import build_terminal
@@ -281,14 +281,16 @@ def _daily(args: argparse.Namespace, runtime_root: Path) -> int:
             ollama_model=args.ollama_model,
             valuation_scenarios=scenarios,
             ollama_policy="all" if args.ollama_all else "changes",
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
         )
     except (DailyRunError, ValuationError) as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, indent=2))
         return 2
+    market_errors = outcome.summary.get("market_errors")
     print(
         json.dumps(
             {
-                "status": "success",
+                "status": "market_errors" if market_errors else "success",
                 "run_id": outcome.run_id,
                 "artifacts": str(outcome.artifact_dir),
                 "warehouse": str(outcome.warehouse_path),
@@ -297,7 +299,8 @@ def _daily(args: argparse.Namespace, runtime_root: Path) -> int:
             indent=2,
         )
     )
-    return 0
+    # A run that refreshed no price for some ticker must not look like a clean night.
+    return 3 if market_errors else 0
 
 
 def _terminal(args: argparse.Namespace, runtime_root: Path) -> int:
@@ -844,6 +847,7 @@ def _serve(args: argparse.Namespace, runtime_root: Path) -> int:
             port=args.port,
             allowed_origins=origins,
             static_root=frontend_dist() if args.terminal else None,
+            source_root=repository_root() if args.actions else None,
         )
     except KeyboardInterrupt:
         return 0
@@ -1517,6 +1521,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--terminal",
         action="store_true",
         help="also serve the built terminal from frontend/dist at the API root",
+    )
+    serve_parser.add_argument(
+        "--actions",
+        action="store_true",
+        help="let the terminal launch the fixed job catalogue (data, quant, Phase 4)",
     )
     serve_parser.add_argument(
         "--cors-origin",

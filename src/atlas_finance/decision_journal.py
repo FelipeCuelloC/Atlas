@@ -123,10 +123,7 @@ def update_decision_journal(
         source_fingerprint=source_fingerprint,
         config=config,
     )
-    run_id = (
-        f"decisions-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{source_fingerprint[:8]}"
-    )
+    run_id = f"decisions-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{source_fingerprint[:8]}"
     summary["run_id"] = run_id
     audit = _audit(summary, hypotheses=hypotheses, calibration=calibration)
     artifact_dir = runtime_root / "artifacts" / "decisions" / run_id
@@ -172,9 +169,7 @@ def update_decision_journal(
     return DecisionJournalOutcome(run_id, artifact_dir, summary, False)
 
 
-def _journal_hypotheses(
-    theses: list[dict[str, object]], *, as_of: date
-) -> list[dict[str, object]]:
+def _journal_hypotheses(theses: list[dict[str, object]], *, as_of: date) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     identifiers: set[str] = set()
     for thesis in theses:

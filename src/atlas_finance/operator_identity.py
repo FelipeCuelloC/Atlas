@@ -118,8 +118,7 @@ def request_role_enrollment(
     pending = state["pending"]
     assert isinstance(pending, dict)
     if any(
-        row["actor_role"] == actor_role or row["actor_id"] == actor_id
-        for row in pending.values()
+        row["actor_role"] == actor_role or row["actor_id"] == actor_id for row in pending.values()
     ):
         raise OperatorIdentityError("an enrollment request already exists for actor or role")
     request_identity = {
@@ -203,9 +202,7 @@ def verify_operator(
 ) -> dict[str, str]:
     operator = identity or resolve_local_identity()
     _validate_identity(operator)
-    events = _read_identity_ledger(
-        runtime_root.resolve() / "state" / "operator_identities.jsonl"
-    )
+    events = _read_identity_ledger(runtime_root.resolve() / "state" / "operator_identities.jsonl")
     state = _identity_state(events)
     enrolled = _active_role(state, actor_role)
     if enrolled["actor_id"] != actor_id:
@@ -224,9 +221,7 @@ def verify_operator(
 
 
 def operator_identity_status(runtime_root: Path) -> dict[str, object]:
-    events = _read_identity_ledger(
-        runtime_root.resolve() / "state" / "operator_identities.jsonl"
-    )
+    events = _read_identity_ledger(runtime_root.resolve() / "state" / "operator_identities.jsonl")
     state = _identity_state(events)
     active = state["active"]
     pending = state["pending"]
@@ -240,13 +235,9 @@ def operator_identity_status(runtime_root: Path) -> dict[str, object]:
         for role, row in sorted(active.items())
     }
     fingerprints = {
-        str(row["subject_fingerprint"])
-        for role, row in active.items()
-        if role in SENSITIVE_ROLES
+        str(row["subject_fingerprint"]) for role, row in active.items() if role in SENSITIVE_ROLES
     }
-    roles_ready = SENSITIVE_ROLES.issubset(active) and len(fingerprints) == len(
-        SENSITIVE_ROLES
-    )
+    roles_ready = SENSITIVE_ROLES.issubset(active) and len(fingerprints) == len(SENSITIVE_ROLES)
     return {
         "schema_version": 1,
         "status": "ready" if roles_ready else "incomplete",
@@ -386,9 +377,7 @@ def _read_identity_ledger(path: Path) -> list[dict[str, object]]:
     return events
 
 
-def _append_event(
-    path: Path, previous: list[dict[str, object]], event: dict[str, object]
-) -> None:
+def _append_event(path: Path, previous: list[dict[str, object]], event: dict[str, object]) -> None:
     current = _read_identity_ledger(path)
     expected_tip = str(previous[-1]["event_hash"]) if previous else None
     current_tip = str(current[-1]["event_hash"]) if current else None

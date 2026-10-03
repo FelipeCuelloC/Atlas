@@ -178,12 +178,12 @@ def _comparison_frame(
                 "max_drawdown": metrics.get("max_drawdown"),
                 "annualized_turnover": metrics.get("annualized_turnover"),
                 "observations": metrics.get("observations", 0),
-                "common_window_cagr": common_metrics.get(
-                    experiment.spec.strategy_id, {}
-                ).get("cagr"),
-                "common_window_sharpe": common_metrics.get(
-                    experiment.spec.strategy_id, {}
-                ).get("sharpe_zero_risk_free"),
+                "common_window_cagr": common_metrics.get(experiment.spec.strategy_id, {}).get(
+                    "cagr"
+                ),
+                "common_window_sharpe": common_metrics.get(experiment.spec.strategy_id, {}).get(
+                    "sharpe_zero_risk_free"
+                ),
                 "common_window_max_drawdown": common_metrics.get(
                     experiment.spec.strategy_id, {}
                 ).get("max_drawdown"),

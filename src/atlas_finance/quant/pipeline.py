@@ -118,8 +118,7 @@ def run_quant_baseline(
             evidence_path or config_path.with_name("quant_evidence.json")
         )
         forward_config = load_forward_validation_config(
-            forward_validation_path
-            or config_path.with_name("quant_forward_validation.json")
+            forward_validation_path or config_path.with_name("quant_forward_validation.json")
         )
     except (
         DailyRunError,
@@ -140,16 +139,12 @@ def run_quant_baseline(
         )
     exit_events = _load_exit_events(exit_returns_path)
     if universe.survivorship_controlled and exit_events is None:
-        raise QuantRunError(
-            "survivorship-controlled universe requires verified --exit-returns"
-        )
+        raise QuantRunError("survivorship-controlled universe requires verified --exit-returns")
     experiment_symbols = list(universe.symbols)
     if set(evidence_config.strategy_ids) != {
         strategy.strategy_id for strategy in strategy_registry.strategies
     }:
-        raise QuantRunError(
-            "statistical evidence cohort must exactly match the strategy registry"
-        )
+        raise QuantRunError("statistical evidence cohort must exactly match the strategy registry")
     if forward_config.strategy_id not in {
         strategy.strategy_id for strategy in strategy_registry.strategies
     }:
@@ -244,8 +239,7 @@ def run_quant_baseline(
     except ValueError as exc:
         raise QuantRunError(str(exc)) from exc
     candidate_metrics = {
-        experiment.spec.strategy_id: experiment.metrics
-        for experiment in tournament.experiments
+        experiment.spec.strategy_id: experiment.metrics for experiment in tournament.experiments
     }
     metrics = {
         **{
@@ -334,8 +328,7 @@ def run_quant_baseline(
             issued_at=started,
             data_sha256=dataset.data_sha256,
             config=forward_config,
-            register_current=started.astimezone(UTC).date()
-            in {as_of, as_of + date.resolution},
+            register_current=started.astimezone(UTC).date() in {as_of, as_of + date.resolution},
         )
     except ForwardValidationError as exc:
         raise QuantRunError(f"forward validation failed: {exc}") from exc
@@ -417,9 +410,7 @@ def run_quant_baseline(
                 pl.col("event_type") == "forced_delisting_exit"
             ).height,
             "liquidation_policy": (
-                "last_verified_close_on_or_before_delisting"
-                if exit_events is not None
-                else None
+                "last_verified_close_on_or_before_delisting" if exit_events is not None else None
             ),
             "recommendation": None,
         },
@@ -590,12 +581,8 @@ def run_quant_baseline(
     optimized.equity.write_csv(output_dir / "optimized_equity.csv")
     optimized.positions.write_csv(output_dir / "optimized_positions.csv")
     optimized.trades.write_csv(output_dir / "optimized_trades.csv")
-    execution_impact.trade_scenarios.write_csv(
-        output_dir / "execution_impact_trades.csv"
-    )
-    execution_impact.bucket_schedule.write_csv(
-        output_dir / "execution_intraday_schedule.csv"
-    )
+    execution_impact.trade_scenarios.write_csv(output_dir / "execution_impact_trades.csv")
+    execution_impact.bucket_schedule.write_csv(output_dir / "execution_intraday_schedule.csv")
     execution_impact.summary.write_csv(output_dir / "execution_impact_summary.csv")
     robustness.write_csv(output_dir / "robustness_cost_scenarios.csv")
     evidence.oos_returns.write_csv(output_dir / "oos_returns.csv")
@@ -639,9 +626,7 @@ def run_quant_baseline(
     )
 
     artifacts = sorted(
-        path
-        for path in output_dir.rglob("*")
-        if path.is_file() and path.name != "manifest.json"
+        path for path in output_dir.rglob("*") if path.is_file() and path.name != "manifest.json"
     )
     artifact_hashes = {
         path.relative_to(output_dir).as_posix(): _file_sha256(path) for path in artifacts
@@ -800,19 +785,14 @@ def _audit_run(
     optimized_cost_identity = bool(
         optimized_backtest.equity.select(
             (
-                (
-                    pl.col("net_return")
-                    - (pl.col("gross_return") - pl.col("transaction_cost"))
-                )
+                (pl.col("net_return") - (pl.col("gross_return") - pl.col("transaction_cost")))
                 .abs()
                 .max()
                 < 1e-12
             ).alias("ok")
         ).item()
     )
-    impact_complete = execution_impact.trade_scenarios.filter(
-        pl.col("status") == "complete"
-    )
+    impact_complete = execution_impact.trade_scenarios.filter(pl.col("status") == "complete")
     execution_temporal = bool(
         not impact_complete.is_empty()
         and impact_complete.select(
@@ -826,18 +806,14 @@ def _audit_run(
     )
     evidence_oos_integrity = bool(
         not evidence.oos_returns.is_empty()
-        and set(evidence.oos_returns["sample_role"].unique().to_list())
-        == {"out_of_sample_test"}
+        and set(evidence.oos_returns["sample_role"].unique().to_list()) == {"out_of_sample_test"}
         and evidence.oos_returns["fold_id"].null_count() == 0
     )
     registration = evidence.payload["registration"]
     reality_check = evidence.payload["reality_check"]
     assert isinstance(registration, dict) and isinstance(reality_check, dict)
     registration_honest = bool(
-        (
-            registration["prospective"]
-            and not registration["prior_exposure_to_results"]
-        )
+        (registration["prospective"] and not registration["prior_exposure_to_results"])
         or (
             not registration["prospective"]
             and registration["prior_exposure_to_results"]
@@ -850,9 +826,7 @@ def _audit_run(
     forward_temporal = bool(
         observed_forward.is_empty()
         or observed_forward.select(
-            (
-                pl.col("evaluation_start_date") > pl.col("issued_as_of")
-            ).all().alias("ok")
+            (pl.col("evaluation_start_date") > pl.col("issued_as_of")).all().alias("ok")
         ).item()
     )
     expected_exit_keys = {
@@ -1216,11 +1190,14 @@ def _load_exit_events(path: Path | None) -> pl.DataFrame | None:
     try:
         frame = frame.with_columns(
             pl.col("symbol").cast(pl.String).str.strip_chars().str.to_uppercase(),
-            *(pl.col(column).cast(pl.Date) for column in (
-                "delisting_date",
-                "last_trade_date",
-                "previous_trade_date",
-            )),
+            *(
+                pl.col(column).cast(pl.Date)
+                for column in (
+                    "delisting_date",
+                    "last_trade_date",
+                    "previous_trade_date",
+                )
+            ),
             pl.col("exit_adjusted_close").cast(pl.Float64),
             pl.col("previous_adjusted_close").cast(pl.Float64),
             pl.col("exit_return").cast(pl.Float64),
@@ -1260,9 +1237,7 @@ def _load_exit_events(path: Path | None) -> pl.DataFrame | None:
         | ~pl.col("exit_return").is_finite()
         | (pl.col("price_source_hash").str.len_chars() != 64)
         | (
-            (
-                pl.col("exit_adjusted_close") / pl.col("previous_adjusted_close") - 1.0
-            )
+            (pl.col("exit_adjusted_close") / pl.col("previous_adjusted_close") - 1.0)
             .sub(pl.col("exit_return"))
             .abs()
             > 1e-12
@@ -1272,9 +1247,7 @@ def _load_exit_events(path: Path | None) -> pl.DataFrame | None:
         raise QuantRunError(
             f"verified exit-return artifact has {invalid.height} invalid or inconsistent rows"
         )
-    duplicates = frame.group_by(["symbol", "last_trade_date"]).len().filter(
-        pl.col("len") > 1
-    )
+    duplicates = frame.group_by(["symbol", "last_trade_date"]).len().filter(pl.col("len") > 1)
     if not duplicates.is_empty():
         raise QuantRunError("verified exit-return artifact contains duplicate exit events")
     return frame.sort(["last_trade_date", "symbol"])

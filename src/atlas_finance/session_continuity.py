@@ -145,9 +145,7 @@ def inspect_session_continuity(
         entry_date = entry_by_forecast.get(forecast_id)
         closure = closures.get(forecast_id)
         # A closed account owes sessions only up to its closing date.
-        horizon = (
-            min(as_of, date.fromisoformat(str(closure["close_date"]))) if closure else as_of
-        )
+        horizon = min(as_of, date.fromisoformat(str(closure["close_date"]))) if closure else as_of
         counted = closure is None or closure["counts_toward_gate"] is True
         measurable = entry_date is not None and entry_date <= horizon
         expected_dates, market_data_gap_dates = (
@@ -156,9 +154,7 @@ def inspect_session_continuity(
             else ([], [])
         )
         due_dates = (
-            due_market_dates(after=entry_date, as_of=horizon, now=observed_at)
-            if measurable
-            else []
+            due_market_dates(after=entry_date, as_of=horizon, now=observed_at) if measurable else []
         )
         no_ingestion_dates = set(due_dates) - set(expected_dates) - set(market_data_gap_dates)
         market_data_gap_dates = sorted(set(market_data_gap_dates) & set(due_dates))

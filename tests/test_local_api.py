@@ -979,7 +979,7 @@ def test_http_gateway_allows_declared_local_origin_and_rejects_writes(tmp_path: 
         post = urllib.request.Request(base + "/api/status", data=b"{}", method="POST")
         with pytest.raises(urllib.error.HTTPError) as post_error:
             urllib.request.urlopen(post, timeout=3)
-        assert post_error.value.code == HTTPStatus.METHOD_NOT_ALLOWED
+        assert post_error.value.code == HTTPStatus.FORBIDDEN
 
         denied = urllib.request.Request(
             base + "/api/status", headers={"Origin": "https://example.com"}

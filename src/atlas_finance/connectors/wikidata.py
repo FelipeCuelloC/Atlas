@@ -73,9 +73,7 @@ class WikidataClient:
         branches = []
         for relation, property_id in RELATION_PROPERTIES.items():
             branches.append(
-                "{ ?company wdt:"
-                + property_id
-                + f' ?target . BIND("{relation}" AS ?relation) }}'
+                "{ ?company wdt:" + property_id + f' ?target . BIND("{relation}" AS ?relation) }}'
             )
         query = "\n".join(
             [

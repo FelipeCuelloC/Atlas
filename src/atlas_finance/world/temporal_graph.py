@@ -232,9 +232,7 @@ class EventLinkRecord:
     confidence: float
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self, "event_link_id", _identifier(self.event_link_id, "event_link_id")
-        )
+        object.__setattr__(self, "event_link_id", _identifier(self.event_link_id, "event_link_id"))
         object.__setattr__(self, "event_id", _identifier(self.event_id, "event_id"))
         object.__setattr__(self, "entity_id", _identifier(self.entity_id, "entity_id"))
         object.__setattr__(self, "source_id", _identifier(self.source_id, "source_id"))

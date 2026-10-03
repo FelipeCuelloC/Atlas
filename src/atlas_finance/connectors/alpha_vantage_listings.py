@@ -99,9 +99,7 @@ class AlphaVantageListingClient:
                 "use --offline after a verified cache exists"
             )
 
-        request_url = _build_url(
-            normalized_state, as_of_date=as_of_date, api_key=self.api_key
-        )
+        request_url = _build_url(normalized_state, as_of_date=as_of_date, api_key=self.api_key)
         try:
             raw = self.transport(
                 request_url,

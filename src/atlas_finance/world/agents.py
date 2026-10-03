@@ -170,10 +170,7 @@ def run_world_agent_council(
             }
         )
 
-    run_id = (
-        f"world-agents-{instant.strftime('%Y%m%dT%H%M%S%fZ')}-"
-        f"{fingerprint[:8]}"
-    )
+    run_id = f"world-agents-{instant.strftime('%Y%m%dT%H%M%S%fZ')}-{fingerprint[:8]}"
     audit = _audit(
         proposals=proposals,
         packages=packages,
@@ -524,8 +521,7 @@ def _draft_with_ollama(
         {
             "text": str(finding["text"]).strip(),
             "evidence_ids": [
-                evidence[index - 1].evidence_id
-                for index in finding["evidence_indices"]
+                evidence[index - 1].evidence_id for index in finding["evidence_indices"]
             ],
         }
         for finding in findings
@@ -549,9 +545,7 @@ def _audit(
     use_ollama: bool,
 ) -> dict[str, object]:
     package_ids = {
-        str(package["agent_id"]): {
-            str(item["evidence_id"]) for item in package["evidence"]
-        }
+        str(package["agent_id"]): {str(item["evidence_id"]) for item in package["evidence"]}
         for package in packages
     }
     citations_valid = all(
@@ -627,9 +621,7 @@ def _world_directory(runtime_root: Path, run_id: str | None) -> Path:
     if not root.is_dir():
         raise WorldAgentError("no world-intelligence run is available")
     candidates = [
-        path
-        for path in root.iterdir()
-        if path.is_dir() and (path / "manifest.json").is_file()
+        path for path in root.iterdir() if path.is_dir() and (path / "manifest.json").is_file()
     ]
     if not candidates:
         raise WorldAgentError("no complete world-intelligence run is available")

@@ -82,8 +82,9 @@ def analyze_capacity(
                     pl.lit(config.participation_limit).alias("participation_limit"),
                 )
                 .with_columns(
-                    (pl.col("trade_notional_usd") / pl.col("trailing_adv_usd"))
-                    .alias("participation_rate"),
+                    (pl.col("trade_notional_usd") / pl.col("trailing_adv_usd")).alias(
+                        "participation_rate"
+                    ),
                     (
                         pl.col("trailing_adv_usd")
                         * config.participation_limit
@@ -95,9 +96,9 @@ def analyze_capacity(
                     .then(pl.lit("insufficient_adv"))
                     .otherwise(pl.lit("complete"))
                     .alias("status"),
-                    (
-                        pl.col("participation_rate") > config.participation_limit
-                    ).fill_null(False).alias("participation_breach"),
+                    (pl.col("participation_rate") > config.participation_limit)
+                    .fill_null(False)
+                    .alias("participation_breach"),
                 )
                 .select(
                     "strategy_id",
@@ -316,9 +317,7 @@ def _validate_feature_columns(features: pl.DataFrame) -> None:
 
 
 def _validate_trade_columns(trades: pl.DataFrame, *, strategy_id: str) -> None:
-    missing = sorted(
-        {"date", "decision_date", "symbol", "weight_delta"}.difference(trades.columns)
-    )
+    missing = sorted({"date", "decision_date", "symbol", "weight_delta"}.difference(trades.columns))
     if missing:
         raise CapacityConfigError(f"strategy {strategy_id} trades are missing columns: {missing}")
     if not trades.is_empty() and trades.filter(pl.col("date") <= pl.col("decision_date")).height:

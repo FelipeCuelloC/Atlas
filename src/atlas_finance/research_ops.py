@@ -194,10 +194,7 @@ def run_research_operations(
                 idempotent_replay=True,
             )
 
-        run_id = (
-            f"ops-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-"
-            f"{input_fingerprint[:8]}"
-        )
+        run_id = f"ops-{observed_at.strftime('%Y%m%dT%H%M%S%fZ')}-{input_fingerprint[:8]}"
         alerts = _health_alerts(preflight, observed_at=observed_at)
         steps: list[dict[str, object]] = [
             {
@@ -370,9 +367,11 @@ def run_research_operations(
                 )
 
         if work_queue_path is not None:
-            upstream_safe = quant_safe and (
-                shadow_portfolio_path is None or shadow_outcome is not None
-            ) and (decision_journal_path is None or decision_outcome is not None)
+            upstream_safe = (
+                quant_safe
+                and (shadow_portfolio_path is None or shadow_outcome is not None)
+                and (decision_journal_path is None or decision_outcome is not None)
+            )
             if upstream_safe:
                 try:
                     work_outcome = update_research_work_queue(
@@ -484,9 +483,7 @@ def run_research_operations(
         blocking = any(bool(alert["blocking"]) for alert in alerts)
         warning_count = sum(alert["severity"] == "warning" for alert in alerts)
         status = "blocked" if blocking else "degraded" if warning_count else "complete"
-        quant_summary = (
-            dict(quant_outcome.summary) if quant_outcome is not None else None
-        )
+        quant_summary = dict(quant_outcome.summary) if quant_outcome is not None else None
         research_ready = bool(
             not blocking
             and quant_summary
@@ -904,14 +901,10 @@ def _latest_quant_projection(runtime_root: Path) -> dict[str, object] | None:
 
 
 @contextmanager
-def _exclusive_lock(
-    path: Path, *, observed_at: datetime, stale_after: timedelta
-) -> Iterator[bool]:
+def _exclusive_lock(path: Path, *, observed_at: datetime, stale_after: timedelta) -> Iterator[bool]:
     path.parent.mkdir(parents=True, exist_ok=True)
     stale_recovered = False
-    token = hashlib.sha256(
-        f"{os.getpid()}:{observed_at.isoformat()}:{path}".encode()
-    ).hexdigest()
+    token = hashlib.sha256(f"{os.getpid()}:{observed_at.isoformat()}:{path}".encode()).hexdigest()
     for attempt in range(2):
         try:
             descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)

@@ -1079,4 +1079,102 @@ export interface WorldResponse extends JsonRecord {
   live_trading: false;
 }
 
-export type DataMode = "live" | "demo";
+export interface MonitorRow {
+  symbol: string;
+  name?: string | null;
+  last_date: string | null;
+  close: number | null;
+  chg_1d?: number | null;
+  chg_5d?: number | null;
+  chg_21d?: number | null;
+  chg_63d?: number | null;
+  chg_252d?: number | null;
+  vol_21d?: number | null;
+  vol_252d?: number | null;
+  from_52w_high?: number | null;
+  from_52w_low?: number | null;
+  volume?: number | null;
+  volume_vs_21d?: number | null;
+  sessions_behind: number | null;
+  model_weight?: number | null;
+  factor_score?: number | null;
+  readiness?: string | null;
+  research_as_of?: string | null;
+  open_questions?: number | null;
+  alerts?: number | null;
+  spark: number[];
+}
+
+export interface AttentionItem {
+  severity: "critical" | "warning" | "info";
+  code: string;
+  message: string;
+  job: string | null;
+  symbol?: string;
+}
+
+export interface MonitorResponse {
+  generated_at: string;
+  warehouse: "ok" | "busy" | "missing";
+  expected_session: string | null;
+  rows: MonitorRow[];
+  model: { run_id?: string | null; as_of?: string | null; decision_date?: string | null; strategy?: string | null };
+  attention: AttentionItem[];
+}
+
+export interface JobStepState {
+  label: string;
+  status: "pending" | "running" | "ok" | "failed" | "skipped" | "interrupted";
+  exit_code: number | null;
+}
+
+export interface JobRun {
+  run_id: string;
+  job_id: string;
+  label: string;
+  status: "running" | "succeeded" | "failed" | "interrupted";
+  started_at: string;
+  finished_at: string | null;
+  exit_code: number | null;
+  step_index: number;
+  steps: JobStepState[];
+  elapsed_seconds?: number;
+  error?: string;
+}
+
+export interface JobSpec {
+  job_id: string;
+  label: string;
+  description: string;
+  steps: string[];
+  network: boolean;
+  writes: string;
+  typical_minutes: number;
+}
+
+export interface ScheduledTask {
+  name: string;
+  state: string;
+  last_run: string | null;
+  last_result: number | null;
+  next_run: string | null;
+}
+
+export interface ActivityResponse {
+  observed_at: string;
+  state: "running" | "external" | "idle";
+  running: JobRun | null;
+  external_running: string[];
+  last_finished: JobRun | null;
+  recent: JobRun[];
+  scheduled: ScheduledTask[];
+  jobs_enabled: boolean;
+  jobs_disabled_reason: string | null;
+  catalog: JobSpec[];
+}
+
+export interface JobLogResponse {
+  run: JobRun;
+  log: string;
+  truncated: boolean;
+}

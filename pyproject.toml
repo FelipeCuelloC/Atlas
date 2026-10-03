@@ -1,10 +1,10 @@
-[build-system]
+﻿[build-system]
 requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-finance"
-version = "0.23.0"
+version = "0.24.0"
 description = "Local-first, auditable investment intelligence research platform."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

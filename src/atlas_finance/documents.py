@@ -115,8 +115,7 @@ def build_document_evidence(
         snapshot = client.get_document(
             filing.document_url,
             cache_key=(
-                f"{cik:010d}-{filing.accession_number}-"
-                f"{filing.primary_document or 'primary'}"
+                f"{cik:010d}-{filing.accession_number}-{filing.primary_document or 'primary'}"
             ),
             refresh=refresh,
             offline=offline,

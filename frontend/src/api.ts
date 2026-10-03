@@ -1,24 +1,17 @@
 import type {
-  AuditResponse,
-  AutomationResponse,
+  ActivityResponse,
   CompanyResponse,
-  DecisionJournalResponse,
-  DraftPreflightResponse,
-  DraftReviewResponse,
   EquityPoint,
+  JobLogResponse,
+  JobRun,
   JsonRecord,
-  Phase4Response,
+  MonitorResponse,
   Phase4Diagnostics,
+  Phase4Response,
   QuantRunResponse,
   QuantRunsResponse,
-  ResourceResponse,
-  ResearchOpsResponse,
-  ResearchOpsRunsResponse,
-  ResearchDraftResponse,
   ResearchWorkQueueResponse,
-  StatusResponse,
-  WatchlistResponse,
-  WorldAgentResponse,
+  ResourceResponse,
   WorldResponse,
 } from "./types";
 
@@ -37,36 +30,43 @@ export class AtlasApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal,
-    });
+    response = await fetch(`${API_BASE}${path}`, { ...init, cache: "no-store", signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new AtlasApiError("La API local de Atlas no está disponible.");
+    throw new AtlasApiError("Sin conexión con el servidor local de Atlas.");
   }
-
   if (!response.ok) {
-    throw new AtlasApiError(`Atlas respondió ${response.status}.`, response.status);
+    let detail = `Atlas respondió ${response.status}.`;
+    try {
+      const body = (await response.json()) as { error?: { message?: string } };
+      if (body.error?.message) detail = body.error.message;
+    } catch {
+      // keep the status text
+    }
+    throw new AtlasApiError(detail, response.status);
   }
   return (await response.json()) as T;
 }
 
+const getJson = <T,>(path: string, signal?: AbortSignal) =>
+  request<T>(path, { method: "GET", headers: { Accept: "application/json" } }, signal);
+
 export const atlasApi = {
-  status: (signal?: AbortSignal) => getJson<StatusResponse>("/status", signal),
-  watchlist: (signal?: AbortSignal) => getJson<WatchlistResponse>("/watchlist", signal),
+  monitor: (signal?: AbortSignal) => getJson<MonitorResponse>("/monitor", signal),
+  activity: (signal?: AbortSignal) => getJson<ActivityResponse>("/activity", signal),
+  jobLog: (runId: string, signal?: AbortSignal) =>
+    getJson<JobLogResponse>(`/jobs/${encodeURIComponent(runId)}/log`, signal),
+  runJob: (jobId: string) =>
+    request<{ run: JobRun }>(`/jobs/${encodeURIComponent(jobId)}/run`, {
+      method: "POST",
+      headers: { Accept: "application/json", "X-Atlas-Action": "run" },
+    }),
   company: (ticker: string, signal?: AbortSignal) =>
     getJson<CompanyResponse>(`/companies/${encodeURIComponent(ticker)}`, signal),
-  companyResource: <T = JsonRecord[]>(
-    ticker: string,
-    resource: string,
-    signal?: AbortSignal,
-  ) =>
+  companyResource: <T = JsonRecord[]>(ticker: string, resource: string, signal?: AbortSignal) =>
     getJson<ResourceResponse<T>>(
       `/companies/${encodeURIComponent(ticker)}/${encodeURIComponent(resource)}?limit=10000`,
       signal,
@@ -79,28 +79,8 @@ export const atlasApi = {
       `/quant/runs/${encodeURIComponent(runId)}/${encodeURIComponent(table)}?limit=10000`,
       signal,
     ),
-  latestAudit: (signal?: AbortSignal) => getJson<AuditResponse>("/audits/latest", signal),
-  automationRuns: (signal?: AbortSignal) =>
-    getJson<AutomationResponse>("/automation/runs", signal),
-  latestOperations: (signal?: AbortSignal) =>
-    getJson<ResearchOpsResponse>("/operations/latest", signal),
-  operationsRuns: (signal?: AbortSignal) =>
-    getJson<ResearchOpsRunsResponse>("/operations/runs?limit=50", signal),
-  latestPhase4: (signal?: AbortSignal) =>
-    getJson<Phase4Response>("/phase4/latest", signal),
-  phase4Status: (signal?: AbortSignal) =>
-    getJson<Phase4Diagnostics>("/phase4/status", signal),
-  latestDecisions: (signal?: AbortSignal) =>
-    getJson<DecisionJournalResponse>("/decisions/latest", signal),
-  latestWork: (signal?: AbortSignal) =>
-    getJson<ResearchWorkQueueResponse>("/work/latest", signal),
-  latestDrafts: (signal?: AbortSignal) =>
-    getJson<ResearchDraftResponse>("/drafts/latest", signal),
-  latestDraftPreflight: (signal?: AbortSignal) =>
-    getJson<DraftPreflightResponse>("/draft-preflight/latest", signal),
-  latestDraftReviews: (signal?: AbortSignal) =>
-    getJson<DraftReviewResponse>("/draft-reviews/latest", signal),
+  latestPhase4: (signal?: AbortSignal) => getJson<Phase4Response>("/phase4/latest", signal),
+  phase4Status: (signal?: AbortSignal) => getJson<Phase4Diagnostics>("/phase4/status", signal),
+  latestWork: (signal?: AbortSignal) => getJson<ResearchWorkQueueResponse>("/work/latest", signal),
   latestWorld: (signal?: AbortSignal) => getJson<WorldResponse>("/world/latest", signal),
-  latestWorldAgents: (signal?: AbortSignal) =>
-    getJson<WorldAgentResponse>("/world-agents/latest", signal),
 };

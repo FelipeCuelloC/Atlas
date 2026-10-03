@@ -256,9 +256,7 @@ def run_lifecycle_ingestion(
     )
 
 
-def _load_prices(
-    warehouse: Warehouse, *, symbols: tuple[str, ...], as_of: date
-) -> pl.DataFrame:
+def _load_prices(warehouse: Warehouse, *, symbols: tuple[str, ...], as_of: date) -> pl.DataFrame:
     frames: list[pl.DataFrame] = []
     for symbol in symbols:
         frame = warehouse.load_market_prices(symbol, as_of=as_of.isoformat())

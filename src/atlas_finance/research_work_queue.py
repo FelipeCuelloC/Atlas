@@ -121,8 +121,7 @@ def update_research_work_queue(
         )
 
     counts = {
-        priority: sum(task["priority"] == priority for task in tasks)
-        for priority in PRIORITY_RANK
+        priority: sum(task["priority"] == priority for task in tasks) for priority in PRIORITY_RANK
     }
     capabilities = {
         capability: sum(task["capability"] == capability for task in tasks)

@@ -536,7 +536,7 @@ def _write_research_report(
         for row in valuation.scenarios
     )
     alert_cards = "".join(
-        "<article class=\"evidence\"><span>"
+        '<article class="evidence"><span>'
         + html.escape(f"{alert.severity} · {alert.alert_type}")
         + "</span><strong>"
         + html.escape(alert.title)

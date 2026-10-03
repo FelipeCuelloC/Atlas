@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
     from atlas_finance.monitoring import ResearchAlert
     from atlas_finance.valuation import ScenarioValuation
 
+CONNECT_RETRY_SECONDS = 20.0
+
 
 class Warehouse:
     def __init__(
@@ -38,7 +41,16 @@ class Warehouse:
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def connect(self) -> duckdb.DuckDBPyConnection:
-        return duckdb.connect(str(self.path), read_only=self.read_only)
+        # DuckDB allows one writing process per file. The terminal, the nightly tasks and a
+        # job launched by hand overlap for moments, so wait briefly instead of failing a run.
+        deadline = time.monotonic() + CONNECT_RETRY_SECONDS
+        while True:
+            try:
+                return duckdb.connect(str(self.path), read_only=self.read_only)
+            except duckdb.IOException:
+                if not self.path.is_file() or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.25)
 
     def initialize(self) -> None:
         with self.connect() as connection:

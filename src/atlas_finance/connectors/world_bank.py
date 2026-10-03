@@ -97,9 +97,7 @@ class WorldBankClient:
                         period=str(item["date"]),
                         value=float(item["value"]),
                         unit=str(item.get("unit") or "source_native"),
-                        source_note=(
-                            str(item["obs_status"]) if item.get("obs_status") else None
-                        ),
+                        source_note=(str(item["obs_status"]) if item.get("obs_status") else None),
                     )
                 )
             except (KeyError, TypeError, ValueError) as exc:

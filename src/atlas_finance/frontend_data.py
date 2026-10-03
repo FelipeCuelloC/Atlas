@@ -81,12 +81,24 @@ class AtlasReadModel:
     def __init__(self, runtime_root: Path) -> None:
         self.runtime_root = runtime_root.resolve()
         self.artifacts_root = self.runtime_root / "artifacts"
+        self._last_monitor: dict[str, object] | None = None
 
     def phase4_status(self) -> dict[str, object]:
         from atlas_finance.phase4_diagnostics import inspect_phase4
 
         now = datetime.now(UTC)
         return inspect_phase4(self.runtime_root, as_of=(now - timedelta(hours=5)).date(), now=now)
+
+    def monitor(self) -> dict[str, object]:
+        from atlas_finance.market_monitor import build_monitor
+        from atlas_finance.runtime import config_root
+
+        payload = _json_safe(build_monitor(self.runtime_root, config_root() / "watchlist.json"))
+        if payload["warehouse"] == "busy" and self._last_monitor is not None:
+            return {**self._last_monitor, "warehouse": "busy"}
+        if payload["warehouse"] == "ok":
+            self._last_monitor = payload
+        return payload
 
     def health(self) -> dict[str, object]:
         warehouse = self.runtime_root / "data" / "atlas.duckdb"

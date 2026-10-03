@@ -472,16 +472,13 @@ def build_historical_cohort(
         & (pl.col("end_date") >= pl.lit(formation_date))
     )
     unambiguous_symbols = (
-        directory.listings.group_by("symbol").len().filter(pl.col("len") == 1)[
-            "symbol"
-        ].to_list()
+        directory.listings.group_by("symbol").len().filter(pl.col("len") == 1)["symbol"].to_list()
     )
     eligible = eligible.filter(pl.col("symbol").is_in(unambiguous_symbols))
     rows = [
         row
         for row in eligible.iter_rows(named=True)
-        if TICKER_PATTERN.fullmatch(str(row["symbol"]))
-        and "-P-" not in str(row["symbol"])
+        if TICKER_PATTERN.fullmatch(str(row["symbol"])) and "-P-" not in str(row["symbol"])
     ]
     if len(rows) < sample_size:
         raise MarketDataResponseError(
@@ -543,9 +540,7 @@ def parse_exact_search(snapshot: SearchSnapshot) -> dict[str, object]:
     }
 
 
-def verify_ticker_metadata(
-    snapshot: MetadataSnapshot, *, feed_as_of: date
-) -> dict[str, object]:
+def verify_ticker_metadata(snapshot: MetadataSnapshot, *, feed_as_of: date) -> dict[str, object]:
     try:
         payload = json.loads(snapshot.raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -567,9 +562,7 @@ def verify_ticker_metadata(
             f"Tiingo metadata lacks required identity fields for {snapshot.ticker}"
         ) from exc
     if ticker != snapshot.ticker or not name or not exchange_code or start_date > end_date:
-        raise MarketDataResponseError(
-            f"Tiingo metadata identity is invalid for {snapshot.ticker}"
-        )
+        raise MarketDataResponseError(f"Tiingo metadata identity is invalid for {snapshot.ticker}")
     is_active = end_date >= feed_as_of
     delisted_marker = description.upper().startswith("DELISTED")
     if is_active and delisted_marker:
@@ -618,9 +611,7 @@ def verified_cohort_to_listing_frames(
         symbol = str(coverage["symbol"])
         verification = by_symbol[symbol]
         if verification.get("exchange_code") not in (None, coverage["exchange"]):
-            raise MarketDataResponseError(
-                f"cohort exchange conflicts with metadata for {symbol}"
-            )
+            raise MarketDataResponseError(f"cohort exchange conflicts with metadata for {symbol}")
         if verification.get("metadata_end_date") not in (None, coverage["end_date"]):
             raise MarketDataResponseError(
                 f"cohort coverage end conflicts with metadata for {symbol}"
@@ -637,9 +628,7 @@ def verified_cohort_to_listing_frames(
                 "asset_type": "Stock",
                 "listing_date": coverage["formation_date"],
                 "delisting_date": (
-                    None
-                    if active
-                    else verification.get("metadata_end_date", coverage["end_date"])
+                    None if active else verification.get("metadata_end_date", coverage["end_date"])
                 ),
                 "status": "active" if active else "delisted",
                 "listing_as_of_date": cohort["end_date"].max(),
@@ -652,9 +641,7 @@ def verified_cohort_to_listing_frames(
             }
         )
     frame = pl.DataFrame(rows, strict=False, infer_schema_length=None)
-    return frame.filter(pl.col("status") == "active"), frame.filter(
-        pl.col("status") == "delisted"
-    )
+    return frame.filter(pl.col("status") == "active"), frame.filter(pl.col("status") == "delisted")
 
 
 def _utc_naive(value: str) -> datetime:

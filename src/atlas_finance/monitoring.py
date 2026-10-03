@@ -293,9 +293,7 @@ def _find_metric(metrics: dict[str, object], metric_id: str) -> dict[str, object
     return None
 
 
-def _undefined_hypothesis(
-    item: dict[str, object], as_of: date, reason: str
-) -> dict[str, object]:
+def _undefined_hypothesis(item: dict[str, object], as_of: date, reason: str) -> dict[str, object]:
     item.update(
         {
             "status": "needs_definition",
