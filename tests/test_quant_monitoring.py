@@ -26,9 +26,7 @@ def _comparison(sharpe: float = 1.0) -> pl.DataFrame:
 def test_monitoring_establishes_baseline_without_claiming_readiness() -> None:
     payload = build_quant_monitoring(
         _comparison(),
-        pl.DataFrame(
-            [{"strategy_id": "strategy_0", "sharpe_zero_risk_free": 0.5}]
-        ),
+        pl.DataFrame([{"strategy_id": "strategy_0", "sharpe_zero_risk_free": 0.5}]),
         fundamental_coverage={"complete_fraction": 0.75},
         previous_run_dir=None,
     )
@@ -45,9 +43,7 @@ def test_monitoring_flags_material_sharpe_degradation(tmp_path: Path) -> None:
 
     payload = build_quant_monitoring(
         _comparison(sharpe=0.2),
-        pl.DataFrame(
-            [{"strategy_id": "strategy_0", "sharpe_zero_risk_free": -0.1}]
-        ),
+        pl.DataFrame([{"strategy_id": "strategy_0", "sharpe_zero_risk_free": -0.1}]),
         fundamental_coverage={"complete_fraction": 0.75},
         previous_run_dir=previous,
     )
@@ -79,9 +75,7 @@ def test_monitoring_flags_capacity_deterioration(tmp_path: Path) -> None:
 
     payload = build_quant_monitoring(
         _comparison(),
-        pl.DataFrame(
-            [{"strategy_id": "strategy_0", "sharpe_zero_risk_free": 0.5}]
-        ),
+        pl.DataFrame([{"strategy_id": "strategy_0", "sharpe_zero_risk_free": 0.5}]),
         fundamental_coverage={"complete_fraction": 0.75},
         previous_run_dir=previous,
         capacity_summary=current_capacity,

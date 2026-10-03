@@ -113,16 +113,16 @@ def test_future_return_changes_do_not_alter_prior_optimization() -> None:
     cutoff = date(2022, 1, 1) + timedelta(days=489)
     columns = ["decision_date", "symbol", "selected", "target_weight"]
 
-    assert baseline.decisions.filter(pl.col("decision_date") <= cutoff).select(columns).equals(
-        shocked.decisions.filter(pl.col("decision_date") <= cutoff).select(columns)
+    assert (
+        baseline.decisions.filter(pl.col("decision_date") <= cutoff)
+        .select(columns)
+        .equals(shocked.decisions.filter(pl.col("decision_date") <= cutoff).select(columns))
     )
 
 
 def test_optimizer_rejects_missing_sector_mapping() -> None:
     config = _optimization_config()
-    invalid = RobustOptimizationConfig(
-        **{**config.__dict__, "sectors": (("AAA", "Technology"),)}
-    )
+    invalid = RobustOptimizationConfig(**{**config.__dict__, "sectors": (("AAA", "Technology"),)})
 
     with pytest.raises(RobustOptimizationError, match="sector mapping"):
         run_walk_forward_optimization(

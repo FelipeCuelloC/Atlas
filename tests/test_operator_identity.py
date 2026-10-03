@@ -55,9 +55,7 @@ def _enroll_risk(tmp_path: Path) -> None:
 def test_distinct_os_bound_roles_become_ready_for_pilot_review(tmp_path: Path) -> None:
     _enroll_risk(tmp_path)
 
-    owner = verify_operator(
-        tmp_path, actor_id="owner-fixture", actor_role="owner", identity=OWNER
-    )
+    owner = verify_operator(tmp_path, actor_id="owner-fixture", actor_role="owner", identity=OWNER)
     risk = verify_operator(
         tmp_path,
         actor_id="risk-fixture",

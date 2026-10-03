@@ -2,16 +2,31 @@
 
 ## Propósito
 
-`atlas serve` expone proyecciones de solo lectura para el frontend. Traduce los artefactos locales
-de Atlas a JSON estable sin permitir que el navegador lea rutas arbitrarias, consulte credenciales,
-modifique datos o invoque trading.
+`atlas serve` expone proyecciones de lectura para el frontend. Traduce los artefactos locales
+de Atlas a JSON estable sin permitir que el navegador lea rutas arbitrarias, consulte credenciales
+o invoque trading. Desde v0.24, un servidor arrancado con `--actions` (o la aplicación de
+escritorio) puede además lanzar un trabajo del catálogo cerrado; ver
+[ADR 0029](adr/0029-operable-terminal.md).
 
 La API usa únicamente la biblioteca estándar de Python, escucha en loopback y no requiere un
 servicio premium. Por defecto vive en `http://127.0.0.1:8765/api`.
 
+## Trabajos y actividad (v0.24)
+
+| Endpoint | Función |
+|---|---|
+| `GET /api/monitor` | Precios, retornos, atraso por ticker y lista de atención |
+| `GET /api/activity` | Trabajo en curso, historial, tareas programadas y catálogo |
+| `GET /api/jobs/{run_id}/log` | Salida de una corrida |
+| `POST /api/jobs/{job_id}/run` | Lanza `prices`, `ops`, `phase4`, `cycle` o `world` |
+
+El `POST` exige el origen del propio terminal y la cabecera `X-Atlas-Action: run`; responde 403 a
+cualquier otra petición, 403 `jobs_disabled` si el servidor es de solo lectura, 404 a un trabajo
+fuera del catálogo y 409 si ya hay uno corriendo. El cuerpo se ignora.
+
 ## Invariantes
 
-- Solo acepta `GET` y `OPTIONS`; `POST` responde `405 read_only`.
+- Acepta `GET`, `OPTIONS` y el único `POST` descrito arriba.
 - Solo puede enlazarse a `127.0.0.1`, `localhost` o `::1`.
 - CORS permite únicamente orígenes locales declarados.
 - Recursos y tablas pertenecen a listas cerradas; ningún parámetro se convierte en una ruta libre.

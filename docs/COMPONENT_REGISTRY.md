@@ -1,47 +1,67 @@
-# Registro inicial de componentes
+# Registro de componentes
 
-Los ZIP descargados son un catálogo de estudio. **No deben descomprimirse todos dentro de Atlas**:
-duplicaría millones de líneas, mezclaría licencias y volvería imposible mantener el proyecto.
+Revisión del 3 de octubre de 2026 sobre los 60 ZIP de `Downloads\GITS` (56 repositorios; cuatro
+están duplicados). De cada uno se leyó la licencia y el README. **Ningún ZIP se descomprime ni se
+copia dentro de Atlas.** Lo que Atlas usa de un proyecto entra por `pip` con un ADR, o se
+reimplementa la técnica con pruebas propias. Por eso los ZIP no hacen falta en disco después de
+esta revisión.
 
-## Adoptar en la base
+## Ya son dependencias
 
-| Componente | Papel | Decisión inicial |
+| Repositorio | Licencia | Uso |
 |---|---|---|
-| DuckDB | consulta analítica local | dependencia directa |
-| Polars | transformaciones columnares | dependencia directa |
-| dlt | ingesta incremental | integrar cuando exista la primera fuente real |
-| EdgarTools | documentos y datos SEC | primer conector empresarial candidato |
-| Docling, Unstructured | extracción de documentos | comparar en un adaptador aislado |
-| Qlib | investigación cuantitativa/ML | laboratorio aislado, no núcleo |
-| skfolio | construcción y riesgo de cartera | segunda ruta vertical |
-| Perspective | terminal de datos en tiempo real | interfaz candidata |
-| Graphiti | grafo temporal con procedencia | prueba de concepto de memoria |
+| duckdb | MIT | almacén analítico; instalado por `pip` |
+| polars | MIT | tablas y CSV; instalado por `pip` |
 
-## Incorporar después mediante adaptadores
+## Técnica que Atlas toma (reimplementada o como dependencia con ADR)
 
-| Dominio | Candidatos | Regla de selección |
+| Repositorio | Licencia | Qué se toma | Dónde aterriza |
+|---|---|---|---|
+| purged-cross-validation | MIT | CV combinatoria purgada con embargo y reconstrucción de trayectorias | laboratorio econométrico: segunda validación además del walk-forward |
+| alphalens-reloaded | Apache-2.0 | coeficiente de información por horizonte, retornos por cuantil, rotación del factor | laboratorio: diagnóstico de cada señal antes de armar cartera |
+| skfolio | BSD-3 | paridad de riesgo jerárquica, covarianzas con contracción, medidas de diversificación | laboratorio: carteras alternativas y panel de diversificación |
+| qlib | MIT | catálogo de factores de precio y volumen; registro de experimentos | laboratorio: familias de señales candidatas |
+| RD-Agent | MIT | ciclo hipótesis, experimento, retroalimentación | fábrica de investigación continua |
+| qanat | MIT | ledger de intentos, refutar primero, auditoría de fugas temporales | registro de experimentos y presupuesto real de pruebas |
+| river | BSD-3 | detectores de deriva en línea (ADWIN, Page-Hinkley) | monitoreo de degradación del modelo |
+| pymc | Apache-2.0 | contracción bayesiana de medias | laboratorio, solo si un estimador simple no basta |
+| OpenBB | Apache-2.0 | catálogo de pruebas econométricas; línea de comandos por función | laboratorio y terminal |
+| TradingAgents | Apache-2.0 | debate a favor y en contra antes de una conclusión | borradores de investigación |
+| edgartools | MIT | formularios 4 (internos) y 13F | etapa de datos; hoy Atlas tiene conector SEC propio |
+| bloomberg-terminal, gloomberb | sin licencia / MIT | densidad, línea de comandos, teclas por pantalla | terminal v0.24; solo ideas, sin código |
+
+## Solo estudio
+
+| Repositorio | Licencia | Motivo |
 |---|---|---|
-| Datos financieros | OpenBB, AKShare, findatapy | cobertura, licencia y estabilidad por fuente |
-| Señales y evaluación | Alphalens Reloaded, purged-cross-validation, vectorbt, River, NeuralForecast, PyMC | evaluación temporal antes de complejidad |
-| Ejecución simulada | LEAN, NautilusTrader | proceso aislado y sin credenciales al inicio |
-| Agentes | TradingAgents, RD-Agent, LangGraph, maestro, daily_stock_analysis | proponen trabajos; no saltan controles |
-| Memoria/búsqueda | Cognee, Qdrant, pgvector | evitar operar dos soluciones equivalentes |
-| Orquestación | Dagster, Temporal | Dagster primero; Temporal solo al distribuir |
-| ML y linaje | MLflow, Evidently, DVC, OpenLineage, Marquez | añadir con experimentos reales |
-| Seguridad | Renovate, Semgrep, Trivy, OSV-Scanner, OpenSSF Scorecard | automatizar en CI por etapas |
-| Referencia visual | worldmonitor, bloomberg-terminal, Maybe, Osiris | inspiración; no heredar arquitectura ciegamente |
-| Formación | Awesome-FDE-Roadmap | guía de capacidades, no dependencia |
+| Financial-Models-Numerical-Methods | AGPL-3.0 | buenos cuadernos de GARCH y Kalman; la licencia impide copiar |
+| LSTM-Neural-Network-for-Time-Series-Prediction | AGPL-3.0 | ídem |
+| stock-prediction-deep-neural-learning | Apache-2.0 | su propio README advierte que predecir precio con LSTM no es evidencia |
+| neuralforecast | Apache-2.0 | útil con cientos de series; con 10 tickers diarios solo añade sobreajuste. Entra a la fábrica cuando el universo crezca, contra la misma barrera |
+| vectorbt | Apache-2.0 + Commons Clause | barridos rápidos; Atlas ya tiene backtest con costos y la cláusula restringe el uso |
+| nautilus_trader, Lean | LGPL-3.0, Apache-2.0 | motores de ejecución con bróker; fuera del alcance de Atlas |
+| worldmonitor, osiris | AGPL-3.0, MIT | tableros de eventos mundiales; ideas de fuentes públicas |
+| daily_stock_analysis | MIT | reporte diario con LLM; el patrón ya existe en los borradores locales |
 
-## Cuarentena o descarte inicial
+## Descartados
 
-- `palantir-java-format` es un formateador Java; no contiene el sistema interno de Palantir.
-- Repositorios sin licencia clara no se copian ni redistribuyen.
-- Proyectos abandonados, con poca actividad o afirmaciones extraordinarias requieren evaluación
-  aislada y evidencia antes de entrar al producto.
-- Código AGPL debe revisarse según la forma de distribución y despliegue antes de integrarse.
+| Repositorio | Motivo |
+|---|---|
+| stockpredictionai, StockPredictionRNN, IntroNeuralNetworks | tutoriales de 2016 a 2019 sin validación fuera de muestra; uno sin licencia |
+| FinceptTerminal | AGPL más licencia comercial, e incluye envío de órdenes |
+| maybe | finanzas personales, AGPL, sin mantenimiento |
+| akshare | datos de mercados chinos |
+| findatapy, realtime-newsapi | envoltorios de fuentes de pago o sin valor añadido sobre los conectores actuales |
+| union, dagster, temporal, dlt | orquestación para equipos y clústeres; una laptop con tres tareas programadas no la necesita |
+| mlflow, dvc, OpenLineage, marquez, evidently | seguimiento de experimentos y linaje como servicio; el ledger encadenado de Atlas cubre lo necesario |
+| qdrant, pgvector, cognee, graphiti, unstructured, docling | búsqueda vectorial y extracción de documentos; la búsqueda exacta sobre fragmentos SEC basta hoy |
+| langgraph, maestro | orquestación de agentes; Atlas usa un worker local acotado |
+| perspective | rejilla WebAssembly para datos en streaming; Atlas no tiene streaming |
+| trivy, semgrep, osv-scanner, scorecard, renovate | herramientas de seguridad para CI; se usan como servicio, no como código |
+| Awesome-FDE-Roadmap | lista de lectura |
 
-Cada adopción futura requiere un ADR con: problema, alternativas, licencia, costo operativo,
-superficie de seguridad, prueba de salida y criterio de éxito.
+Reglas que no cambian: un repositorio sin licencia no se copia; el código AGPL no entra; cada
+dependencia nueva requiere un ADR con licencia, costo y superficie de seguridad.
 
 ## Componentes internos ya medidos
 

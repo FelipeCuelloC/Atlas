@@ -50,9 +50,7 @@ def _runtime(root: Path) -> Path:
                 "work_task_completed": False,
                 "recommendation": None,
                 "input_fragment_ids": ["fragment-1"],
-                "observations": [
-                    {"text": "A cited statement.", "fragment_ids": ["fragment-1"]}
-                ],
+                "observations": [{"text": "A cited statement.", "fragment_ids": ["fragment-1"]}],
             }
         ],
     )

@@ -113,11 +113,15 @@ def test_tiingo_rejects_provider_errors_and_invalid_rows(
 
 
 def test_tiingo_cache_rejects_tampered_snapshot(tmp_path: Path) -> None:
-    snapshot = TiingoClient(
-        tmp_path,
-        api_key="test-token",
-        transport=lambda *_: _eod_json(),
-    ).fetch_daily("AAPL").snapshot
+    snapshot = (
+        TiingoClient(
+            tmp_path,
+            api_key="test-token",
+            transport=lambda *_: _eod_json(),
+        )
+        .fetch_daily("AAPL")
+        .snapshot
+    )
     snapshot.path.write_text("[]", encoding="utf-8")
 
     with pytest.raises(MarketDataResponseError, match="hash verification"):

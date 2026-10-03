@@ -113,3 +113,13 @@ riesgo y las revisiones humanas. Cualquier implementación de bróker permanece 
 - [x] Recapturas económicas verificadas, exclusión de entrada y append sin reemplazar bytes.
 - [x] Frescura de evidencia contrastada con puntas de ledgers y huellas del mercado observado.
 
+## Operación desde el terminal
+
+- [x] v0.23: aplicación de escritorio sobre el runtime existente (`docs/STAGE_23.md`).
+- [x] v0.24: terminal operable con actividad visible, trabajos lanzables y monitor en vivo
+  (`docs/STAGE_24.md`).
+- [ ] Laboratorio econométrico y registro de experimentos con presupuesto real de pruebas.
+- [ ] Fábrica de investigación continua mientras la aplicación esté abierta.
+- [ ] Carril de código en ramas para revisión humana, apagado por defecto.
+- [ ] Universo más amplio para regresiones de corte transversal.
+

@@ -62,9 +62,7 @@ def test_capacity_uses_only_liquidity_available_by_decision_date() -> None:
         config=_config(),
     )
 
-    assert first.trades["trailing_adv_usd"].to_list() == second.trades[
-        "trailing_adv_usd"
-    ].to_list()
+    assert first.trades["trailing_adv_usd"].to_list() == second.trades["trailing_adv_usd"].to_list()
     assert (first.trades["adv_as_of_date"] <= first.trades["decision_date"]).all()
     assert first.payload["automatic_aum"] is None
     assert first.payload["recommendation"] is None
@@ -83,9 +81,7 @@ def test_participation_scales_linearly_with_aum() -> None:
 def test_zero_volume_is_insufficient_liquidity_not_infinite_capacity() -> None:
     features = _features().with_columns(pl.lit(0).alias("volume"))
 
-    result = analyze_capacity(
-        features, trades_by_strategy={"factor": _trades()}, config=_config()
-    )
+    result = analyze_capacity(features, trades_by_strategy={"factor": _trades()}, config=_config())
 
     assert set(result.trades["status"].to_list()) == {"insufficient_adv"}
     assert result.trades["participation_rate"].null_count() == result.trades.height

@@ -242,22 +242,25 @@ def _attention(
         )
 
     operations = _latest_summary(artifacts / "operations", "ops-")
-    if operations.get("status") == "blocked":
+    ops_status = operations.get("status")
+    if ops_status in {"blocked", "degraded"}:
+        blocked = ops_status == "blocked"
         alerts_path = artifacts / "operations" / str(operations.get("run_id")) / "alerts.json"
         try:
             alerts = json.loads(alerts_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             alerts = []
         detail = "; ".join(str(alert.get("message")) for alert in alerts if isinstance(alert, dict))
+        state = "quedó bloqueado" if blocked else "terminó con avisos"
         items.append(
             {
-                "severity": "critical",
-                "code": "ops_blocked",
+                "severity": "critical" if blocked else "warning",
+                "code": f"ops_{ops_status}",
                 "message": (
-                    f"El último ciclo de operación ({operations.get('as_of')}) quedó bloqueado"
+                    f"El último ciclo de operación ({operations.get('as_of')}) {state}"
                     + (f": {detail}" if detail else ".")
                 ),
-                "job": "cycle",
+                "job": "cycle" if blocked else None,
             }
         )
 

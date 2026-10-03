@@ -31,9 +31,7 @@ def test_listing_client_archives_hashes_and_never_persists_api_key(tmp_path: Pat
         seen.update(url=url, headers=headers, timeout=timeout)
         return _csv("delisted")
 
-    client = AlphaVantageListingClient(
-        tmp_path, api_key="secret-listing-key", transport=transport
-    )
+    client = AlphaVantageListingClient(tmp_path, api_key="secret-listing-key", transport=transport)
     bundle = client.fetch(state="delisted", as_of_date=date(2026, 8, 22))
 
     assert bundle.listings.row(0, named=True)["delisting_date"] == date(2020, 3, 20)

@@ -67,8 +67,7 @@ def _runtime_fixture(root: Path) -> Path:
         encoding="utf-8",
     )
     (research / "evidence.csv").write_text(
-        "observed_at,concept,value\n"
-        "2026-01-01T00:00:00+00:00,Revenue,100\n",
+        "observed_at,concept,value\n2026-01-01T00:00:00+00:00,Revenue,100\n",
         encoding="utf-8",
     )
     quant = root / "artifacts" / "quant" / RUN_ID
@@ -131,8 +130,7 @@ def _runtime_fixture(root: Path) -> Path:
         encoding="utf-8",
     )
     (quant / "capacity_summary.csv").write_text(
-        "strategy_id,aum_usd,status,max_participation_rate\n"
-        "fixture_factor,100000,complete,0.001\n",
+        "strategy_id,aum_usd,status,max_participation_rate\nfixture_factor,100000,complete,0.001\n",
         encoding="utf-8",
     )
     (quant / "statistical_evidence_summary.csv").write_text(
@@ -256,9 +254,7 @@ def _runtime_fixture(root: Path) -> Path:
         ],
     )
     _write_json(world_agents / "evidence_packages.json", [{"agent_id": "geopolitical_risk"}])
-    _write_json(
-        world_agents / "audit.json", {"status": "complete", "blocking_checks_passed": True}
-    )
+    _write_json(world_agents / "audit.json", {"status": "complete", "blocking_checks_passed": True})
     _write_json(world_agents / "manifest.json", {"artifact_sha256": {}})
     _write_json(
         root / "artifacts" / "audits" / "audit-stage2-20260101Z" / "audit.json",
@@ -553,9 +549,7 @@ def _runtime_fixture(root: Path) -> Path:
                 "status": "draft_unreviewed",
                 "model": "qwen3:4b",
                 "overview": "A local cited draft.",
-                "observations": [
-                    {"text": "A cited observation.", "fragment_ids": ["fragment-1"]}
-                ],
+                "observations": [{"text": "A cited observation.", "fragment_ids": ["fragment-1"]}],
                 "questions": [],
                 "review_status": "pending_human_review",
                 "human_review_required": True,

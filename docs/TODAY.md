@@ -1,5 +1,11 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 24 · Atlas v0.24 · Terminal operable
+
+Definición de terminado y evidencia en `docs/STAGE_24.md`: el terminal dice si Atlas trabaja o
+está quieto, lanza los cinco trabajos del catálogo, muestra su salida y no usa datos de
+demostración.
+
 ## Etapa 23 · Atlas v0.23 · Aplicación de escritorio
 
 Definición de terminado y evidencia en `docs/STAGE_23.md`: la API sirve el terminal, el

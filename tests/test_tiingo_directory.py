@@ -104,9 +104,7 @@ def test_search_verifier_never_persists_token_and_maps_active_status(tmp_path: P
     assert secret not in snapshot.url
     assert secret not in snapshot.path.read_text("utf-8")
     assert secret not in (snapshot.path.parent / "latest.meta.json").read_text("utf-8")
-    offline, cached = TiingoSearchClient(tmp_path, api_key=None).fetch_exact(
-        "BBB", offline=True
-    )
+    offline, cached = TiingoSearchClient(tmp_path, api_key=None).fetch_exact("BBB", offline=True)
     assert offline == result
     assert cached.cache_hit is True
 

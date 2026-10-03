@@ -130,9 +130,7 @@ def _write_research_question(runtime_root: Path) -> str:
     research = runtime_root / "artifacts" / "research" / "AAPL" / "research-AAPL-fixture"
     research.mkdir(parents=True)
     (research / "summary.json").write_text(
-        json.dumps(
-            {"as_of": "2026-08-22", "ticker": "AAPL", "open_questions": [question]}
-        ),
+        json.dumps({"as_of": "2026-08-22", "ticker": "AAPL", "open_questions": [question]}),
         encoding="utf-8",
     )
     fragment = EvidenceFragment(
@@ -248,11 +246,14 @@ def test_operations_cycle_is_audited_and_idempotent_for_unchanged_inputs(
     assert second.run_id == first.run_id
     assert second.idempotent_replay is True
     assert second.summary["idempotent_replay"] is True
-    assert len(
-        (tmp_path / "state" / "research_operations.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    ) == 1
+    assert (
+        len(
+            (tmp_path / "state" / "research_operations.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+        == 1
+    )
     assert (first.artifact_dir / "manifest.json").is_file()
     assert (tmp_path / "state" / "research_operations_heartbeat.json").is_file()
 
@@ -284,9 +285,10 @@ def test_operations_integrates_empty_shadow_book_without_creating_orders(tmp_pat
         "shadow_portfolio",
     ]
     audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
-    assert next(check for check in audit["checks"] if check["id"] == "shadow_orders_absent")[
-        "passed"
-    ] is True
+    assert (
+        next(check for check in audit["checks"] if check["id"] == "shadow_orders_absent")["passed"]
+        is True
+    )
 
 
 def test_operations_integrates_empty_decision_journal_without_a_conclusion(
@@ -318,9 +320,12 @@ def test_operations_integrates_empty_decision_journal_without_a_conclusion(
         "decision_journal",
     ]
     audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
-    assert next(check for check in audit["checks"] if check["id"] == "decision_conclusion_absent")[
-        "passed"
-    ] is True
+    assert (
+        next(check for check in audit["checks"] if check["id"] == "decision_conclusion_absent")[
+            "passed"
+        ]
+        is True
+    )
 
 
 def test_operations_builds_proposal_only_work_queue_after_decision_journal(
@@ -355,9 +360,12 @@ def test_operations_builds_proposal_only_work_queue_after_decision_journal(
         "research_work_queue",
     ]
     audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
-    assert next(
-        check for check in audit["checks"] if check["id"] == "work_queue_execution_absent"
-    )["passed"] is True
+    assert (
+        next(check for check in audit["checks"] if check["id"] == "work_queue_execution_absent")[
+            "passed"
+        ]
+        is True
+    )
 
 
 def test_operations_creates_local_drafts_without_accepting_or_completing_tasks(
@@ -419,11 +427,12 @@ def test_operations_creates_local_drafts_without_accepting_or_completing_tasks(
         "local_research_drafts",
     ]
     audit = json.loads((outcome.artifact_dir / "audit.json").read_text(encoding="utf-8"))
-    assert next(
-        check
-        for check in audit["checks"]
-        if check["id"] == "research_drafts_human_review_only"
-    )["passed"] is True
+    assert (
+        next(
+            check for check in audit["checks"] if check["id"] == "research_drafts_human_review_only"
+        )["passed"]
+        is True
+    )
 
 
 def test_invalid_forward_ledger_blocks_quant_and_preserves_diagnostics(tmp_path: Path) -> None:

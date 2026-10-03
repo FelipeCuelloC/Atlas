@@ -112,12 +112,8 @@ def test_verified_delisting_exit_liquidates_after_terminal_return() -> None:
         transaction_cost_bps=10.0,
         exit_events=exits,
     )
-    terminal = result.equity.filter(pl.col("date") == date(2026, 1, 3)).row(
-        0, named=True
-    )
-    after_exit = result.equity.filter(pl.col("date") == date(2026, 1, 4)).row(
-        0, named=True
-    )
+    terminal = result.equity.filter(pl.col("date") == date(2026, 1, 3)).row(0, named=True)
+    after_exit = result.equity.filter(pl.col("date") == date(2026, 1, 4)).row(0, named=True)
     forced = result.trades.filter(pl.col("event_type") == "forced_delisting_exit").row(
         0, named=True
     )

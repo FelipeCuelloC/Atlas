@@ -65,7 +65,7 @@ footer { padding: 3px 10px; border-top: 1px solid var(--line); color: var(--dim)
 
 /* Layout */
 .grid { display: grid; gap: 8px; align-items: start; }
-.monitor-grid { grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr); }
+.monitor-grid { grid-template-columns: minmax(0, 2.8fr) minmax(300px, 1fr); }
 .two-grid, .company-grid, .quant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .span-2, .ticker-row { grid-column: 1 / -1; }
 .stack { display: grid; gap: 8px; }
@@ -91,6 +91,8 @@ table.data { width: 100%; border-collapse: collapse; font-family: var(--mono); f
 .data .left { text-align: left; }
 .data .wrap { white-space: normal; font-family: "Segoe UI", system-ui, sans-serif; }
 .data td.left .dim { font-family: "Segoe UI", system-ui, sans-serif; font-size: 11.5px; }
+.monitor-grid td.left .dim { display: inline-block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.monitor-grid .data th, .monitor-grid .data td { padding: 3px 6px; }
 .data.clickable th { cursor: pointer; user-select: none; }
 .data.clickable tbody tr { cursor: pointer; }
 .data tbody tr:hover, .data tr.selected { background: #1c1a12; }

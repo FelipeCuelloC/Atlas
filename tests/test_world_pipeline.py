@@ -87,9 +87,7 @@ def _config() -> dict[str, object]:
     return {
         "schema_version": 1,
         "policy": "research_only_temporal_world_graph_v1",
-        "companies": [
-            {"ticker": "AAPL", "name": "Apple", "qid": "Q312", "country_iso3": "USA"}
-        ],
+        "companies": [{"ticker": "AAPL", "name": "Apple", "qid": "Q312", "country_iso3": "USA"}],
         "countries": [
             {
                 "name": "United States",
@@ -210,9 +208,7 @@ def _comtrade_transport(calls: list[tuple[str, str]]):
                     "flowCode": "M",
                     "cmdCode": "8542",
                     "classificationCode": "H6",
-                    "primaryValue": (
-                        1_000_000_000.0 if partner == 0 else 250_000_000.0
-                    ),
+                    "primaryValue": (1_000_000_000.0 if partner == 0 else 250_000_000.0),
                     "cifvalue": 1_000_000_000.0 if partner == 0 else 250_000_000.0,
                     "fobvalue": 950_000_000.0 if partner == 0 else 237_500_000.0,
                     "isReported": True,

@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.23.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.24.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,7 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 3 de octubre de 2026 · Atlas v0.23.0**
+**Corte del estado: 3 de octubre de 2026 · Atlas v0.24.0**
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -93,7 +93,7 @@ posición. La cuarentena de pronósticos y el ciclo de vida de las cuentas paper
 | Agentes locales | Borradores Ollama sobre evidencia sellada y citas verificadas | No aceptan tareas, cambian código ni se autoevalúan |
 | Inteligencia mundial | Grafo temporal, comercio, eventos y caminos explicables de exposición | La presión es diagnóstica; no es probabilidad ni señal |
 | Operación paper | Continuidad, reconciliación independiente, límites, kill switch y separación de roles | El máximo estado es `review_ready_execution_disabled` |
-| Terminal local | Control Center, empresas, evidencia, Quant Lab, World Intelligence y operaciones | API de solo lectura y disponible únicamente en loopback |
+| Terminal local | Control Center, empresas, evidencia, Quant Lab, World Intelligence y operaciones | API solo en loopback; lanza únicamente los cinco trabajos del catálogo |
 
 El piloto empresarial inicial cubre **AAPL, MSFT, GOOGL, AMZN, META, NVDA, COST, HD, UNH y CAT**.
 Se excluyeron deliberadamente bancos, aseguradoras financieras y REITs hasta contar con contratos
@@ -108,7 +108,7 @@ sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPAN
 - No suma eventos correlacionados como probabilidades independientes.
 - No permite que un LLM apruebe su propio trabajo.
 - No sustituye sesiones omitidas por backfill para aparentar madurez.
-- No puede conectarse a un bróker ni custodiar capital en v0.23.
+- No puede conectarse a un bróker ni custodiar capital en v0.24.
 
 ## Arquitectura
 
@@ -327,8 +327,9 @@ Después de poblar la caché, los flujos aceptan `-Offline`. Consulta los contra
 ```
 
 Crea el acceso directo **Atlas** en el Escritorio y el menú Inicio. La aplicación abre una
-ventana propia sobre el runtime existente; es terminal y API de lectura, no ejecuta ciclos.
-Detalle en la [etapa 23](docs/STAGE_23.md).
+ventana propia sobre el runtime existente. Desde v0.24 dice si Atlas está trabajando o quieto y
+lanza los ciclos (datos, quant, Fase 4, mundo) con un botón o con `run <trabajo>`; ver la
+[etapa 24](docs/STAGE_24.md) y la [etapa 23](docs/STAGE_23.md).
 
 ### Terminal local en desarrollo
 
@@ -345,18 +346,18 @@ En otra:
 .\scripts\run-frontend.ps1
 ```
 
-Abre `http://127.0.0.1:5173/#/overview`. La interfaz consume
-`http://127.0.0.1:8765/api`, una API de solo lectura que escucha exclusivamente en la laptop. Si la
-API no está disponible, el frontend lo identifica claramente como modo demo.
+Abre `http://127.0.0.1:5173/`. La interfaz consume `http://127.0.0.1:8765/api`, que escucha
+exclusivamente en la laptop. Si la API no responde, cada panel muestra el error; no hay datos de
+demostración.
 
 Vistas principales:
 
-- **Overview:** salud, cobertura y estado general.
-- **Companies:** expedientes empresariales y evidencia.
-- **Evidence:** tesis, documentos y Decision Journal.
-- **Quant:** experimentos, capacidad, estadística e impacto.
-- **World:** grafo, eventos, comercio, exposición y agentes.
-- **Operations:** automatización, cartera sombra y compuerta de Fase 4.
+- **Monitor:** watchlist con retornos, volatilidad, atraso de datos, lista de atención y tareas nocturnas.
+- **Empresa:** precio, escenarios frente al cierre, ratios SEC por periodo y búsqueda en presentaciones.
+- **Quant:** torneo por estrategia (en muestra, fuera de muestra, deflactado, costo alto), curvas y pronósticos sellados.
+- **Fase 4:** compuerta de promoción, diagnóstico y sesiones por pronóstico.
+- **Mundo:** presión por entidad, eventos, comercio y propuestas de los agentes.
+- **Trabajos:** catálogo lanzable, salida en vivo, historial y pendientes de investigación.
 
 Consulta el [contrato de la API](docs/LOCAL_API_CONTRACT.md) y la
 [guía del frontend](frontend/README.md).

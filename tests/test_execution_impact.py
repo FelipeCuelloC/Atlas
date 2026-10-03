@@ -86,9 +86,7 @@ def test_execution_impact_models_spread_sqrt_impact_and_intraday_buckets() -> No
     )
     costs = {
         row["scenario_id"]: row["mean_expected_cost_bps"]
-        for row in result.summary.filter(pl.col("aum_usd") == 100_000.0).iter_rows(
-            named=True
-        )
+        for row in result.summary.filter(pl.col("aum_usd") == 100_000.0).iter_rows(named=True)
     }
     assert costs["stress"] > costs["base"]
 
@@ -116,8 +114,7 @@ def test_future_volume_does_not_change_prior_execution_estimate() -> None:
     ]
     assert first.trade_scenarios.select(columns).equals(second.trade_scenarios.select(columns))
     assert (
-        first.trade_scenarios["market_state_as_of_date"]
-        <= first.trade_scenarios["decision_date"]
+        first.trade_scenarios["market_state_as_of_date"] <= first.trade_scenarios["decision_date"]
     ).all()
 
 

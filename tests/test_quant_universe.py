@@ -98,9 +98,7 @@ def test_current_snapshot_is_explicitly_backfilled_not_survivorship_controlled(
         ],
     )
     contract = load_universe_contract(path)
-    features = pl.DataFrame(
-        {"date": [date(2000, 1, 1)], "symbol": ["AAA"], "value": [1.0]}
-    )
+    features = pl.DataFrame({"date": [date(2000, 1, 1)], "symbol": ["AAA"], "value": [1.0]})
 
     result = apply_universe_membership(features, contract=contract).row(0, named=True)
 

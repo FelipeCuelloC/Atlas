@@ -321,6 +321,11 @@ class JobManager:
         # The frozen desktop shell must not leak its own interpreter paths into the child.
         for name in ("PYTHONHOME", "PYTHONPATH"):
             environment.pop(name, None)
+        if getattr(sys, "frozen", False) and sys.platform == "win32":
+            import ctypes
+
+            # PyInstaller points the DLL search path at its bundle; children inherit it.
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
         try:
             completed = subprocess.run(  # noqa: S603 - argv comes from the closed catalogue
                 argv,

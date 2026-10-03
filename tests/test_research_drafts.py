@@ -104,9 +104,7 @@ def _runtime(root: Path, *, future_evidence: bool = False) -> tuple[Path, str]:
             _fragment(
                 "fragment-equity",
                 observed_at=(
-                    "2026-08-23T00:00:00+00:00"
-                    if future_evidence
-                    else "2026-08-21T12:00:00+00:00"
+                    "2026-08-23T00:00:00+00:00" if future_evidence else "2026-08-21T12:00:00+00:00"
                 ),
             ),
             _fragment("fragment-risk", text="Risk factors are described separately."),

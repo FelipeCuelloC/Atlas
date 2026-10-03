@@ -71,9 +71,7 @@ def test_snapshot_respects_knowledge_time_and_relation_validity() -> None:
     expired = graph.snapshot(instant("2027-01-01T00:00:00Z"))
 
     assert before_knowledge.entities == ()
-    assert [record.relation_id for record in visible.relations] == [
-        "relation:atlas_colombia"
-    ]
+    assert [record.relation_id for record in visible.relations] == ["relation:atlas_colombia"]
     assert expired.relations == ()
 
 

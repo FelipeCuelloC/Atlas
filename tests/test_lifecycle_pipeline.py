@@ -124,8 +124,7 @@ def test_lifecycle_ingestion_materializes_verified_historical_contract(
                 "expected_symbols": expected_symbols,
                 "maximum_exit_gap_days": 2,
                 "sectors": {
-                    symbol: f"Sector {index}"
-                    for index, symbol in enumerate(expected_symbols)
+                    symbol: f"Sector {index}" for index, symbol in enumerate(expected_symbols)
                 },
             }
         ),
@@ -157,9 +156,7 @@ def test_lifecycle_ingestion_materializes_verified_historical_contract(
                 "asset_type": "Stock",
                 "is_active": active,
                 "metadata_start_date": date(2010, 1, 1),
-                "metadata_end_date": (
-                    date(2020, 1, 10) if active else date(2020, 1, 5)
-                ),
+                "metadata_end_date": (date(2020, 1, 10) if active else date(2020, 1, 5)),
                 "exchange_code": "NASDAQ" if ticker == "BBB" else "NYSE",
                 "delisted_marker": not active,
                 "observed_at": datetime(2026, 1, 1),
