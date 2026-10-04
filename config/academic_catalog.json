@@ -1,0 +1,537 @@
+{
+  "schema_version": 1,
+  "policy_version": 1,
+  "papers": [
+    {
+      "paper_id": "markowitz-1952",
+      "title": "Portfolio Selection",
+      "authors": [
+        "Harry Markowitz"
+      ],
+      "year": 1952,
+      "identifier": "10.1111/j.1540-6261.1952.tb01525.x",
+      "source_url": "https://doi.org/10.1111/j.1540-6261.1952.tb01525.x",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Diversificación mediante medias, varianzas y covarianzas.",
+      "limits": [
+        "Supone que esos parámetros describen el problema; estimarlos introduce error."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Diversificación mediante medias, varianzas y covarianzas."
+        }
+      ],
+      "pdf_url": null,
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "ohlson-1995",
+      "title": "Earnings, Book Values, and Dividends in Equity Valuation",
+      "authors": [
+        "James A. Ohlson"
+      ],
+      "year": 1995,
+      "identifier": "10.1111/j.1911-3846.1995.tb00461.x",
+      "source_url": "https://doi.org/10.1111/j.1911-3846.1995.tb00461.x",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Relaciona valor patrimonial, resultados y dividendos bajo supuestos contables y de dinámica de información.",
+      "limits": [
+        "Requiere verificar clean surplus y supuestos; un ratio aislado no determina valor."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Relaciona valor patrimonial, resultados y dividendos bajo supuestos contables y de dinámica de información."
+        }
+      ],
+      "pdf_url": null,
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "fama-french-1993",
+      "title": "Common Risk Factors in the Returns on Stocks and Bonds",
+      "authors": [
+        "Eugene F. Fama",
+        "Kenneth R. French"
+      ],
+      "year": 1993,
+      "identifier": "10.1016/0304-405X(93)90023-5",
+      "source_url": "https://www.sciencedirect.com/science/article/pii/0304405X93900235",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Factores comunes ayudan a describir retornos de acciones y bonos.",
+      "limits": [
+        "Exposición a factores no demuestra alfa ni superioridad futura."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Factores comunes ayudan a describir retornos de acciones y bonos."
+        }
+      ],
+      "pdf_url": null,
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "harvey-liu-zhu-2016",
+      "title": "… and the Cross-Section of Expected Returns",
+      "authors": [
+        "Campbell R. Harvey",
+        "Yan Liu",
+        "Heqing Zhu"
+      ],
+      "year": 2016,
+      "identifier": "10.1093/rfs/hhv059",
+      "source_url": "https://www.nber.org/papers/w20592",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "La búsqueda de muchos factores exige controles más exigentes de significancia.",
+      "limits": [
+        "Contar intentos conocidos no reconstruye toda la distribución de la búsqueda."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "La búsqueda de muchos factores exige controles más exigentes de significancia."
+        }
+      ],
+      "pdf_url": "https://www.nber.org/system/files/working_papers/w20592/w20592.pdf",
+      "pdf_version": "working_paper",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "bollerslev-1986",
+      "title": "Generalized Autoregressive Conditional Heteroskedasticity",
+      "authors": [
+        "Tim Bollerslev"
+      ],
+      "year": 1986,
+      "identifier": "10.1016/0304-4076(86)90063-1",
+      "source_url": "https://doi.org/10.1016/0304-4076%2886%2990063-1",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "La varianza condicional depende de innovaciones y varianzas pasadas.",
+      "limits": [
+        "Volatilidad condicional no predice automáticamente la dirección del retorno."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "La varianza condicional depende de innovaciones y varianzas pasadas."
+        }
+      ],
+      "pdf_url": null,
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "gneiting-raftery-2007",
+      "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+      "authors": [
+        "Tilmann Gneiting",
+        "Adrian E. Raftery"
+      ],
+      "year": 2007,
+      "identifier": "10.1198/016214506000001437",
+      "source_url": "https://sites.stat.washington.edu/people/raftery/Research/PDF/Gneiting2007jasa.pdf",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Las reglas de puntuación propias permiten evaluar pronósticos probabilísticos.",
+      "limits": [
+        "Buen score agregado no asegura calibración por subgrupo ni utilidad financiera."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Las reglas de puntuación propias permiten evaluar pronósticos probabilísticos."
+        }
+      ],
+      "pdf_url": "https://sites.stat.washington.edu/people/raftery/Research/PDF/Gneiting2007jasa.pdf",
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "acemoglu-network-2012",
+      "title": "The Network Origins of Aggregate Fluctuations",
+      "authors": [
+        "Daron Acemoglu",
+        "Vasco M. Carvalho",
+        "Asuman Ozdaglar",
+        "Alireza Tahbaz-Salehi"
+      ],
+      "year": 2012,
+      "identifier": "10.3982/ECTA9623",
+      "source_url": "https://doi.org/10.3982/ECTA9623",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Las redes de producción pueden transmitir perturbaciones y afectar fluctuaciones agregadas.",
+      "limits": [
+        "La topología de noticias no identifica coeficientes input-output."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Las redes de producción pueden transmitir perturbaciones y afectar fluctuaciones agregadas."
+        }
+      ],
+      "pdf_url": "https://economics.mit.edu/sites/default/files/publications/The%20Network%20Origins%20of%20Aggregate%20Fluctuations.pdf",
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "gilchrist-zakrajsek-2012",
+      "title": "Credit Spreads and Business Cycle Fluctuations",
+      "authors": [
+        "Simon Gilchrist",
+        "Egon Zakrajšek"
+      ],
+      "year": 2012,
+      "identifier": "10.1257/aer.102.4.1692",
+      "source_url": "https://www.aeaweb.org/articles?id=10.1257/aer.102.4.1692",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Los spreads aportan información sobre condiciones de crédito y actividad.",
+      "limits": [
+        "La relación debe replicarse con datos temporales; no entrega directamente una probabilidad de recesión."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Los spreads aportan información sobre condiciones de crédito y actividad."
+        }
+      ],
+      "pdf_url": "https://www.nber.org/system/files/working_papers/w17021/w17021.pdf",
+      "pdf_version": "working_paper",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "stock-watson-2002",
+      "title": "Forecasting Using Principal Components From a Large Number of Predictors",
+      "authors": [
+        "James H. Stock",
+        "Mark W. Watson"
+      ],
+      "year": 2002,
+      "identifier": "10.1198/016214502388618960",
+      "source_url": "https://www.princeton.edu/~mwatson/papers/Stock_Watson_JASA_2002.pdf",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Componentes principales resumen muchos predictores para pronosticar series.",
+      "limits": [
+        "Hay que evaluar factores y elección de variables sin información futura."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Componentes principales resumen muchos predictores para pronosticar series."
+        }
+      ],
+      "pdf_url": "https://www.princeton.edu/~mwatson/papers/Stock_Watson_JASA_2002.pdf",
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "cochrane-2011",
+      "title": "Discount Rates",
+      "authors": [
+        "John H. Cochrane"
+      ],
+      "year": 2011,
+      "identifier": "10.1111/j.1540-6261.2011.01671.x",
+      "source_url": "https://www.nber.org/papers/w16972",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Flujos esperados y tasas de descuento son vías distintas para interpretar precios.",
+      "limits": [
+        "Una noticia no tiene un efecto único sin especificar la vía y el modelo."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Flujos esperados y tasas de descuento son vías distintas para interpretar precios."
+        }
+      ],
+      "pdf_url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf",
+      "pdf_version": "working_paper",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "angrist-pischke-2010",
+      "title": "The Credibility Revolution in Empirical Economics: How Better Research Design Is Taking the Con out of Econometrics",
+      "authors": [
+        "Joshua D. Angrist",
+        "Jörn-Steffen Pischke"
+      ],
+      "year": 2010,
+      "identifier": "10.1257/jep.24.2.3",
+      "source_url": "https://www.aeaweb.org/articles?id=10.1257/jep.24.2.3",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "El diseño de investigación y la identificación sustentan afirmaciones causales.",
+      "limits": [
+        "Correlación o precedencia temporal no bastan para identificar causalidad."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "El diseño de investigación y la identificación sustentan afirmaciones causales."
+        }
+      ],
+      "pdf_url": "https://www.nber.org/system/files/working_papers/w15794/w15794.pdf",
+      "pdf_version": "working_paper",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "lucas-1976",
+      "title": "Econometric Policy Evaluation: A Critique",
+      "authors": [
+        "Robert E. Lucas Jr."
+      ],
+      "year": 1976,
+      "identifier": "10.1016/S0167-2231(76)80003-6",
+      "source_url": "https://doi.org/10.1016/S0167-2231%2876%2980003-6",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Las relaciones estimadas pueden variar cuando cambia el régimen de política.",
+      "limits": [
+        "No tratar parámetros históricos como leyes invariantes."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Las relaciones estimadas pueden variar cuando cambia el régimen de política."
+        }
+      ],
+      "pdf_url": null,
+      "pdf_version": "author_hosted_copy",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    },
+    {
+      "paper_id": "croushore-stark-2001",
+      "title": "A Real-Time Data Set for Macroeconomists",
+      "authors": [
+        "Dean Croushore",
+        "Tom Stark"
+      ],
+      "year": 2001,
+      "identifier": "10.1016/S0304-4076(01)00072-0",
+      "source_url": "https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/real-time-data-set-for-macroeconomists",
+      "publication_type": "peer_reviewed",
+      "editorial_status": "unknown",
+      "editorial_source": null,
+      "editorial_checked_at": null,
+      "metadata_checked_at": "2026-10-04",
+      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "evaluation": {
+        "recognition": "pending",
+        "method": "pending",
+        "reproducibility": "pending",
+        "independent_evidence": "pending",
+        "robustness": "pending",
+        "applicability": "pending"
+      },
+      "review_status": "candidate",
+      "review_origin": "assistant_proposal",
+      "summary": "Las versiones de datos disponibles en cada fecha importan para evaluación y pronóstico.",
+      "limits": [
+        "Los datos revisados actuales no equivalen a datos disponibles en tiempo real."
+      ],
+      "claims": [
+        {
+          "claim_id": "core",
+          "text": "Las versiones de datos disponibles en cada fecha importan para evaluación y pronóstico."
+        }
+      ],
+      "pdf_url": "https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/1999/wp99-4.pdf",
+      "pdf_version": "working_paper",
+      "rights_status": "private_access_check_pending",
+      "redistribution_license": null
+    }
+  ]
+}

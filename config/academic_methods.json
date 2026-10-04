@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "methods": [
+    {
+      "method_id": "temporal-data",
+      "module": "monitor",
+      "name": "Datos disponibles en el tiempo",
+      "claim": "Archivar versiones y disponibilidad antes de evaluar una decisión.",
+      "implementation_status": "implemented",
+      "validation_status": "not_replicated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "La ingesta debe conservar observación, ajustes y corte temporal."
+      ],
+      "references": [
+        {
+          "paper_id": "croushore-stark-2001",
+          "claim_id": "core",
+          "relation": "limits",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "accounting-valuation",
+      "module": "company",
+      "name": "Escenarios de valoración",
+      "claim": "Escenarios ligados a supuestos contables y costo de capital.",
+      "implementation_status": "conceptual_link",
+      "validation_status": "not_replicated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Atlas usa sus propios escenarios; no es una réplica de Ohlson."
+      ],
+      "references": [
+        {
+          "paper_id": "ohlson-1995",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "diversification",
+      "module": "quant",
+      "name": "Diversificación y covarianzas",
+      "claim": "Estimar riesgo conjunto y comparar referencias de cartera.",
+      "implementation_status": "implemented",
+      "validation_status": "not_replicated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "El universo de diez ganadores actuales limita generalización."
+      ],
+      "references": [
+        {
+          "paper_id": "markowitz-1952",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "factor-exposure",
+      "module": "quant",
+      "name": "Exposición a factores",
+      "claim": "Distinguir retorno residual de exposición sistemática.",
+      "implementation_status": "conceptual_link",
+      "validation_status": "not_replicated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Las señales de Atlas no equivalen a factores Fama-French."
+      ],
+      "references": [
+        {
+          "paper_id": "fama-french-1993",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "search-budget",
+      "module": "lab",
+      "name": "Búsqueda múltiple de estrategias",
+      "claim": "Registrar intentos y abstenerse sin retornos comparables.",
+      "implementation_status": "implemented",
+      "validation_status": "incomplete_joint_search_history",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Los 328 intentos conocidos son un mínimo; no justifican una probabilidad conjunta."
+      ],
+      "references": [
+        {
+          "paper_id": "harvey-liu-zhu-2016",
+          "claim_id": "core",
+          "relation": "limits",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "garch-estimator",
+      "module": "lab",
+      "name": "Volatilidad condicional GARCH",
+      "claim": "Comprobar restricciones y recurrencia del estimador.",
+      "implementation_status": "implemented",
+      "validation_status": "mathematical_tests_only",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Pruebas numéricas no equivalen a réplica ni eficacia predictiva."
+      ],
+      "references": [
+        {
+          "paper_id": "bollerslev-1986",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "momentum-reversal",
+      "module": "lab",
+      "name": "Momentum y reversión",
+      "claim": "Auditar señales existentes y buscar crítica y evidencia independiente.",
+      "implementation_status": "implemented",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Falta completar bibliografía específica; el hallazgo del laboratorio es exploratorio."
+      ],
+      "references": [],
+      "evidence": []
+    },
+    {
+      "method_id": "world-propagation",
+      "module": "world",
+      "name": "Propagación de exposición",
+      "claim": "Explorar vías de transmisión económica.",
+      "implementation_status": "conceptual_link",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "El grafo actual es presión diagnóstica; no es red causal estimada."
+      ],
+      "references": [
+        {
+          "paper_id": "acemoglu-network-2012",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "causal-language",
+      "module": "world",
+      "name": "Lenguaje causal",
+      "claim": "Distinguir relaciones observadas y efectos identificados.",
+      "implementation_status": "policy",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "No atribuir causalidad a noticias correlacionadas."
+      ],
+      "references": [
+        {
+          "paper_id": "angrist-pischke-2010",
+          "claim_id": "core",
+          "relation": "limits",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "macro-credit",
+      "module": "economic-brain",
+      "name": "Crédito y actividad",
+      "claim": "Replicar información macro de spreads antes de probabilidades.",
+      "implementation_status": "proposed",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Todavía no hay ingesta ni ajuste macro validados."
+      ],
+      "references": [
+        {
+          "paper_id": "gilchrist-zakrajsek-2012",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "macro-factors",
+      "module": "economic-brain",
+      "name": "Factores macro",
+      "claim": "Evaluar síntesis de muchas series macro.",
+      "implementation_status": "proposed",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Control temporal y fuera de muestra pendientes."
+      ],
+      "references": [
+        {
+          "paper_id": "stock-watson-2002",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "discount-transmission",
+      "module": "economic-brain",
+      "name": "Flujos y tasas de descuento",
+      "claim": "Explicar vías de transmisión a precios.",
+      "implementation_status": "conceptual_link",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Los coeficientes todavía no están estimados."
+      ],
+      "references": [
+        {
+          "paper_id": "cochrane-2011",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "regime-change",
+      "module": "economic-brain",
+      "name": "Cambios de régimen",
+      "claim": "Declarar sensibilidad de parámetros al régimen.",
+      "implementation_status": "policy",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "No extrapolar sin diagnóstico de estabilidad."
+      ],
+      "references": [
+        {
+          "paper_id": "lucas-1976",
+          "claim_id": "core",
+          "relation": "limits",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "forecast-scoring",
+      "module": "phase4",
+      "name": "Evaluación probabilística y journal",
+      "claim": "Evaluar probabilidades con resolución trazable.",
+      "implementation_status": "implemented",
+      "validation_status": "prospective_evidence_pending",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Sesiones y evaluaciones maduras pendientes; score no autoriza trading."
+      ],
+      "references": [
+        {
+          "paper_id": "gneiting-raftery-2007",
+          "claim_id": "core",
+          "relation": "supports",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "method_id": "operational-controls",
+      "module": "jobs",
+      "name": "Controles operativos",
+      "claim": "Permisos, locks y errores accionables.",
+      "implementation_status": "implemented",
+      "validation_status": "engineering_tests_only",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Control de ingeniería; no requiere una cita económica decorativa."
+      ],
+      "references": [],
+      "evidence": []
+    },
+    {
+      "method_id": "local-agent-evidence",
+      "module": "company",
+      "name": "Borradores y citas de agentes",
+      "claim": "Separar evidencia, inferencia y afirmación causal.",
+      "implementation_status": "policy",
+      "validation_status": "not_validated",
+      "assumptions": [
+        "Datos trazables y disponibles antes del corte; supuestos del método explícitos."
+      ],
+      "limits": [
+        "Un LLM que cita no certifica sus conclusiones."
+      ],
+      "references": [
+        {
+          "paper_id": "angrist-pischke-2010",
+          "claim_id": "core",
+          "relation": "limits",
+          "page": null,
+          "version_hash": null
+        }
+      ],
+      "evidence": []
+    }
+  ]
+}
