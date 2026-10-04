@@ -1626,12 +1626,44 @@ def build_parser() -> argparse.ArgumentParser:
     )
     thesis_parser.add_argument("--deadline", required=True, type=_iso_date)
     thesis_parser.add_argument("--as-of", type=_iso_date, default=date.today())
+    import_parser = subparsers.add_parser("library-import", help="import a private academic PDF")
+    import_parser.add_argument("--paper-id", required=True)
+    import_parser.add_argument("--file", type=Path, required=True)
+    import_parser.add_argument("--source", required=True)
+    import_parser.add_argument("--rights-basis", required=True)
+    subparsers.add_parser("library-status", help="inspect the private academic PDF library")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
     runtime_root = resolve_runtime_root(args.runtime)
+    if args.command in {"library-import", "library-status"}:
+        from atlas_finance.academic import AcademicError, load_catalog
+        from atlas_finance.academic_library import MAX_PDF_BYTES, LibraryError, LibraryStore
+        from atlas_finance.runtime import config_root
+
+        try:
+            library = LibraryStore(runtime_root)
+            if args.command == "library-import":
+                if args.file.stat().st_size > MAX_PDF_BYTES:
+                    raise LibraryError("PDF mayor a 32 MiB")
+                result = library.import_pdf(
+                    args.paper_id,
+                    args.file.read_bytes(),
+                    source=args.source,
+                    rights_basis=args.rights_basis,
+                )
+            else:
+                result = {
+                    p["paper_id"]: library.list_versions(p["paper_id"])
+                    for p in load_catalog(config_root() / "academic_catalog.json")["papers"]
+                }
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        except (AcademicError, LibraryError, OSError) as exc:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+            raise SystemExit(2) from exc
+        raise SystemExit(0)
     if args.command == "company":
         raise SystemExit(_company(args, runtime_root))
     if args.command == "prices":
