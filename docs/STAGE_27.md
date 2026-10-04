@@ -39,7 +39,7 @@ de métodos. El lector se carga al abrir un documento, con recursos y worker loc
 
 ## Verificación
 
-La evidencia final de pruebas, navegador e integridad se registra en el informe de entrega.
+La integración se cierra junto al Hito 0: 440 pruebas offline pasan, Ruff, TypeScript y build limpios. Biblioteca y lector PDF fueron comprobados en navegador, con texto seleccionable y cambio de página sin errores de consola. `docs/MILESTONE_0.md` conserva la evidencia y los límites de la revisión visual.
 La revisión independiente detectó y corrigió preflight de cabeceras de importación, una carrera
 del texto al cambiar de página y etiquetas editoriales que debían asociarse al hash del archivo.
 Las pruebas centrales no necesitan red. La importación real de ocho PDFs fue idempotente.

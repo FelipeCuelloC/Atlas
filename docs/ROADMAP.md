@@ -1,3 +1,30 @@
+# Roadmap activo · Monitor de renta fija colombiana
+
+Inicio aprobado: 4 de octubre de 2026. Ocho semanas de foco; revisión el 29 de noviembre.
+Cada hito necesita evidencia y aprobación de su plan antes de escribir código.
+Aviso obligatorio: **Análisis educativo, no asesoría de inversión.** Sin trading real.
+
+| Hito | Entrega | Evidencia necesaria |
+|---|---|---|
+| 0 · semana 1 | Cerrar v0.27, congelar módulos, README y ADR, espacio LinkedIn | Suite verde, revisión visual y cambios integrados |
+| 1 · semana 2 | Fuentes TES, Banrep, DANE y subastas MinHacienda; ingesta y calendario oficial | Tabla disponible/licencia/no encontrada, datos con procedencia y pruebas de calidad |
+| 2 · semana 3 | Pronósticos binarios/categóricos inmutables, Brier/calibración y monitor HTML/PDF de una página; PNG para LinkedIn derivado del monitor | Monitor privado con datos reales, PNG correspondiente y pruebas de puntuación |
+| 3 · semana 4 | GitHub Pages y monitor #1 con tres pronósticos; pieza para LinkedIn | URL pública, monitor publicado y archivo verificable |
+| 4–7 · semanas 5–8 | Un monitor semanal, resoluciones, puntuación y balance mensual | Ejecución con un comando, menos de 45 minutos humanos, horas reales y fallos registrados |
+| 8 · fin de semana 8 | Continuar, ajustar o pausar | Informe de emitidos/resueltos, Brier, calibración, tiempo semanal y fuentes fallidas |
+
+Economic Brain, red causal, laboratorio automático, inteligencia mundial e investigación
+empresarial congelados. Código y pruebas conservados. No funciones nuevas en semanas 5–8,
+solo correcciones y automatizaciones que reduzcan el tiempo semanal.
+
+LinkedIn es la vitrina; GitHub Pages conserva el historial. La publicación en LinkedIn es humana.
+Toda integración de fuentes exige verificar carácter público, términos y formato previamente.
+La fecha de revisión no desactiva automáticamente el congelamiento.
+
+---
+
+## Roadmap histórico · conservado, no es la prioridad activa
+
 # Hoja de ruta
 
 ## Fase 0 · Cimientos confiables

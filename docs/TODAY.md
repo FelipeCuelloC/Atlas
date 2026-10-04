@@ -1,3 +1,22 @@
+# Objetivo activo · Hito 0
+
+Definición de terminado:
+
+1. Integrar v0.27 únicamente tras suite completa y verificación visual limpias.
+2. Activar la bandera de congelamiento y ocultar los módulos afectados sin borrar código.
+3. Evitar arranque automático y ejecuciones de módulos congelados antes de escribir datos.
+4. Mostrar el foco TES y los pendientes reales; no simular un monitor disponible.
+5. Preparar Postmaker LinkedIn, con generación real prevista junto al monitor del Hito 2.
+6. Documentar alcance, comando de arranque, capturas, aviso educativo y ADR.
+7. Conservar pruebas heredadas y verificar configuración activa e inválida.
+8. Confirmar integridad de datos existentes y registrar commits de cierre.
+
+Detalle y resultados: `docs/MILESTONE_0.md`. No comenzar Hito 1 sin aprobar su plan.
+
+---
+
+## Historial previo
+
 # Objetivo verificable · Jornada 1
 
 ## Etapa 27 · Atlas v0.27 · Base académica, Biblioteca y navegación
