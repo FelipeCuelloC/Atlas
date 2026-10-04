@@ -130,3 +130,12 @@ riesgo y las revisiones humanas. Cualquier implementación de bróker permanece 
 - [ ] Carril de código en ramas para revisión humana, apagado por defecto.
 - [ ] Universo más amplio para regresiones de corte transversal.
 
+
+## Fundamentos comunes y conocimiento local
+
+- [x] v0.27: catálogo académico común, fichas de métodos y PDFs versionados locales.
+- [x] Biblioteca integrada, referencias por versión/página y navegación por áreas.
+- [ ] Completar revisión editorial, evaluación integral y evidencia independiente de cada paper.
+- [ ] Replicar métodos con datos originales y medir su aplicabilidad en Atlas cuando corresponda.
+
+La base bibliográfica no cierra Fase 4 ni produce probabilidades macro actuales.

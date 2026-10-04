@@ -1,3 +1,4 @@
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 
@@ -96,3 +97,27 @@ def test_hash_and_path_inputs_rejected(tmp_path):
         library.resolve_pdf("../secrets", sha256(PDF).hexdigest())
     with pytest.raises(LibraryError):
         library.resolve_pdf("markowitz-1952", "../escape")
+
+
+def test_directory_link_cannot_escape_library(tmp_path):
+    runtime = tmp_path / "runtime"
+    outside = tmp_path / "outside"
+    runtime.mkdir()
+    outside.mkdir()
+    link = runtime / "library"
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(outside), str(link))
+    else:
+        link.symlink_to(outside, target_is_directory=True)
+    try:
+        with pytest.raises(LibraryError, match="fuera de la raíz"):
+            put(store(runtime))
+        assert list(outside.iterdir()) == []
+    finally:
+        # Only remove the link created by this test; never recurse into its target.
+        if sys.platform == "win32":
+            link.rmdir()
+        else:
+            link.unlink()

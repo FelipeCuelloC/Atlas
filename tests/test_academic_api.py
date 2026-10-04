@@ -45,6 +45,8 @@ def test_get_does_not_write(api):
     assert status == 200
     assert len(json.loads(body)["papers"]) >= 10
     assert not (root / "library").exists()
+    _, gateway, _ = request(server, "GET", "/api")
+    assert json.loads(gateway)["read_only"] is False
 
 
 def test_import_and_repeat_then_read(api):
@@ -147,3 +149,31 @@ def test_library_cli_parsers():
     )
     assert args.paper_id == "markowitz-1952"
     assert parser.parse_args(["library-status"]).command == "library-status"
+
+
+def test_import_preflight_allows_declared_metadata_headers(tmp_path):
+    server = build_server(
+        tmp_path, port=0, library_actions=True, allowed_origins=("http://127.0.0.1:5173",)
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, response_headers = request(
+            server,
+            "OPTIONS",
+            "/api/library/papers/markowitz-1952/pdf",
+            headers={
+                "Origin": "http://127.0.0.1:5173",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": (
+                    "x-atlas-source,x-atlas-rights,x-atlas-action,content-type"
+                ),
+            },
+        )
+        assert status == 204
+        allowed = response_headers["Access-Control-Allow-Headers"].lower()
+        assert "x-atlas-source" in allowed and "x-atlas-rights" in allowed
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(5)

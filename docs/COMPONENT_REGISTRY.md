@@ -100,3 +100,11 @@ dependencia nueva requiere un ADR con licencia, costo y superficie de seguridad.
 Estos módulos mantienen el contrato mínimo dentro del núcleo. Un framework externo solo los
 reemplazará si conserva sus invariantes y supera una comparación reproducible de operación,
 mantenimiento y resultados.
+
+## PDF.js · v0.27
+
+Mozilla `pdfjs-dist` 6.4.299, Apache-2.0; dependencia npm fijada, sin copiar código a `src/`.
+Procedencia oficial, licencia del paquete y auditoría pnpm revisadas el 4 de octubre de 2026:
+0 avisos conocidos. Worker y recursos locales; carga diferida y errores de lectura visibles.
+Node 24 verificado. La excepción de antigüedad mínima permite únicamente esta versión recién
+publicada; instalación sin scripts nuevos. ADR 0032 documenta costo y superficie de seguridad.

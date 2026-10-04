@@ -18,6 +18,7 @@ export interface AcademicPaper {
   evaluation: Record<string, string>; versions: LibraryVersion[];
   pdf_status: string; pdf_reason: string | null; methods: AcademicMethod[];
   pdf_version: string; review_status: string;
+  verified_versions?: {sha256: string; version_label: string; source_url: string}[];
 }
 export interface LibraryResponse {
   papers: AcademicPaper[]; methods: AcademicMethod[]; library_actions_enabled: boolean;

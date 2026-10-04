@@ -55,7 +55,9 @@ export function PdfReader({ url, initialPage = 1, onPageChange }: {
       rendering = pdfPage.render({ canvas: target, viewport, transform: [ratio, 0, 0, ratio, 0, 0] });
       await rendering.promise;
       if (disposed) return;
-      text = new TextLayer({ textContentSource: await pdfPage.getTextContent(), container: textTarget, viewport });
+      const content = await pdfPage.getTextContent();
+      if (disposed) return;
+      text = new TextLayer({ textContentSource: content, container: textTarget, viewport });
       await text.render();
       if (!disposed) setLoading(false);
     })().catch((reason: unknown) => {

@@ -1,5 +1,21 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 27 · Atlas v0.27 · Base académica, Biblioteca y navegación
+
+Definición de terminado:
+
+1. Mantener un catálogo académico con identidad, fuentes, criterios separados y límites explícitos.
+2. Cubrir las ocho áreas de métodos de Atlas, distinguiendo fundamento, límite y contradicción.
+3. Conservar PDFs y recibos locales inmutables por SHA-256; repetir una importación no duplica.
+4. Exponer lectura sin escrituras e importación explícita con controles de origen, tamaño e integridad.
+5. Leer PDFs offline dentro de la app, con texto seleccionable, navegación y enlace a versión/página.
+6. Agrupar las nueve pantallas por propósito, conservando rutas, atajos y actividad visible.
+7. Separar la edición del PDF de la publicación citada y conservar toda evaluación pendiente real.
+8. Superar pruebas offline, Ruff, TypeScript, build y revisión independiente; documentar evidencia.
+9. Ejecutar importaciones reales idempotentes y contrastar hashes de los datos financieros previos.
+
+Detalle en `docs/STAGE_27.md`. No cambia estrategias, evidencia prospectiva ni promoción.
+
 ## Etapa 26 · Atlas v0.26 · Referencia prospectiva y base de Economic Brain
 
 Definición de terminado:

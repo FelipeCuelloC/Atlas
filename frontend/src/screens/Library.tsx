@@ -24,6 +24,7 @@ export function LibraryScreen({ paperId, versionHash, page = 1, moduleFilter = "
   useEffect(() => { if (moduleFilter) setModule(moduleFilter); }, [moduleFilter]);
   const selected = library.data?.papers.find((paper) => paper.paper_id === paperId);
   const version = versionHash ? selected?.versions.find((item) => item.sha256 === versionHash) : selected?.versions[0];
+  const verifiedVersion = selected?.verified_versions?.find((item) => item.sha256 === version?.sha256);
   const visible = useMemo(() => library.data?.papers.filter((paper) => {
     const text = `${paper.title} ${paper.authors.join(" ")} ${paper.year}`.toLocaleLowerCase();
     return text.includes(search.toLocaleLowerCase()) && (!module || paper.methods.some((method) => method.module === module))
@@ -77,7 +78,7 @@ export function LibraryScreen({ paperId, versionHash, page = 1, moduleFilter = "
           </div>
         </Panel>
         <Panel title="Documento local" aside={selected.versions.length ? <select aria-label="Versión PDF" value={version?.sha256 ?? ""} onChange={(event) => onNavigate(selected.paper_id, event.target.value, 1)}>{selected.versions.map((item) => <option key={item.sha256} value={item.sha256}>{item.sha256.slice(0,12)} · {item.imported_at.slice(0,10)}</option>)}</select> : undefined}>
-          {version ? <><p className="note">Versión: {academicLabel(selected.pdf_version)} · acceso: {version.rights_basis} · fuente: {version.source}</p><Suspense fallback={<p className="empty">Cargando lector local…</p>}><PdfReader key={version.sha256} url={atlasApi.pdfUrl(selected.paper_id, version.sha256)} initialPage={page} onPageChange={changePage} /></Suspense></> : <p className="empty">{versionHash ? "Versión solicitada no disponible; elija una versión registrada." : selected.pdf_reason}</p>}
+          {version ? <><p className="note">Versión: {verifiedVersion?.version_label ?? "Edición editorial sin verificar para este archivo"} · acceso: {version.rights_basis} · fuente: {version.source}</p><Suspense fallback={<p className="empty">Cargando lector local…</p>}><PdfReader key={version.sha256} url={atlasApi.pdfUrl(selected.paper_id, version.sha256)} initialPage={page} onPageChange={changePage} /></Suspense></> : <p className="empty">{versionHash ? "Versión solicitada no disponible; elija una versión registrada." : selected.pdf_reason}</p>}
           <details className="import-form"><summary>Importar PDF para este paper</summary>
             {library.data?.library_actions_enabled ? <div>
               <label>Archivo PDF (máximo 32 MiB)<input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
@@ -88,7 +89,7 @@ export function LibraryScreen({ paperId, versionHash, page = 1, moduleFilter = "
             {feedback ? <p role="status">{feedback}</p> : null}
           </details>
         </Panel>
-      </div> : <Panel title="Lectura y evidencia"><div className="empty">Seleccione un paper para revisar sus supuestos, métodos asociados y PDF. Las referencias se conectan con todo Atlas; un documento no certifica sus resultados.</div>{paperId ? <p className="empty error">Paper no encontrado en este catálogo.</p> : null}</Panel>}
+      </div> : <Panel title="Lectura y evidencia"><div className="empty">Seleccione un paper para revisar sus supuestos, métodos asociados y PDF. Las referencias se conectan con todo Atlas; un documento no certifica sus resultados.</div>{paperId && library.data ? <p className="empty error">Paper no encontrado en este catálogo.</p> : null}</Panel>}
     </div>
   </>;
 }

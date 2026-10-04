@@ -46,7 +46,8 @@ class AcademicApi:
                     "pdf_status": "local_available" if versions else "not_imported",
                     "pdf_reason": None
                     if versions
-                    else "Importación legítima pendiente; acceso y licencia sin verificación automática.",
+                    else "Importación legítima pendiente; "
+                    "acceso y licencia sin verificación automática.",
                     "methods": [
                         m
                         for m in methods["methods"]

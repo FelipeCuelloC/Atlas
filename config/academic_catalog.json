@@ -43,7 +43,8 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.1952.tb01525.x",
       "registered_title": "PORTFOLIO SELECTION*",
-      "online_publication_year": 1952
+      "online_publication_year": 1952,
+      "verified_versions": []
     },
     {
       "paper_id": "ohlson-1995",
@@ -86,7 +87,8 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1911-3846.1995.tb00461.x",
       "registered_title": "Earnings, Book Values, and Dividends in Equity Valuation*",
-      "online_publication_year": 1995
+      "online_publication_year": 1995,
+      "verified_versions": []
     },
     {
       "paper_id": "fama-french-1993",
@@ -130,7 +132,8 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1016%2F0304-405X%2893%2990023-5",
       "registered_title": "Common risk factors in the returns on stocks and bonds",
-      "online_publication_year": 1993
+      "online_publication_year": 1993,
+      "verified_versions": []
     },
     {
       "paper_id": "harvey-liu-zhu-2016",
@@ -175,7 +178,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1093%2Frfs%2Fhhv059",
       "registered_title": "… and the Cross-Section of Expected Returns",
-      "online_publication_year": 2015
+      "online_publication_year": 2015,
+      "verified_versions": [
+        {
+          "sha256": "15387ff6505c7eafdf18a89b63883b130a1497aaa41a9160d260a5ba045dfcef",
+          "version_label": "Documento de trabajo NBER 20592, octubre de 2014; artículo de 2016",
+          "source_url": "https://www.nber.org/system/files/working_papers/w20592/w20592.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "bollerslev-1986",
@@ -218,7 +230,8 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1016%2F0304-4076%2886%2990063-1",
       "registered_title": "Generalized autoregressive conditional heteroskedasticity",
-      "online_publication_year": 1986
+      "online_publication_year": 1986,
+      "verified_versions": []
     },
     {
       "paper_id": "gneiting-raftery-2007",
@@ -262,7 +275,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1198%2F016214506000001437",
       "registered_title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
-      "online_publication_year": 2007
+      "online_publication_year": 2007,
+      "verified_versions": [
+        {
+          "sha256": "d31a0c5f0ae8fec1a0a6544db5d056645b2d7296d71b44a2e8efb293c7d87ba2",
+          "version_label": "Copia del artículo JASA de 2007 alojada por el autor",
+          "source_url": "https://sites.stat.washington.edu/people/raftery/Research/PDF/Gneiting2007jasa.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "acemoglu-network-2012",
@@ -308,7 +330,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.3982%2FECTA9623",
       "registered_title": "The Network Origins of Aggregate Fluctuations",
-      "online_publication_year": 2012
+      "online_publication_year": 2012,
+      "verified_versions": [
+        {
+          "sha256": "26e7df4e7d350f2650b134e5291e9df17b32fbd3654c1e04eabb78c727480ca4",
+          "version_label": "Copia del artículo Econometrica de 2012 alojada por MIT",
+          "source_url": "https://economics.mit.edu/sites/default/files/publications/The%20Network%20Origins%20of%20Aggregate%20Fluctuations.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "gilchrist-zakrajsek-2012",
@@ -352,7 +383,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1257%2Faer.102.4.1692",
       "registered_title": "Credit Spreads and Business Cycle Fluctuations",
-      "online_publication_year": 2012
+      "online_publication_year": 2012,
+      "verified_versions": [
+        {
+          "sha256": "6eef919ff73868892f6511d70d893667d10cdd50c05c0a2660ab242243b4dda6",
+          "version_label": "Documento de trabajo NBER 17021, mayo de 2011; artículo de 2012",
+          "source_url": "https://www.nber.org/system/files/working_papers/w17021/w17021.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "stock-watson-2002",
@@ -396,7 +436,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1198%2F016214502388618960",
       "registered_title": "Forecasting Using Principal Components From a Large Number of Predictors",
-      "online_publication_year": 2002
+      "online_publication_year": 2002,
+      "verified_versions": [
+        {
+          "sha256": "3cbc87f30bb6e4ede521e793bdfd53f2ded08672b2656e4d111ddc7d7fd91d8b",
+          "version_label": "Copia del artículo JASA de 2002 alojada por el autor",
+          "source_url": "https://www.princeton.edu/~mwatson/papers/Stock_Watson_JASA_2002.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "cochrane-2011",
@@ -439,7 +488,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.2011.01671.x",
       "registered_title": "Presidential Address: Discount Rates",
-      "online_publication_year": 2011
+      "online_publication_year": 2011,
+      "verified_versions": [
+        {
+          "sha256": "5b232ce0cc9486528243c4fa3df83acc6e3f89ea4f1727a54d4554a7493a0a64",
+          "version_label": "Documento de trabajo NBER 16972, abril de 2011",
+          "source_url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "angrist-pischke-2010",
@@ -483,7 +541,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1257%2Fjep.24.2.3",
       "registered_title": "The Credibility Revolution in Empirical Economics: How Better Research Design is Taking the Con out of Econometrics",
-      "online_publication_year": 2010
+      "online_publication_year": 2010,
+      "verified_versions": [
+        {
+          "sha256": "c44e70cb715089403ec10577f4d8e5183eb09b2cd439d6099134c8a6b0f12fe2",
+          "version_label": "Documento de trabajo NBER 15794, marzo de 2010",
+          "source_url": "https://www.nber.org/system/files/working_papers/w15794/w15794.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     },
     {
       "paper_id": "lucas-1976",
@@ -526,7 +593,8 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1016%2FS0167-2231%2876%2980003-6",
       "registered_title": "Econometric policy evaluation: A critique",
-      "online_publication_year": 1976
+      "online_publication_year": 1976,
+      "verified_versions": []
     },
     {
       "paper_id": "croushore-stark-2001",
@@ -570,7 +638,16 @@
       "redistribution_license": null,
       "metadata_registry_source": "https://api.crossref.org/works/10.1016%2FS0304-4076%2801%2900072-0",
       "registered_title": "A real-time data set for macroeconomists",
-      "online_publication_year": 2001
+      "online_publication_year": 2001,
+      "verified_versions": [
+        {
+          "sha256": "89103ed1e9bfeb96fb380e6b5e7b53443d7e18de07a0bf1a8ef920fece8734b8",
+          "version_label": "Documento de trabajo Philadelphia Fed 99-4, junio de 1999; artículo de 2001",
+          "source_url": "https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/1999/wp99-4.pdf",
+          "checked_at": "2026-10-04",
+          "review_origin": "assistant_checked_cover"
+        }
+      ]
     }
   ]
 }

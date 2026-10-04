@@ -222,7 +222,7 @@ class AtlasApiRouter:
             "schema_version": 2,
             # Reads never change state. The single POST launches a job from a closed catalogue,
             # and only on a server that was started with that permission.
-            "read_only": not self.jobs.enabled,
+            "read_only": not self.jobs.enabled and not self.library.actions,
             "research_only": True,
             "investment_ready": False,
             "live_trading": False,
@@ -423,7 +423,10 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.NO_CONTENT)
         self._send_common_headers(content_length=0)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", f"Content-Type, {ACTION_HEADER}")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            f"Content-Type, {ACTION_HEADER}, X-Atlas-Source, X-Atlas-Rights",
+        )
         self.end_headers()
 
     def do_POST(self) -> None:  # noqa: N802
@@ -629,7 +632,7 @@ def serve_local_api(
                 {
                     "status": "ready",
                     "url": f"http://{host}:{port}/api",
-                    "read_only": source_root is None,
+                    "read_only": source_root is None and not library_actions,
                     "investment_ready": False,
                     "live_trading": False,
                 },

@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.26.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.27.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,15 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 3 de octubre de 2026 · Atlas v0.26.0**
+**Corte del estado: 4 de octubre de 2026 · Atlas v0.27.0**
+
+La [etapa 27](docs/STAGE_27.md) incorpora una base académica común: 13 papers candidatos,
+16 fichas de métodos y ocho PDFs locales disponibles en esta instalación. Biblioteca permite
+buscar, importar y leer versiones por hash y página sin conexión. La navegación agrupa Inicio,
+Investigación, Conocimiento y Operación; Economic Brain dispone de pantalla propia. Las fichas
+separan implementación, validación y límites. Las evaluaciones integrales y el estado editorial
+siguen pendientes: citar un paper no demuestra una ventaja ni replica su resultado.
+El [ADR 0032](docs/adr/0032-academic-foundation-and-local-pdf-library.md) explica la arquitectura.
 
 La [etapa 26](docs/STAGE_26.md) añade igual peso como referencia del torneo y una comparación
 prospectiva propia, sin sustituir la estrategia principal ni la evidencia anterior. Quant muestra
