@@ -1,5 +1,22 @@
 # Objetivo verificable · Jornada 1
 
+## Etapa 26 · Atlas v0.26 · Referencia prospectiva y base de Economic Brain
+
+Definición de terminado:
+
+1. Preservar estrategia principal, pronósticos y ledgers históricos.
+2. Mostrar igual peso como referencia del torneo en su ventana común.
+3. Sellar una comparación nueva por decisión, con ambos pesos, fuentes y costos comunes.
+4. Capturar sesiones futuras completas a tiempo; excluir entrada y rechazar backfill.
+5. Continuar todos los pares activos e integrar trabajos y scripts nocturnos.
+6. Publicar el presupuesto conocido Quant + Laboratorio y abstenerse de una corrección incompleta.
+7. Instalar la base matemática y contratos de cinco eventos con horizontes 6/12/24/48 meses.
+8. Superar pruebas offline, Ruff, TypeScript, build y navegador con revisión independiente.
+9. Verificar dos corridas reales idempotentes y hashes de ledgers/base existentes.
+
+Detalle en `docs/STAGE_26.md`. Economic Brain todavía no estima probabilidades actuales:
+faltan fuentes temporales, modelos, validación y red causal. Fase 4 sigue en acumulación.
+
 ## Etapa 25 · Atlas v0.25 · Laboratorio y fábrica de investigación
 
 Definición de terminado y hallazgos en `docs/STAGE_25.md`: 414 experimentos registrados, barrera

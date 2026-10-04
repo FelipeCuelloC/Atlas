@@ -182,7 +182,7 @@ export function App() {
         {route.page === "world" ? <WorldScreen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
         {route.page === "jobs" ? <JobsScreen activity={activity} onRun={runJob} reloadKey={reloadKey} /> : null}
       </main>
-      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.25</footer>
+      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.26</footer>
     </div>
   );
 }

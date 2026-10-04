@@ -3,7 +3,7 @@
 ### Sistema operativo privado, local y auditable de inteligencia para inversiones
 
 [![CI](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeCuelloC/Atlas/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.25.0-35d0aa)
+![Version](https://img.shields.io/badge/version-0.26.0-35d0aa)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
 ![Estado](https://img.shields.io/badge/estado-research--only-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading%20real-deshabilitado-e66b6b)
@@ -42,7 +42,15 @@ capital sin atravesar controles deterministas y aprobación humana.
 
 ## Dónde estamos
 
-**Corte del estado: 3 de octubre de 2026 · Atlas v0.25.0**
+**Corte del estado: 3 de octubre de 2026 · Atlas v0.26.0**
+
+La [etapa 26](docs/STAGE_26.md) añade igual peso como referencia del torneo y una comparación
+prospectiva propia, sin sustituir la estrategia principal ni la evidencia anterior. Quant muestra
+al menos 328 intentos conocidos y se abstiene del porcentaje corregido porque faltan retornos
+comparables de toda la búsqueda. Economic Brain incorpora cinco contratos de eventos y horizontes
+6/12/24/48 meses, con funciones matemáticas probadas; todavía no tiene modelos macro ajustados,
+probabilidades en vivo ni red causal entrenada. El [ADR 0031](docs/adr/0031-prospective-reference-and-economic-brain.md)
+documenta estas fronteras.
 
 | Dimensión | Estado verificable |
 |---|---|
@@ -108,7 +116,7 @@ sectoriales apropiados. Consulta los [criterios del piloto](docs/PILOT_10_COMPAN
 - No suma eventos correlacionados como probabilidades independientes.
 - No permite que un LLM apruebe su propio trabajo.
 - No sustituye sesiones omitidas por backfill para aparentar madurez.
-- No puede conectarse a un bróker ni custodiar capital en v0.25.
+- No puede conectarse a un bróker ni custodiar capital en v0.26.
 
 ## Arquitectura
 

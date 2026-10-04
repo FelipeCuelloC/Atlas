@@ -120,7 +120,13 @@ riesgo y las revisiones humanas. Cualquier implementación de bróker permanece 
   (`docs/STAGE_24.md`).
 - [x] v0.25: laboratorio econométrico, registro de experimentos y fábrica continua mientras la
   aplicación esté abierta (`docs/STAGE_25.md`).
-- [ ] Unificar el presupuesto de pruebas del torneo cuantitativo con el registro del laboratorio.
+- [x] v0.26: proyectar el presupuesto conocido Quant + Laboratorio, declarar corrección incompleta
+  y registrar una comparación prospectiva contra igual peso (`docs/STAGE_26.md`).
+- [ ] Reconstruir series OOS comparables de toda la búsqueda para una corrección conjunta válida.
+- [x] Base de Economic Brain: contratos de eventos, horizontes 6/12/24/48 meses, matemática
+  determinista y abstención explícita en Quant.
+- [ ] Economic Brain: fuentes con vintages, modelos calibrados por horizonte, red temporal de
+  efectos y escenarios conjuntos de cartera, sin transformar presión diagnóstica en probabilidad.
 - [ ] Carril de código en ramas para revisión humana, apagado por defecto.
 - [ ] Universo más amplio para regresiones de corte transversal.
 
