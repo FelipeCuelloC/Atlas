@@ -55,6 +55,7 @@ def start_desktop_server(
             allowed_origins=(),
             static_root=static_root,
             source_root=jobs_source,
+            library_actions=True,
         )
     except (LocalApiError, OSError) as exc:
         raise DesktopError(f"Atlas no pudo iniciar su servidor local: {exc}") from exc

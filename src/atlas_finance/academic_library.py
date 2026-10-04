@@ -92,8 +92,8 @@ class LibraryStore:
         digest = hash_bytes(content).hexdigest()
         object_path = self._safe(self.root / "objects" / f"{digest}.pdf")
         receipt_path = self._safe(self.root / "receipts" / paper_id / f"{digest}.json")
-        lock_path = self._safe(self.root / ".import.lock")
         with self._lock:
+            lock_path = self._safe(self.root / ".import.lock")
             try:
                 self.root.mkdir(parents=True, exist_ok=True)
                 try:

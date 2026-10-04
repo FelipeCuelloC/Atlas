@@ -3,12 +3,16 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from functools import partial
+from hashlib import sha256
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from atlas_finance.academic import AcademicError
+from atlas_finance.academic_api import AcademicApi
+from atlas_finance.academic_library import MAX_PDF_BYTES, LibraryError
 from atlas_finance.frontend_data import (
     AtlasReadModel,
     FrontendDataError,
@@ -29,6 +33,11 @@ ACTION_HEADER_VALUE = "run"
 STATIC_CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".bcmap": "application/octet-stream",
+    ".ttf": "font/ttf",
+    ".pfb": "application/octet-stream",
+    ".wasm": "application/wasm",
     ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
@@ -41,7 +50,7 @@ STATIC_CONTENT_TYPES = {
 STATIC_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
-    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    "object-src 'none'; worker-src 'self'; base-uri 'self'; frame-ancestors 'none'"
 )
 
 
@@ -59,10 +68,16 @@ class AtlasApiRouter:
     def __init__(self, model: AtlasReadModel, jobs: JobManager | None = None) -> None:
         self.model = model
         self.jobs = jobs or JobManager(model.runtime_root, source_root=None, enabled=False)
+        self.library = AcademicApi(model.runtime_root)
 
     def dispatch(self, path: str, query: dict[str, list[str]] | None = None) -> ApiResponse:
         query = query or {}
         segments = [segment for segment in path.split("/") if segment]
+        if segments[:2] == ["api", "library"]:
+            try:
+                return ApiResponse(HTTPStatus.OK, self.library.project(segments, query))
+            except (AcademicError, LibraryError, OSError) as exc:
+                return self._error(HTTPStatus.BAD_REQUEST, "library_error", str(exc))
         try:
             payload = self._route(segments, query)
             return ApiResponse(HTTPStatus.OK, payload)
@@ -347,6 +362,14 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
             )
             return
         parsed = urlsplit(self.path)
+        segments = [unquote(s) for s in parsed.path.split("/") if s]
+        if (
+            len(segments) == 6
+            and segments[:3] == ["api", "library", "papers"]
+            and segments[4] == "pdf"
+        ):
+            self._send_pdf(segments[3], segments[5])
+            return
         is_api = parsed.path == "/api" or parsed.path.startswith("/api/")
         if self.static_root is not None and not is_api:
             self._send_static(parsed.path)
@@ -404,6 +427,11 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:  # noqa: N802
+        parsed = urlsplit(self.path)
+        segments = [unquote(s) for s in parsed.path.split("/") if s]
+        if segments[:2] == ["api", "library"]:
+            self._import_pdf(segments)
+            return
         # A page from another site cannot set this header without a preflight, and the
         # preflight is refused for any origin that is not the terminal itself.
         origin = self.headers.get("Origin")
@@ -421,6 +449,85 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
             return
         response = self.router.start_job(urlsplit(self.path).path)
         self._send_json(response.status, response.payload)
+
+    def _send_pdf(self, paper_id: str, digest: str) -> None:
+        try:
+            path = self.router.library.store.resolve_pdf(paper_id, digest)
+            body = path.read_bytes()
+            if sha256(body).hexdigest() != digest:
+                raise LibraryError("Fallo de integridad al leer el PDF")
+        except (LibraryError, OSError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": {"message": str(exc)}})
+            return
+        self.send_response(HTTPStatus.OK)
+        self._send_common_headers(content_length=len(body))
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header("Content-Disposition", f'inline; filename="{digest}.pdf"')
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
+
+    def _import_pdf(self, segments: list[str]) -> None:
+        origin = self.headers.get("Origin")
+        own = getattr(self.server, "atlas_own_origins", ())
+        if (
+            not self.router.library.actions
+            or origin not in (*self.allowed_origins, *own)
+            or self.headers.get(ACTION_HEADER) != "import"
+        ):
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"error": {"message": "Importación local deshabilitada o no autorizada"}},
+            )
+            return
+        if (
+            len(segments) != 5
+            or segments[:3] != ["api", "library", "papers"]
+            or segments[4] != "pdf"
+        ):
+            self._send_json(
+                HTTPStatus.NOT_FOUND, {"error": {"message": "Ruta de importación desconocida"}}
+            )
+            return
+        if self.headers.get("Content-Type") != "application/pdf":
+            self._send_json(
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                {"error": {"message": "Se requiere application/pdf"}},
+            )
+            return
+        try:
+            if self.headers.get("Transfer-Encoding"):
+                raise LibraryError("Transfer-Encoding no admitido; declare Content-Length")
+            size = int(self.headers.get("Content-Length", "0"))
+            if size > MAX_PDF_BYTES:
+                self._send_json(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    {"error": {"message": "PDF mayor a 32 MiB"}},
+                )
+                return
+            if size <= 0:
+                raise LibraryError("Content-Length debe ser positivo")
+            self.router.library.store._paper(segments[3])
+            source = unquote(self.headers.get("X-Atlas-Source", ""))
+            rights = unquote(self.headers.get("X-Atlas-Rights", ""))
+            self.router.library.store._metadata(source, "source")
+            self.router.library.store._metadata(rights, "rights_basis")
+            self.connection.settimeout(2)
+            body = self.rfile.read(size)
+            if len(body) != size:
+                raise LibraryError("Cuerpo PDF incompleto; repita la importación")
+            version = self.router.library.store.import_pdf(
+                segments[3], body, source=source, rights_basis=rights
+            )
+        except (TimeoutError, LibraryError, ValueError, OSError) as exc:
+            self._send_json(
+                HTTPStatus.BAD_REQUEST,
+                {"error": {"message": str(exc) or "Cuerpo PDF incompleto; repita la importación"}},
+            )
+            return
+        self._send_json(HTTPStatus.CREATED, {"version": version, "live_trading": False})
 
     def _origin_allowed(self) -> bool:
         origin = self.headers.get("Origin")
@@ -462,6 +569,7 @@ def build_server(
     allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
     static_root: Path | None = None,
     source_root: Path | None = None,
+    library_actions: bool = False,
 ) -> ThreadingHTTPServer:
     """Bind the loopback gateway; port 0 picks a free port for the desktop shell.
 
@@ -475,6 +583,7 @@ def build_server(
         raise LocalApiError(f"the built terminal is missing: {static_root}")
     jobs = JobManager(runtime_root, source_root=source_root, enabled=source_root is not None)
     router = AtlasApiRouter(AtlasReadModel(runtime_root), jobs)
+    router.library.actions = library_actions
     handler = partial(
         AtlasRequestHandler,
         router=router,
@@ -502,6 +611,7 @@ def serve_local_api(
     allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS,
     static_root: Path | None = None,
     source_root: Path | None = None,
+    library_actions: bool = False,
 ) -> None:
     if not 1 <= port <= 65_535:
         raise LocalApiError("port must be between 1 and 65535")
@@ -512,6 +622,7 @@ def serve_local_api(
         allowed_origins=allowed_origins,
         static_root=static_root,
         source_root=source_root,
+        library_actions=library_actions,
     ) as server:
         print(
             json.dumps(

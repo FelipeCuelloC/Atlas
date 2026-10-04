@@ -848,6 +848,7 @@ def _serve(args: argparse.Namespace, runtime_root: Path) -> int:
             allowed_origins=origins,
             static_root=frontend_dist() if args.terminal else None,
             source_root=repository_root() if args.actions else None,
+            library_actions=args.library_actions,
         )
     except KeyboardInterrupt:
         return 0
@@ -1571,6 +1572,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="loopback interface; network exposure is intentionally unsupported",
     )
     serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--library-actions", action="store_true", help="allow local PDF imports"
+    )
     serve_parser.add_argument(
         "--terminal",
         action="store_true",
