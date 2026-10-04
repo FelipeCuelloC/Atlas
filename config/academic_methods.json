@@ -19,8 +19,10 @@
           "paper_id": "croushore-stark-2001",
           "claim_id": "core",
           "relation": "limits",
-          "page": null,
-          "version_hash": null
+          "page": 3,
+          "version_hash": "89103ed1e9bfeb96fb380e6b5e7b53443d7e18de07a0bf1a8ef920fece8734b8",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -115,8 +117,10 @@
           "paper_id": "harvey-liu-zhu-2016",
           "claim_id": "core",
           "relation": "limits",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "15387ff6505c7eafdf18a89b63883b130a1497aaa41a9160d260a5ba045dfcef",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -179,8 +183,10 @@
           "paper_id": "acemoglu-network-2012",
           "claim_id": "core",
           "relation": "supports",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "26e7df4e7d350f2650b134e5291e9df17b32fbd3654c1e04eabb78c727480ca4",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -203,8 +209,10 @@
           "paper_id": "angrist-pischke-2010",
           "claim_id": "core",
           "relation": "limits",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "c44e70cb715089403ec10577f4d8e5183eb09b2cd439d6099134c8a6b0f12fe2",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -227,8 +235,10 @@
           "paper_id": "gilchrist-zakrajsek-2012",
           "claim_id": "core",
           "relation": "supports",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "6eef919ff73868892f6511d70d893667d10cdd50c05c0a2660ab242243b4dda6",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -251,8 +261,10 @@
           "paper_id": "stock-watson-2002",
           "claim_id": "core",
           "relation": "supports",
-          "page": null,
-          "version_hash": null
+          "page": 1,
+          "version_hash": "3cbc87f30bb6e4ede521e793bdfd53f2ded08672b2656e4d111ddc7d7fd91d8b",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -275,8 +287,10 @@
           "paper_id": "cochrane-2011",
           "claim_id": "core",
           "relation": "supports",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "5b232ce0cc9486528243c4fa3df83acc6e3f89ea4f1727a54d4554a7493a0a64",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -323,8 +337,10 @@
           "paper_id": "gneiting-raftery-2007",
           "claim_id": "core",
           "relation": "supports",
-          "page": null,
-          "version_hash": null
+          "page": 1,
+          "version_hash": "d31a0c5f0ae8fec1a0a6544db5d056645b2d7296d71b44a2e8efb293c7d87ba2",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []
@@ -363,8 +379,10 @@
           "paper_id": "angrist-pischke-2010",
           "claim_id": "core",
           "relation": "limits",
-          "page": null,
-          "version_hash": null
+          "page": 2,
+          "version_hash": "c44e70cb715089403ec10577f4d8e5183eb09b2cd439d6099134c8a6b0f12fe2",
+          "location_review": "assistant_checked_abstract_2026-10-04",
+          "printed_page": null
         }
       ],
       "evidence": []

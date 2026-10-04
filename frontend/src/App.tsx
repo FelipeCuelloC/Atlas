@@ -10,17 +10,13 @@ import { Phase4Screen } from "./screens/Phase4";
 import { QuantScreen } from "./screens/Quant";
 import { WorldScreen } from "./screens/World";
 import type { ActivityResponse } from "./types";
+import { PAGES, readRoute } from "./navigation";
+import type { PageId } from "./navigation";
+import { AppNavigation } from "./components/AppNavigation";
+import { MethodReferences } from "./components/MethodReferences";
+import { LibraryScreen } from "./screens/Library";
+import { EconomicBrainScreen } from "./screens/EconomicBrain";
 
-type PageId = "monitor" | "company" | "quant" | "lab" | "phase4" | "world" | "jobs";
-const PAGES: { id: PageId; label: string; aliases: string[] }[] = [
-  { id: "monitor", label: "Monitor", aliases: ["mon", "monitor", "inicio"] },
-  { id: "company", label: "Empresa", aliases: ["emp", "empresa", "eq"] },
-  { id: "quant", label: "Quant", aliases: ["qnt", "quant"] },
-  { id: "lab", label: "Laboratorio", aliases: ["lab", "laboratorio"] },
-  { id: "phase4", label: "Fase 4", aliases: ["f4", "fase4", "fase", "paper"] },
-  { id: "world", label: "Mundo", aliases: ["mundo", "wld", "world"] },
-  { id: "jobs", label: "Trabajos", aliases: ["job", "jobs", "trabajos", "trab"] },
-];
 const JOB_ALIASES: Record<string, string> = {
   datos: "prices", precios: "prices", prices: "prices",
   quant: "ops", ops: "ops",
@@ -29,11 +25,7 @@ const JOB_ALIASES: Record<string, string> = {
   mundo: "world", world: "world",
 };
 
-function readHash(): { page: PageId; ticker: string | null } {
-  const [page, ticker] = window.location.hash.replace(/^#\/?/, "").split("/");
-  const known = PAGES.find((item) => item.id === page);
-  return { page: known ? known.id : "monitor", ticker: ticker ? ticker.toUpperCase() : null };
-}
+const readHash = () => readRoute(window.location.hash);
 
 /** The one place that answers "is Atlas doing something right now?". */
 function ActivityBadge({ activity, error, onOpen }: { activity: ActivityResponse | null; error: string | null; onOpen: (page: PageId) => void }) {
@@ -120,12 +112,12 @@ export function App() {
     if (!text) return;
     setCommand("");
     if (text === "?" || text === "ayuda" || text === "help") {
-      setMessage({ text: "Ticker (AAPL) abre la empresa · mon, emp, qnt, lab, f4, mundo, job cambian de pantalla · run datos | quant | fase4 | ciclo | mundo lanza un trabajo · teclas 1-7 y /", bad: false });
+      setMessage({ text: "Ticker (AAPL) abre la empresa · mon, emp, qnt, lab, f4, mundo, job, biblioteca, brain cambian de pantalla · run datos | quant | fase4 | ciclo | mundo lanza un trabajo · teclas 1-9 y /", bad: false });
       return;
     }
     const symbol = rows.find((row) => row.symbol.toLowerCase() === text);
     if (symbol) return go("company", symbol.symbol);
-    const page = PAGES.find((item, index) => item.aliases.includes(text) || text === String(index + 1));
+    const page = PAGES.find((item) => item.aliases.includes(text) || text === item.shortcut);
     if (page) return go(page.id);
     const launch = /^(run|correr)\s+(\S+)$/.exec(text);
     if (launch) {
@@ -141,8 +133,8 @@ export function App() {
       if (event.key === "Escape") { input.current?.blur(); setMessage(null); return; }
       if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "/") { event.preventDefault(); input.current?.focus(); return; }
-      const index = Number(event.key) - 1;
-      if (Number.isInteger(index) && PAGES[index]) go(PAGES[index].id);
+      const target = PAGES.find((page) => page.shortcut === event.key);
+      if (target) go(target.id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -151,11 +143,16 @@ export function App() {
   const canRun = !!activity?.jobs_enabled && !working;
   const latestPrice = rows.map((row) => row.last_date).filter((value): value is string => !!value).sort().pop();
   const stale = rows.some((row) => (row.sessions_behind ?? 0) > 0);
+  const currentPage = PAGES.find((page) => page.id === route.page)!;
+  const openPaper = useCallback((paper: string, hash?: string, page = 1) => {
+    window.location.hash = `/library/${paper}${hash ? `/${hash}/${page}` : ""}`;
+  }, []);
 
   return (
     <div className="shell">
+      <AppNavigation activePage={route.page} onOpen={go} />
+      <div className="workspace">
       <header className="bar">
-        <span className="logo">ATLAS</span>
         <form onSubmit={(event) => { event.preventDefault(); execute(command); }}>
           <input ref={input} value={command} onChange={(event) => setCommand(event.target.value)} spellCheck={false}
             placeholder="Ticker o comando ( / para escribir, ? ayuda )" aria-label="Línea de comandos" />
@@ -165,15 +162,9 @@ export function App() {
           precios {day(latestPrice)}{stale ? " · atrasados" : ""}
         </span>
       </header>
-      <nav className="tabs">
-        {PAGES.map((item, index) => (
-          <button key={item.id} className={route.page === item.id ? "active" : ""} onClick={() => go(item.id)}>
-            <kbd>{index + 1}</kbd> {item.label}
-          </button>
-        ))}
-        {message ? <span className={`message ${message.bad ? "down" : ""}`} onClick={() => setMessage(null)}>{message.text}</span> : null}
-      </nav>
+      {message ? <div className={`command-message ${message.bad ? "down" : ""}`} role="status">{message.text}<button aria-label="Cerrar mensaje" onClick={() => setMessage(null)}>×</button></div> : null}
       <main>
+        <header className="page-heading"><div><h1>{currentPage.label}</h1><p>{currentPage.description}</p></div>{route.page === "library" ? <button onClick={() => window.history.length > 1 ? window.history.back() : go("monitor")}>Volver</button> : <a href={`#/library?module=${route.page}`}>Ver fundamentos ↗</a>}</header>
         {route.page === "monitor" ? <MonitorScreen monitor={monitor} activity={activity} onOpen={(symbol) => go("company", symbol)} onRun={runJob} /> : null}
         {route.page === "company" ? <CompanyScreen ticker={activeTicker} rows={rows} onSelect={(symbol) => go("company", symbol)} /> : null}
         {route.page === "quant" ? <QuantScreen reloadKey={reloadKey} /> : null}
@@ -181,8 +172,12 @@ export function App() {
         {route.page === "phase4" ?<Phase4Screen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
         {route.page === "world" ? <WorldScreen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
         {route.page === "jobs" ? <JobsScreen activity={activity} onRun={runJob} reloadKey={reloadKey} /> : null}
+        {route.page === "economic-brain" ? <EconomicBrainScreen reloadKey={reloadKey} /> : null}
+        {route.page === "library" ? <LibraryScreen paperId={route.paperId} versionHash={route.versionHash} page={route.pdfPage} moduleFilter={route.moduleFilter} onNavigate={openPaper} /> : null}
+        {route.page !== "library" ? <MethodReferences module={route.page} /> : null}
       </main>
-      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.26</footer>
+      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.27</footer>
+      </div>
     </div>
   );
 }

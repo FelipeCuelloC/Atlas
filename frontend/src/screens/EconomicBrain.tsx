@@ -23,3 +23,7 @@ export function EconomicBrainPanel({ reloadKey }: { reloadKey: number }) {
     <p className="note">La actividad, el comercio y la exposición financiera requieren pesos distintos. La red de efectos económicos y el modelo conjunto de escenarios todavía no están entrenados.</p>
   </Panel>;
 }
+
+export function EconomicBrainScreen({ reloadKey }: {reloadKey: number}) {
+  return <div className="stack"><EconomicBrainPanel reloadKey={reloadKey} /></div>;
+}

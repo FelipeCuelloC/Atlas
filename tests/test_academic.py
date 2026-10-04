@@ -101,3 +101,14 @@ def test_coverage_lists_unmapped_methods(tmp_path):
     result = load_methods(methods, load_catalog(path))
     assert methods_for_module(result, "quant")[0]["references"] == []
     assert methods_for_module(result, "world") == []
+
+
+@pytest.mark.parametrize("page,hash_value", [(1, None), (None, "a" * 64), (1, "../escape")])
+def test_page_citation_requires_exact_version(tmp_path, page, hash_value):
+    path, _ = catalog(tmp_path)
+    entry = method()
+    entry["references"][0].update(page=page, version_hash=hash_value)
+    methods = tmp_path / "methods.json"
+    methods.write_text(json.dumps({"schema_version": 1, "methods": [entry]}))
+    with pytest.raises(AcademicError, match="version"):
+        load_methods(methods, load_catalog(path))

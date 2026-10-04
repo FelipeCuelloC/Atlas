@@ -16,7 +16,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -40,7 +40,10 @@
       "pdf_url": null,
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.1952.tb01525.x",
+      "registered_title": "PORTFOLIO SELECTION*",
+      "online_publication_year": 1952
     },
     {
       "paper_id": "ohlson-1995",
@@ -56,7 +59,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -80,7 +83,10 @@
       "pdf_url": null,
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1911-3846.1995.tb00461.x",
+      "registered_title": "Earnings, Book Values, and Dividends in Equity Valuation*",
+      "online_publication_year": 1995
     },
     {
       "paper_id": "fama-french-1993",
@@ -97,7 +103,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -121,7 +127,10 @@
       "pdf_url": null,
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1016%2F0304-405X%2893%2990023-5",
+      "registered_title": "Common risk factors in the returns on stocks and bonds",
+      "online_publication_year": 1993
     },
     {
       "paper_id": "harvey-liu-zhu-2016",
@@ -139,7 +148,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -163,7 +172,10 @@
       "pdf_url": "https://www.nber.org/system/files/working_papers/w20592/w20592.pdf",
       "pdf_version": "working_paper",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1093%2Frfs%2Fhhv059",
+      "registered_title": "… and the Cross-Section of Expected Returns",
+      "online_publication_year": 2015
     },
     {
       "paper_id": "bollerslev-1986",
@@ -179,7 +191,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -203,7 +215,10 @@
       "pdf_url": null,
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1016%2F0304-4076%2886%2990063-1",
+      "registered_title": "Generalized autoregressive conditional heteroskedasticity",
+      "online_publication_year": 1986
     },
     {
       "paper_id": "gneiting-raftery-2007",
@@ -220,7 +235,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -244,7 +259,10 @@
       "pdf_url": "https://sites.stat.washington.edu/people/raftery/Research/PDF/Gneiting2007jasa.pdf",
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1198%2F016214506000001437",
+      "registered_title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+      "online_publication_year": 2007
     },
     {
       "paper_id": "acemoglu-network-2012",
@@ -263,7 +281,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -287,7 +305,10 @@
       "pdf_url": "https://economics.mit.edu/sites/default/files/publications/The%20Network%20Origins%20of%20Aggregate%20Fluctuations.pdf",
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.3982%2FECTA9623",
+      "registered_title": "The Network Origins of Aggregate Fluctuations",
+      "online_publication_year": 2012
     },
     {
       "paper_id": "gilchrist-zakrajsek-2012",
@@ -304,7 +325,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -328,7 +349,10 @@
       "pdf_url": "https://www.nber.org/system/files/working_papers/w17021/w17021.pdf",
       "pdf_version": "working_paper",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1257%2Faer.102.4.1692",
+      "registered_title": "Credit Spreads and Business Cycle Fluctuations",
+      "online_publication_year": 2012
     },
     {
       "paper_id": "stock-watson-2002",
@@ -345,7 +369,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -369,11 +393,14 @@
       "pdf_url": "https://www.princeton.edu/~mwatson/papers/Stock_Watson_JASA_2002.pdf",
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1198%2F016214502388618960",
+      "registered_title": "Forecasting Using Principal Components From a Large Number of Predictors",
+      "online_publication_year": 2002
     },
     {
       "paper_id": "cochrane-2011",
-      "title": "Discount Rates",
+      "title": "Presidential Address: Discount Rates",
       "authors": [
         "John H. Cochrane"
       ],
@@ -385,7 +412,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -409,7 +436,10 @@
       "pdf_url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf",
       "pdf_version": "working_paper",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.2011.01671.x",
+      "registered_title": "Presidential Address: Discount Rates",
+      "online_publication_year": 2011
     },
     {
       "paper_id": "angrist-pischke-2010",
@@ -426,7 +456,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -450,7 +480,10 @@
       "pdf_url": "https://www.nber.org/system/files/working_papers/w15794/w15794.pdf",
       "pdf_version": "working_paper",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1257%2Fjep.24.2.3",
+      "registered_title": "The Credibility Revolution in Empirical Economics: How Better Research Design is Taking the Con out of Econometrics",
+      "online_publication_year": 2010
     },
     {
       "paper_id": "lucas-1976",
@@ -466,7 +499,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -490,7 +523,10 @@
       "pdf_url": null,
       "pdf_version": "author_hosted_copy",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1016%2FS0167-2231%2876%2980003-6",
+      "registered_title": "Econometric policy evaluation: A critique",
+      "online_publication_year": 1976
     },
     {
       "paper_id": "croushore-stark-2001",
@@ -507,7 +543,7 @@
       "editorial_source": null,
       "editorial_checked_at": null,
       "metadata_checked_at": "2026-10-04",
-      "metadata_verification": "Fuentes primarias bibliográficas; lectura integral y evaluación editorial pendientes.",
+      "metadata_verification": "Identificador y título contrastados con Crossref y fuentes primarias; evaluación integral pendiente.",
       "evaluation": {
         "recognition": "pending",
         "method": "pending",
@@ -531,7 +567,10 @@
       "pdf_url": "https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/1999/wp99-4.pdf",
       "pdf_version": "working_paper",
       "rights_status": "private_access_check_pending",
-      "redistribution_license": null
+      "redistribution_license": null,
+      "metadata_registry_source": "https://api.crossref.org/works/10.1016%2FS0304-4076%2801%2900072-0",
+      "registered_title": "A real-time data set for macroeconomists",
+      "online_publication_year": 2001
     }
   ]
 }

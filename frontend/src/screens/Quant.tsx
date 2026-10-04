@@ -14,7 +14,6 @@ import type {
   StrategyComparisonRow,
 } from "../types";
 import { Facts, Loadable, Panel } from "../ui";
-import { EconomicBrainPanel } from "./EconomicBrain";
 
 const equityPoints = (resource: ResourceResponse<EquityPoint[]> | null) =>
   (resource?.data ?? []).filter((row) => Number.isFinite(row.equity)).map((row) => ({ x: row.date, y: row.equity }));
@@ -121,7 +120,7 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
         <p className="note">Ambas carteras empiezan después del nuevo sello, al cierre de la primera sesión. Mismos costos de entrada y universo elegible; pesos iniciales conservados y sin rebalanceo dentro de cada comparación. Este registro no suma madurez a la compuerta de Fase 4.</p>
       </Panel>
 
-      <EconomicBrainPanel reloadKey={reloadKey} />
+      <p className="note span-2">Los eventos globales y sus horizontes están en <a href="#/economic-brain">Economic Brain ↗</a>.</p>
 
       <Panel className="span-2" title="Crecimiento de $1 (escala log)">
         <Loadable state={equity}>{() => <LineChart series={series} height={300} log formatValue={(value) => `${num(value, value < 10 ? 1 : 0)}×`} />}</Loadable>

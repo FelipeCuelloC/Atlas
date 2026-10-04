@@ -1,0 +1,92 @@
+
+/* Atlas v0.27: grouped navigation and readable research workspace */
+.shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); height: 100%; }
+.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.workspace > main { min-height: 0; padding: 16px; }
+.app-navigation { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #101113; }
+.nav-brand { display: grid; gap: 8px; padding: 24px 16px; }
+.nav-brand .logo { font-size: 21px; }
+.nav-brand .dim { font-size: 11px; }
+.app-navigation nav { flex: 1; overflow-y: auto; padding: 0 8px; }
+.app-navigation section { margin-bottom: 20px; }
+.app-navigation h2 { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin: 8px; }
+.app-navigation nav button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; min-height: 40px; margin: 3px 0; border: 1px solid transparent; text-align: left; background: none; border-radius: 6px; color: var(--text); }
+.app-navigation nav button.active { background: #2a2315; color: var(--amber); border-color: #584627; }
+.app-navigation kbd { font-size: 10px; color: var(--dim); }
+.nav-boundary { margin: 0; padding: 16px; font-size: 11px; border-top: 1px solid var(--line); color: var(--dim); }
+.nav-toggle { display: none; }
+.bar { display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr) auto; align-items: center; padding: 12px 16px; gap: 12px; }
+.bar input { min-height: 36px; font-family: inherit; }
+.activity { min-height: 36px; white-space: normal; overflow: visible; line-height: 1.5; padding: 7px 10px; }
+.page-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.page-heading h1 { margin: 0; font-size: 24px; font-weight: 600; color: var(--text); }
+.page-heading p { margin: 5px 0 0; color: var(--dim); }
+.page-heading > a { padding-top: 8px; }
+.command-message { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.command-message button { flex-shrink: 0; }
+button, select, input { border-radius: 4px; min-height: 32px; }
+.panel { border-radius: 6px; }
+.panel > header { padding: 9px 12px; flex-wrap: wrap; }
+.grid, .stack { gap: 12px; }
+.panel h2 { font-size: 12px; }
+.note { padding: 8px 12px; line-height: 1.6; }
+.empty { padding: 20px 12px; }
+.data th, .data td { padding-top: 6px; padding-bottom: 6px; }
+.method-references, .academic-policy { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; }
+summary { cursor: pointer; color: var(--amber); min-height: 28px; padding: 4px 0; }
+.method-references article { padding: 12px 0; border-top: 1px solid var(--line); }
+.method-references h3 { margin: 0 0 6px; font-size: 14px; }
+.method-references p { margin: 6px 0; }
+.method-status { color: var(--link); }
+.reference-link { display: block; margin: 8px 0; }
+.library-layout { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.6fr); align-items: start; gap: 16px; }
+.library-filters { display: grid; gap: 8px; padding: 12px; }
+.library-filters input, .library-filters select { width: 100%; min-width: 0; min-height: 36px; }
+.paper-list { list-style: none; margin: 0; padding: 0 8px 8px; max-height: 65vh; overflow-y: auto; }
+.paper-list button { width: 100%; display: grid; gap: 7px; text-align: left; padding: 12px; background: none; border: 1px solid transparent; border-bottom-color: var(--line); white-space: normal; }
+.paper-list button.selected { background: #242016; border-color: #5c4926; }
+.paper-list strong { font-size: 13px; line-height: 1.5; }
+.paper-list span { font-size: 11px; color: var(--dim); }
+.paper-details { padding: 14px; overflow-wrap: anywhere; }
+.paper-details h2 { text-transform: none; letter-spacing: 0; font-size: 18px; line-height: 1.4; color: var(--text); }
+.paper-details p { line-height: 1.6; }
+.paper-method { padding: 10px 0; border-top: 1px solid var(--line); }
+.evaluation-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.evaluation-grid div { padding: 8px; background: #18191b; }
+.evaluation-grid dt { color: var(--dim); font-size: 11px; }
+.evaluation-grid dd { margin: 4px 0 0; }
+.import-form { padding: 12px; border-top: 1px solid var(--line); }
+.import-form label { display: grid; gap: 5px; margin: 12px 0; }
+.import-form input { min-width: 0; width: 100%; }
+.pdf-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px; }
+.pdf-controls label { display: flex; align-items: center; gap: 6px; }
+.pdf-controls input { width: 64px; }
+.pdf-frame { overflow: auto; max-height: 75vh; padding: 16px; background: #292b30; min-height: 100px; }
+.pdf-page { position: relative; width: max-content; margin: 0 auto; background: white; }
+.pdf-page canvas { display: block; }
+.pdf-page .textLayer { position: absolute; left: 0; top: 0; }
+.library-detail { min-width: 0; }
+@media (max-width: 1100px) {
+  .library-layout { grid-template-columns: minmax(0,1fr); }
+  .paper-list { max-height: 280px; }
+  .bar { grid-template-columns: minmax(180px, 1fr) auto; }
+  .bar .activity { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 899px) {
+  .shell { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .app-navigation { border-right: none; border-bottom: 1px solid var(--line); }
+  .nav-brand, .nav-boundary { display: none; }
+  .nav-toggle { display: block; padding: 10px 16px; text-align: left; border: none; }
+  .app-navigation nav { display: none; max-height: 50vh; }
+  .app-navigation.expanded nav { display: block; }
+}
+@media (max-width: 640px) {
+  .workspace > main { padding: 12px; }
+  .bar { padding: 10px 12px; grid-template-columns: minmax(0,1fr); }
+  .bar .activity { grid-row: auto; }
+  .bar .px { font-size: 11px; }
+  .page-heading h1 { font-size: 21px; }
+  .evaluation-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+

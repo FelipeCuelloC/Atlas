@@ -119,6 +119,14 @@ def load_methods(path: Path, catalog: dict[str, object]) -> dict[str, object]:
             page = reference.get("page")
             if page is not None and (type(page) is not int or page < 1):
                 raise AcademicError(f"{method_id}.page: página inválida")
+            version = reference.get("version_hash")
+            if (page is None) != (version is None) or (
+                version is not None
+                and (not isinstance(version, str) or not re.fullmatch(r"[a-f0-9]{64}", version))
+            ):
+                raise AcademicError(
+                    f"{method_id}.version_hash: cita exige página y versión SHA-256"
+                )
     return payload
 
 

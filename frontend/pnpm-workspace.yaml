@@ -1,4 +1,6 @@
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - pdfjs-dist@6.4.299
 onlyBuiltDependencies:
   - esbuild

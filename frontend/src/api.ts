@@ -19,6 +19,7 @@ import type {
   ResourceResponse,
   WorldResponse,
 } from "./types";
+import type { LibraryResponse, LibraryVersion, AcademicMethod } from "./academicTypes";
 
 const configuredBase = import.meta.env.VITE_ATLAS_API_URL as string | undefined;
 // A production build is served by the Atlas API itself, so it talks to its own origin.
@@ -60,6 +61,16 @@ const getJson = <T,>(path: string, signal?: AbortSignal) =>
   request<T>(path, { method: "GET", headers: { Accept: "application/json" } }, signal);
 
 export const atlasApi = {
+  library: (signal?: AbortSignal) => getJson<LibraryResponse>("/library", signal),
+  academicMethods: (module: string, signal?: AbortSignal) =>
+    getJson<{methods: AcademicMethod[]}>(`/library/methods?module=${encodeURIComponent(module)}`, signal),
+  pdfUrl: (paperId: string, hash: string) => `${API_BASE}/library/papers/${encodeURIComponent(paperId)}/pdf/${encodeURIComponent(hash)}`,
+  importPdf: (paperId: string, file: File, source: string, rights: string) =>
+    request<{version: LibraryVersion}>(`/library/papers/${encodeURIComponent(paperId)}/pdf`, {
+      method: "POST", body: file,
+      headers: { "Content-Type": "application/pdf", "X-Atlas-Action": "import",
+        "X-Atlas-Source": encodeURIComponent(source), "X-Atlas-Rights": encodeURIComponent(rights) },
+    }),
   reference: (signal?: AbortSignal) => getJson<ReferenceStatus>("/quant/reference", signal),
   economicBrain: (signal?: AbortSignal) => getJson<EconomicBrainStatus>("/economic-brain/status", signal),
   searchBudget: (runId: string, signal?: AbortSignal) => getJson<SearchBudget>(`/quant/runs/${encodeURIComponent(runId)}/search-budget`, signal),
