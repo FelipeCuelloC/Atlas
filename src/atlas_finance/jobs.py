@@ -248,6 +248,14 @@ class JobManager:
     def start(self, job_id: str) -> dict[str, object]:
         if not self.enabled:
             raise JobsDisabled(self.disabled_reason or "jobs are disabled")
+        from atlas_finance import project_focus
+
+        try:
+            focus = project_focus.load_focus()
+        except project_focus.FocusError as exc:
+            raise JobsDisabled(str(exc)) from exc
+        if focus.freeze_legacy and job_id in project_focus.FROZEN_JOBS:
+            raise JobsDisabled(f"Trabajo congelado: {job_id}. Atlas prioriza el monitor TES.")
         spec = self.catalog.get(job_id)
         if spec is None:
             raise JobNotFound(f"unknown job: {job_id}")

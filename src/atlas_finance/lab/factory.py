@@ -328,7 +328,11 @@ def run_loop(
 
     Exits on the stop file, or when the window that started it is gone.
     """
+    from atlas_finance import project_focus
     from atlas_finance.jobs import _pid_alive
+
+    if project_focus.load_focus().freeze_legacy:
+        return 0
 
     state_root = runtime_root / "state"
     state_root.mkdir(parents=True, exist_ok=True)
@@ -345,7 +349,13 @@ def run_loop(
     lower_priority()
 
     def stopped() -> bool:
-        return stop.is_file() or (parent_pid is not None and not _pid_alive(parent_pid))
+        from atlas_finance import project_focus
+
+        return (
+            project_focus.load_focus().freeze_legacy
+            or stop.is_file()
+            or (parent_pid is not None and not _pid_alive(parent_pid))
+        )
 
     def report(state: str, **fields: Any) -> None:
         heartbeat(runtime_root, state, **fields)

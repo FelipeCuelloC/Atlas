@@ -161,7 +161,9 @@ def start_lab_worker(runtime_root: Path, source: Path | None) -> subprocess.Pope
     It runs from the checkout's own interpreter at low priority, and stops by itself if this
     process disappears.
     """
-    if source is None:
+    from atlas_finance import project_focus
+
+    if project_focus.load_focus().freeze_legacy or source is None:
         return None
     name = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
     python = source / ".venv" / name
@@ -210,10 +212,15 @@ def main() -> int:
             return 0
         runtime_root = default_runtime_root()
         desktop = start_desktop_server(runtime_root, frontend_dist(), jobs_source=source_root())
-    except (DesktopError, RuntimeError) as exc:
+    except (DesktopError, RuntimeError, ValueError) as exc:
         _notify(str(exc))
         return 2
-    worker = start_lab_worker(runtime_root, source_root())
+    try:
+        worker = start_lab_worker(runtime_root, source_root())
+    except ValueError as exc:
+        desktop.stop()
+        _notify(str(exc))
+        return 2
     try:
         import webview
 

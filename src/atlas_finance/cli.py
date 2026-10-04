@@ -1636,11 +1636,25 @@ def build_parser() -> argparse.ArgumentParser:
     import_parser.add_argument("--source", required=True)
     import_parser.add_argument("--rights-basis", required=True)
     subparsers.add_parser("library-status", help="inspect the private academic PDF library")
+    focus_parser = subparsers.add_parser("focus-check", help="check the approved project freeze")
+    focus_parser.add_argument("--command", dest="target_command")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
+    from atlas_finance import project_focus
+
+    try:
+        project_focus.ensure_command_allowed(args.command)
+        if args.command == "focus-check":
+            if args.target_command:
+                project_focus.ensure_command_allowed(args.target_command)
+            print(json.dumps(project_focus.load_focus().payload(), ensure_ascii=False, indent=2))
+            raise SystemExit(0)
+    except project_focus.FocusError as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        raise SystemExit(2) from exc
     runtime_root = resolve_runtime_root(args.runtime)
     if args.command in {"library-import", "library-status"}:
         from atlas_finance.academic import AcademicError, load_catalog

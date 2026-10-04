@@ -12,6 +12,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'check-focus.ps1')
+Assert-AtlasProjectFocus -Command 'research'
 $arguments = @('--runtime', $Runtime, 'research', $Ticker, '--as-of', $AsOf)
 if ($Offline) { $arguments += '--offline' }
 if ($RefreshDocuments) { $arguments += '--refresh-documents' }

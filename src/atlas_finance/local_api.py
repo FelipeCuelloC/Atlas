@@ -73,6 +73,13 @@ class AtlasApiRouter:
     def dispatch(self, path: str, query: dict[str, list[str]] | None = None) -> ApiResponse:
         query = query or {}
         segments = [segment for segment in path.split("/") if segment]
+        if segments == ["api", "project-focus"]:
+            from atlas_finance import project_focus
+
+            try:
+                return ApiResponse(HTTPStatus.OK, project_focus.load_focus().payload())
+            except project_focus.FocusError as exc:
+                return self._error(HTTPStatus.SERVICE_UNAVAILABLE, "focus_error", str(exc))
         if segments[:2] == ["api", "library"]:
             try:
                 return ApiResponse(HTTPStatus.OK, self.library.project(segments, query))

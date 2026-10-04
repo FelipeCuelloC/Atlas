@@ -8,6 +8,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'check-focus.ps1')
+Assert-AtlasProjectFocus -Command 'financials'
 
 & '.\.venv\Scripts\python.exe' -m atlas_finance.cli `
     --runtime $Runtime `
