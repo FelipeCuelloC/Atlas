@@ -307,6 +307,37 @@ export interface ForwardEvaluationRow extends JsonRecord {
   recommendation?: null;
 }
 
+export interface SearchBudget {
+  status: string;
+  declared_quant_trials: number;
+  lab_portfolio_trials: number;
+  effective_trials_lower_bound: number;
+  reason: string;
+}
+
+export interface ReferenceStatus {
+  chain_verified: boolean;
+  counts_for_promotion: false;
+  pairs: {
+    pair_id: string;
+    decision_date: string;
+    sealed_at: string;
+    eligible_sessions: number;
+    missing_sessions: string[];
+    primary_return: number | null;
+    equal_return: number | null;
+    excess_return: number | null;
+  }[];
+}
+
+export interface EconomicBrainStatus {
+  status: string;
+  horizons_months: number[];
+  live_probabilities_available: false;
+  events: { event_id: string; question: string; definition: string; resolution: string; reason: string;
+    horizons: { months: number; probability: number | null }[] }[];
+}
+
 export interface StatusResponse {
   schema_version: number;
   system: SystemStatus;

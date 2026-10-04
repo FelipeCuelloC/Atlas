@@ -14,6 +14,7 @@ import type {
   StrategyComparisonRow,
 } from "../types";
 import { Facts, Loadable, Panel } from "../ui";
+import { EconomicBrainPanel } from "./EconomicBrain";
 
 const equityPoints = (resource: ResourceResponse<EquityPoint[]> | null) =>
   (resource?.data ?? []).filter((row) => Number.isFinite(row.equity)).map((row) => ({ x: row.date, y: row.equity }));
@@ -35,6 +36,8 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
   const capacity = useApi(table<CapacitySummaryRow[]>("capacity-summary"), runId, 0, ready);
   const impact = useApi(table<ExecutionImpactSummaryRow[]>("execution-impact-summary"), runId, 0, ready);
   const forward = useApi(table<ForwardEvaluationRow[]>("forward-evaluations"), runId, 0, ready);
+  const search = useApi((signal) => atlasApi.searchBudget(runId, signal), runId, 10000, ready);
+  const reference = useApi(atlasApi.reference, reloadKey, 10000);
 
   if (!runs.loading && !runs.data?.runs.length) {
     return <div className="empty">{runs.error ?? "No hay corridas quant. Lanza «Correr quant» desde Trabajos."}</div>;
@@ -65,8 +68,8 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
             ["Universo", `${summary?.universe?.length ?? 0} activos${summary?.universe_contract?.survivorship_controlled ? "" : " · sin control de supervivencia"}`],
             ["Costo por rotación", `${num(summary?.transaction_cost_bps, 0)} pb`],
             ["Validación", `${summary?.folds ?? 0} folds walk-forward purgados · ${num(summary?.evidence?.common_oos_observations, 0)} obs. fuera de muestra`],
-            ["Pruebas declaradas", `${summary?.evidence?.declared_total_trials ?? "—"} (deflactan el Sharpe)`],
-            ["p conjunta (Reality Check)", <span className={(summary?.evidence?.reality_check_p_value ?? 1) < 0.05 ? "up" : "warn"}>{num(summary?.evidence?.reality_check_p_value, 3)}</span>],
+            ["Presupuesto histórico de esta corrida", `${summary?.evidence?.declared_total_trials ?? "—"} intentos declarados`],
+            ["p histórica (solo cohorte Quant)", <span className="dim">{num(summary?.evidence?.reality_check_p_value, 3)} · excluye búsqueda del laboratorio</span>],
             ["Alertas de degradación", alerts.length ? <span className="warn">{alerts.map((alert) => words(alert.id)).join(", ")}</span> : "ninguna"],
           ]} />
         )}</Loadable>
@@ -78,7 +81,7 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
             <thead><tr>
               <th className="left">Estrategia</th><th>CAGR</th><th>Sharpe</th><th>Máx. caída</th><th>Rotación</th>
               <th title="Sharpe fuera de muestra">Sharpe OOS</th><th title="Intervalo de confianza 95% por bootstrap de bloques">IC 95%</th>
-              <th title="Probabilidad de que el Sharpe supere el esperado por azar dado el número de pruebas">Prob. deflactada</th>
+              <th title="No disponible hasta reconstruir toda la familia de búsqueda comparable">Corrección de búsqueda</th>
               <th title={`Sharpe con ${worstCost} pb de costo`}>Sharpe @{worstCost}pb</th>
             </tr></thead>
             <tbody>
@@ -94,7 +97,7 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
                     <td>{num(strategy.common_window_annualized_turnover, 1)}×</td>
                     <td>{num(oos?.sharpe_zero_risk_free)}</td>
                     <td>{num(oos?.sharpe_ci_lower)} a {num(oos?.sharpe_ci_upper)}</td>
-                    <td className={(oos?.deflated_sharpe_probability ?? 0) >= 0.95 ? "up" : "warn"}>{pct(oos?.deflated_sharpe_probability, 0)}</td>
+                    <td className="warn">incompleta</td>
                     <td>{num(stress?.sharpe_zero_risk_free)}</td>
                   </tr>
                 );
@@ -103,7 +106,22 @@ export function QuantScreen({ reloadKey }: { reloadKey: number }) {
           </table>
         )}</Loadable>
         <p className="note">La cohorte se registró después de ver resultados: es evidencia retrospectiva. La prueba real es el ledger prospectivo de abajo.</p>
+        <Loadable state={search}>{(budget) => <p className="note">Búsqueda actual: al menos {budget.effective_trials_lower_bound} intentos ({budget.declared_quant_trials} declarados en Quant + {budget.lab_portfolio_trials} carteras distintas en Laboratorio, incluidos fallos). {budget.reason}</p>}</Loadable>
       </Panel>
+
+      <Panel className="span-2" title="Igual peso · comparación prospectiva">
+        <Loadable state={reference}>{(data) => data.pairs.length ? <table className="data">
+          <thead><tr><th>Sello</th><th>Sesiones</th><th>Faltantes</th><th>Modelo</th><th>Igual peso</th><th>Diferencia</th></tr></thead>
+          <tbody>{data.pairs.slice(-8).map((pair) => <tr key={pair.pair_id}>
+            <td>{day(pair.sealed_at)}</td><td>{pair.eligible_sessions}</td>
+            <td className={pair.missing_sessions.length ? "down" : "dim"} title={pair.missing_sessions.join(", ")}>{pair.missing_sessions.length}</td>
+            <td>{pct(pair.primary_return)}</td><td>{pct(pair.equal_return)}</td><td>{pct(pair.excess_return)}</td>
+          </tr>)}</tbody>
+        </table> : <div className="empty">Sin comparación sellada. Correr quant la inicia hacia adelante.</div>}</Loadable>
+        <p className="note">Ambas carteras empiezan después del nuevo sello, al cierre de la primera sesión. Mismos costos de entrada y universo elegible; pesos iniciales conservados y sin rebalanceo dentro de cada comparación. Este registro no suma madurez a la compuerta de Fase 4.</p>
+      </Panel>
+
+      <EconomicBrainPanel reloadKey={reloadKey} />
 
       <Panel className="span-2" title="Crecimiento de $1 (escala log)">
         <Loadable state={equity}>{() => <LineChart series={series} height={300} log formatValue={(value) => `${num(value, value < 10 ? 1 : 0)}×`} />}</Loadable>

@@ -1,0 +1,109 @@
+{
+  "default_horizons_months": [
+    6,
+    12,
+    24,
+    48
+  ],
+  "schema_version": 1,
+  "catalog_version": "research_definitions_v1",
+  "events": [
+    {
+      "event_id": "us_recession_onset",
+      "definition_version": 1,
+      "question": "Comenzará un nuevo episodio de recesión estadounidense dentro de H meses?",
+      "target_kind": "first_passage",
+      "entity": "country:USA",
+      "definition": "Primera transición 0 a 1 de USREC posterior al corte. USREC usa desde el mes posterior al pico hasta el valle de la cronología NBER.",
+      "current_state": "Nowcast separado; expansión al corte es condición explícita, o se marginaliza estado incierto.",
+      "resolution": "USREC con procedencia NBER y versión de resolución; anuncio pendiente nunca equivale a resultado negativo.",
+      "candidate_inputs": [
+        "curva 10 años menos 3 meses",
+        "desempleo",
+        "empleo",
+        "producción industrial",
+        "ingreso real",
+        "crédito"
+      ],
+      "delivery": "initial",
+      "probability": null
+    },
+    {
+      "event_id": "us_persistent_inflation_entry",
+      "definition_version": 1,
+      "question": "Comenzará un nuevo episodio de inflación CPI interanual >=4% sostenido tres meses dentro de H meses?",
+      "target_kind": "first_passage",
+      "entity": "country:USA",
+      "definition": "Tras al menos un mes por debajo de 4%, tres meses medidos consecutivos >=4%; fecha de ocurrencia es fin del tercer mes, posterior al corte.",
+      "current_state": "Si ya existe episodio persistente se etiqueta ongoing; no se presenta la continuación como un nuevo inicio.",
+      "resolution": "CPI all items no ajustado estacionalmente, interanual calculado de índices en sus primeras publicaciones BLS; congelar datos de cada release.",
+      "candidate_inputs": [
+        "inflación",
+        "salarios",
+        "energía",
+        "actividad",
+        "expectativas"
+      ],
+      "delivery": "initial",
+      "probability": null
+    },
+    {
+      "event_id": "us_hy_credit_stress_entry",
+      "definition_version": 1,
+      "question": "Comenzará un episodio de spread high yield estadounidense >=600 puntos básicos por cinco observaciones hábiles consecutivas dentro de H meses?",
+      "target_kind": "first_passage",
+      "entity": "market:US_HY",
+      "definition": "Nueva secuencia tras una observación debajo de 600 pb; ocurre al cierre de la quinta observación válida consecutiva. Unidad normalizada a pb.",
+      "current_state": "Episodio vigente se muestra separado; ausencias de datos no satisfacen continuidad.",
+      "resolution": "Serie de OAS fijada antes de entrenar, con permiso de uso y snapshots verificables; candidato FRED BAMLH0A0HYM2 de tercero.",
+      "candidate_inputs": [
+        "spread crédito",
+        "liquidez",
+        "curva tipos",
+        "actividad",
+        "volatilidad"
+      ],
+      "delivery": "initial_subject_to_data_license",
+      "probability": null
+    },
+    {
+      "event_id": "brent_sustained_price_shock",
+      "definition_version": 1,
+      "question": "Superará el Brent promedio mensual en >=30% la referencia del corte durante dos meses completos consecutivos dentro de H meses?",
+      "target_kind": "first_passage",
+      "entity": "commodity:BRENT",
+      "definition": "Referencia fijada al promedio USD/barril del último mes completo conocido al corte; ambos meses posteriores al corte. Ocurre al fin del segundo mes.",
+      "current_state": "Choque relativo a una referencia congelada por pronóstico; no moverla cuando cambia el precio.",
+      "resolution": "Observaciones spot EIA o serie pública equivalente fijada y versionada; política de días faltantes preregistrada.",
+      "candidate_inputs": [
+        "petróleo",
+        "inventarios",
+        "producción",
+        "demanda",
+        "restricciones de oferta verificadas"
+      ],
+      "delivery": "initial",
+      "probability": null
+    },
+    {
+      "event_id": "sp500_total_return_loss_20",
+      "definition_version": 1,
+      "question": "Perderá una exposición total-return al S&P 500 al menos 20% desde su valor inicial en algún cierre dentro de H meses?",
+      "target_kind": "first_passage",
+      "entity": "benchmark:SP500_TOTAL_RETURN",
+      "definition": "mínimo de V(t)/V(corte)-1 <= -0.20 en cierres válidos posteriores. Benchmark bruto USD con reinversión; no es drawdown desde máximo.",
+      "current_state": "Referencia nueva fijada al corte; una caída anterior no resuelve el pronóstico.",
+      "resolution": "Serie total-return licenciada o proxy ETF declarado con dividendos y costos; las dos referencias no se intercambian silenciosamente.",
+      "candidate_inputs": [
+        "valoración",
+        "retornos",
+        "volatilidad",
+        "tipos",
+        "crédito",
+        "regímenes macro"
+      ],
+      "delivery": "initial_subject_to_benchmark_coverage",
+      "probability": null
+    }
+  ]
+}

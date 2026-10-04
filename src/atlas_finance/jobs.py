@@ -78,6 +78,7 @@ _PRICES = JobStep("Precios, SEC e investigación", _script("run-daily.ps1", "-Ru
 _TERMINAL = JobStep("Índice de cobertura", _module("terminal"))
 _OPS = JobStep("Quant y operación de investigación", _module("research-ops"))
 _PHASE4 = JobStep("Ciclo paper de Fase 4", _module("phase4-run"))
+_REFERENCE = JobStep("Referencia prospectiva de igual peso", _module("reference-run"))
 
 JOB_CATALOG: dict[str, JobSpec] = {
     spec.job_id: spec
@@ -97,7 +98,7 @@ JOB_CATALOG: dict[str, JobSpec] = {
             "Correr quant",
             "Corre el torneo de estrategias con los datos guardados, sella el pronóstico "
             "del día y actualiza la cartera sombra.",
-            (_OPS,),
+            (_OPS, _REFERENCE),
             network=False,
             writes="corrida quant, pronóstico, cartera sombra",
             typical_minutes=4,
@@ -106,7 +107,7 @@ JOB_CATALOG: dict[str, JobSpec] = {
             "phase4",
             "Ciclo Fase 4",
             "Captura la sesión paper, reconcilia, revisa límites y evalúa la compuerta.",
-            (_PHASE4,),
+            (_PHASE4, _REFERENCE),
             network=False,
             writes="sesiones paper, compuerta",
             typical_minutes=1,
@@ -116,7 +117,7 @@ JOB_CATALOG: dict[str, JobSpec] = {
             "Ciclo completo",
             "Datos, quant y Fase 4 en orden. Es lo que deben dejar hecho las tareas "
             "programadas cada noche.",
-            (_PRICES, _TERMINAL, _OPS, _PHASE4),
+            (_PRICES, _TERMINAL, _OPS, _PHASE4, _REFERENCE),
             network=True,
             writes="todo lo anterior",
             typical_minutes=11,

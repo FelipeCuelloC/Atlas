@@ -889,6 +889,28 @@ def _lab_run(args: argparse.Namespace, runtime_root: Path) -> int:
     return 0
 
 
+def _reference_run(runtime_root: Path) -> int:
+    from atlas_finance.market_calendar import MarketCalendarError
+    from atlas_finance.quant.forward_validation import ForwardValidationError
+    from atlas_finance.reference import ReferenceError, run
+
+    try:
+        payload = run(runtime_root)
+    except (
+        ReferenceError,
+        ForwardValidationError,
+        MarketCalendarError,
+        OSError,
+        ValueError,
+        KeyError,
+        duckdb.Error,
+    ) as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 2 if payload.get("capture_errors") else 0
+
+
 def _market_client(
     runtime_root: Path, provider: str, *, adjusted: bool = False
 ) -> MarketDataClient:
@@ -1568,6 +1590,9 @@ def build_parser() -> argparse.ArgumentParser:
     lab_parser = subparsers.add_parser(
         "lab-run", help="run pending research-lab experiments and record every attempt"
     )
+    subparsers.add_parser(
+        "reference-run", help="seal and capture the prospective equal-weight reference"
+    )
     lab_parser.add_argument("--config", type=Path, default=Path("config/research_lab.json"))
     lab_parser.add_argument("--watchlist", type=Path, default=Path("config/watchlist.json"))
     lab_parser.add_argument("--max-trials", type=int, default=50)
@@ -1667,6 +1692,8 @@ def main() -> None:
         raise SystemExit(_serve(args, runtime_root))
     if args.command == "lab-run":
         raise SystemExit(_lab_run(args, runtime_root))
+    if args.command == "reference-run":
+        raise SystemExit(_reference_run(runtime_root))
     if args.command == "thesis-add":
         raise SystemExit(_thesis_add(args, runtime_root))
     actions = {"doctor": _doctor, "demo": _demo, "status": _status}

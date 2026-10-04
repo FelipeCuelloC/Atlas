@@ -125,6 +125,16 @@ class AtlasApiRouter:
             )
         if segments == ["api", "quant", "runs"]:
             return self.model.quant_runs(limit=self._integer(query, "limit", default=50))
+        if segments == ["api", "quant", "reference"]:
+            return self.model.reference_status()
+        if segments == ["api", "economic-brain", "status"]:
+            return self.model.economic_brain_status()
+        if (
+            len(segments) == 5
+            and segments[:3] == ["api", "quant", "runs"]
+            and segments[4] == "search-budget"
+        ):
+            return self.model.quant_search_budget(segments[3])
         if len(segments) == 4 and segments[:3] == ["api", "quant", "runs"]:
             return self.model.quant_run(segments[3])
         if len(segments) == 5 and segments[:3] == ["api", "quant", "runs"]:

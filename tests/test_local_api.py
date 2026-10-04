@@ -721,8 +721,31 @@ def test_quant_registry_detail_and_tables_share_one_run_contract(tmp_path: Path)
     assert equity["data"][0]["equity"] == 1.01
     assert comparison["data"][0]["strategy_id"] == "fixture_factor"
     assert capacity["data"][0]["max_participation_rate"] == 0.001
-    assert evidence["data"][0]["deflated_sharpe_probability"] == 0.91
+    assert evidence["data"][0]["deflated_sharpe_probability"] is None
+    assert evidence["data"][0]["sealed_cohort_deflated_sharpe_probability"] == 0.91
     assert forward["data"][0]["sessions_required"] == 21
+
+
+def test_equal_weight_reference_uses_common_window_without_changing_artifacts(tmp_path):
+    root = _runtime_fixture(tmp_path)
+    directory = root / "artifacts" / "quant" / RUN_ID
+    summary = json.loads((directory / "summary.json").read_text())
+    summary["tournament"] = {
+        "common_evaluation_window": {"start_date": "2025-12-30", "end_date": "2025-12-31"}
+    }
+    _write_json(directory / "summary.json", summary)
+    baseline = directory / "baseline_equal_weight_monthly.csv"
+    baseline.write_text(
+        "date,net_return,transaction_cost,turnover\n2025-12-29,.9,0,0\n2025-12-30,.01,.001,.2\n2025-12-31,-.01,0,0\n"
+    )
+    before = baseline.read_bytes()
+    view = AtlasReadModel(root).quant_table(RUN_ID, "strategy-comparison")
+    row = view["data"][-1]
+    assert row["strategy_id"] == "equal_weight_monthly"
+    assert row["role"] == "reference"
+    assert row["common_window_observations"] == 2
+    assert row["common_window_cagr"] < 0
+    assert baseline.read_bytes() == before
 
 
 def test_world_projection_is_bounded_traceable_and_research_only(tmp_path: Path) -> None:

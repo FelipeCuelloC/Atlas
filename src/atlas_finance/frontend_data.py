@@ -361,7 +361,99 @@ class AtlasReadModel:
         if filename is None:
             raise FrontendDataNotFound(f"unknown quant table: {table}")
         path = self._quant_run_directory(run_id) / filename
-        return self._resource_payload(path, offset=offset, limit=limit)
+        payload = self._resource_payload(path, offset=offset, limit=limit)
+        if table == "strategy-comparison":
+            reference = self._equal_weight_comparison(run_id)
+            if reference is not None:
+                index = payload["meta"]["total"]
+                if offset <= index < offset + limit:
+                    payload["data"].append(reference)
+                payload["meta"]["total"] = index + 1
+                payload["meta"]["returned"] = len(payload["data"])
+                payload["meta"]["has_more"] = offset + len(payload["data"]) < index + 1
+        if table == "statistical-evidence":
+            budget = self.quant_search_budget(run_id)
+            for row in payload["data"]:
+                row["sealed_cohort_deflated_sharpe_probability"] = row.get(
+                    "deflated_sharpe_probability"
+                )
+                row["deflated_sharpe_probability"] = None
+                row["search_correction_status"] = budget["status"]
+            payload["search_budget"] = budget
+        return payload
+
+    def _equal_weight_comparison(self, run_id: str) -> dict[str, object] | None:
+        from atlas_finance.quant.metrics import summarize_returns
+
+        directory = self._quant_run_directory(run_id)
+        baseline = directory / "baseline_equal_weight_monthly.csv"
+        summary = self._required_json(directory / "summary.json")
+        window = summary.get("tournament", {}).get("common_evaluation_window", {})
+        if not baseline.is_file() or not window.get("start_date") or not window.get("end_date"):
+            return None
+        try:
+            frame = pl.read_csv(baseline, try_parse_dates=True)
+            frame = frame.filter(
+                (pl.col("date") >= date.fromisoformat(window["start_date"]))
+                & (pl.col("date") <= date.fromisoformat(window["end_date"]))
+            )
+            metrics = summarize_returns(
+                frame,
+                return_column="net_return",
+                cost_column="transaction_cost",
+                turnover_column="turnover",
+            )
+        except (ValueError, pl.exceptions.PolarsError) as exc:
+            raise FrontendDataError(
+                f"No se puede reconstruir la referencia de igual peso: {exc}"
+            ) from exc
+        return {
+            "strategy_id": "equal_weight_monthly",
+            "label": "Igual peso mensual · referencia",
+            "role": "reference",
+            "status": metrics["status"],
+            "common_window_cagr": metrics.get("cagr"),
+            "common_window_sharpe": metrics.get("sharpe_zero_risk_free"),
+            "common_window_max_drawdown": metrics.get("max_drawdown"),
+            "common_window_annualized_turnover": metrics.get("annualized_turnover"),
+            "common_window_observations": metrics["observations"],
+            "retrospective_diagnostic_only": True,
+            "recommendation": None,
+            "investment_ready": False,
+            "live_trading": False,
+        }
+
+    def quant_search_budget(self, run_id: str) -> dict[str, object]:
+        from atlas_finance.lab.ledger import LabLedgerError
+        from atlas_finance.search_budget import project_search_budget
+
+        contract = (
+            self._optional_json(self._quant_run_directory(run_id) / "evidence_contract.json") or {}
+        )
+        try:
+            return project_search_budget(
+                self.runtime_root,
+                declared=int(contract.get("declared_total_trials", 0)),
+                candidate_count=len(contract.get("strategy_ids", [])),
+            )
+        except (LabLedgerError, ValueError) as exc:
+            raise FrontendDataError(
+                f"No se puede verificar el presupuesto de búsqueda: {exc}"
+            ) from exc
+
+    def reference_status(self) -> dict[str, object]:
+        from atlas_finance.market_calendar import MarketCalendarError
+        from atlas_finance.reference import ReferenceError, status
+
+        try:
+            return status(self.runtime_root)
+        except (ReferenceError, MarketCalendarError) as exc:
+            raise FrontendDataError(str(exc)) from exc
+
+    def economic_brain_status(self) -> dict[str, object]:
+        from atlas_finance.economic_brain import status
+
+        return status()
 
     def world_runs(self, *, limit: int = 50) -> dict[str, object]:
         limit = self._limit(limit, maximum=200)

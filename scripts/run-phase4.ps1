@@ -26,7 +26,12 @@ if ($QuantRun -and -not $ReadOnly) {
 Push-Location $projectRoot
 try {
     & $pythonPath @arguments
-    exit $LASTEXITCODE
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if (-not $ReadOnly -and $AsOf -eq (Get-Date).ToString('yyyy-MM-dd')) {
+        & $pythonPath -m atlas_finance --runtime $Runtime reference-run
+        exit $LASTEXITCODE
+    }
+    exit 0
 }
 finally {
     Pop-Location

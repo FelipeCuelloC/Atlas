@@ -1,4 +1,7 @@
 import type {
+  EconomicBrainStatus,
+  ReferenceStatus,
+  SearchBudget,
   ActivityResponse,
   CompanyResponse,
   EquityPoint,
@@ -57,6 +60,9 @@ const getJson = <T,>(path: string, signal?: AbortSignal) =>
   request<T>(path, { method: "GET", headers: { Accept: "application/json" } }, signal);
 
 export const atlasApi = {
+  reference: (signal?: AbortSignal) => getJson<ReferenceStatus>("/quant/reference", signal),
+  economicBrain: (signal?: AbortSignal) => getJson<EconomicBrainStatus>("/economic-brain/status", signal),
+  searchBudget: (runId: string, signal?: AbortSignal) => getJson<SearchBudget>(`/quant/runs/${encodeURIComponent(runId)}/search-budget`, signal),
   monitor: (signal?: AbortSignal) => getJson<MonitorResponse>("/monitor", signal),
   activity: (signal?: AbortSignal) => getJson<ActivityResponse>("/activity", signal),
   jobLog: (runId: string, signal?: AbortSignal) =>

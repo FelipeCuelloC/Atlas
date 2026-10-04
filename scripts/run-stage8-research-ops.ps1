@@ -34,7 +34,12 @@ try {
     }
 
     & $pythonPath -m atlas_finance --runtime $Runtime research-ops --as-of $AsOf
-    exit $LASTEXITCODE
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($AsOf -eq (Get-Date).ToString('yyyy-MM-dd')) {
+        & $pythonPath -m atlas_finance --runtime $Runtime reference-run
+        exit $LASTEXITCODE
+    }
+    exit 0
 }
 finally {
     Pop-Location
