@@ -21,6 +21,8 @@ import type {
 } from "./types";
 import type { LibraryResponse, LibraryVersion, AcademicMethod } from "./academicTypes";
 
+import type { ProjectFocus } from "./projectFocus";
+
 const configuredBase = import.meta.env.VITE_ATLAS_API_URL as string | undefined;
 // A production build is served by the Atlas API itself, so it talks to its own origin.
 const defaultBase = import.meta.env.DEV ? "http://127.0.0.1:8765/api" : "/api";
@@ -61,6 +63,7 @@ const getJson = <T,>(path: string, signal?: AbortSignal) =>
   request<T>(path, { method: "GET", headers: { Accept: "application/json" } }, signal);
 
 export const atlasApi = {
+  projectFocus: (signal?: AbortSignal) => getJson<ProjectFocus>("/project-focus", signal),
   library: (signal?: AbortSignal) => getJson<LibraryResponse>("/library", signal),
   academicMethods: (module: string, signal?: AbortSignal) =>
     getJson<{methods: AcademicMethod[]}>(`/library/methods?module=${encodeURIComponent(module)}`, signal),

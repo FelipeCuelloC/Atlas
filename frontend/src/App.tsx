@@ -17,6 +17,10 @@ import { MethodReferences } from "./components/MethodReferences";
 import { LibraryScreen } from "./screens/Library";
 import { EconomicBrainScreen } from "./screens/EconomicBrain";
 
+import { frozenPage } from "./projectFocus";
+import { FocusHome } from "./screens/FocusHome";
+import { PostmakerScreen } from "./screens/Postmaker";
+
 const JOB_ALIASES: Record<string, string> = {
   datos: "prices", precios: "prices", prices: "prices",
   quant: "ops", ops: "ops",
@@ -71,9 +75,12 @@ export function App() {
   const [fastPoll, setFastPoll] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  const focusState = useApi(atlasApi.projectFocus);
+  const frozen = focusState.data?.freeze_legacy ?? true;
+  const blocked = frozenPage(route.page, frozen);
   const activityState = useApi(atlasApi.activity, "activity", fastPoll ? 1500 : 5000);
   const activity = activityState.data;
-  const monitor = useApi(atlasApi.monitor, reloadKey, 60000);
+  const monitor = useApi(atlasApi.monitor, reloadKey, 60000, !!focusState.data && !frozen);
   const rows = monitor.data?.rows ?? [];
   const working = activity ? activity.state !== "idle" : false;
 
@@ -97,6 +104,10 @@ export function App() {
   const activeTicker = ticker ?? rows[0]?.symbol ?? "AAPL";
 
   const runJob = useCallback(async (jobId: string) => {
+    if (frozen) {
+      setMessage({text: "Trabajos heredados congelados. Atlas prioriza el monitor TES.", bad: true});
+      return;
+    }
     try {
       const { run } = await atlasApi.runJob(jobId);
       setMessage({ text: `Lanzado: ${run.label}. Salida en vivo en Trabajos.`, bad: false });
@@ -105,13 +116,17 @@ export function App() {
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "No se pudo lanzar el trabajo.", bad: true });
     }
-  }, [go]);
+  }, [go, frozen]);
 
   const execute = (raw: string) => {
     const text = raw.trim().toLowerCase();
     if (!text) return;
     setCommand("");
     if (text === "?" || text === "ayuda" || text === "help") {
+      if (frozen) {
+        setMessage({text: "mon, biblioteca, postmaker y job abren las áreas activas · teclas 1, 8, 0, 7 y / · módulos heredados congelados", bad: false});
+        return;
+      }
       setMessage({ text: "Ticker (AAPL) abre la empresa · mon, emp, qnt, lab, f4, mundo, job, biblioteca, brain cambian de pantalla · run datos | quant | fase4 | ciclo | mundo lanza un trabajo · teclas 1-9 y /", bad: false });
       return;
     }
@@ -140,7 +155,7 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  const canRun = !!activity?.jobs_enabled && !working;
+  const canRun = !frozen && !!activity?.jobs_enabled && !working;
   const latestPrice = rows.map((row) => row.last_date).filter((value): value is string => !!value).sort().pop();
   const stale = rows.some((row) => (row.sessions_behind ?? 0) > 0);
   const currentPage = PAGES.find((page) => page.id === route.page)!;
@@ -148,9 +163,11 @@ export function App() {
     window.location.hash = `/library/${paper}${hash ? `/${hash}/${page}` : ""}`;
   }, []);
 
+  if (!focusState.data) return <main className="stack"><h1>Atlas · renta fija colombiana</h1><p role="status">{focusState.error ?? "Comprobando configuración…"}</p><p>Análisis educativo, no asesoría de inversión.</p></main>;
+
   return (
     <div className="shell">
-      <AppNavigation activePage={route.page} onOpen={go} />
+      <AppNavigation activePage={route.page} onOpen={go} frozen={frozen} />
       <div className="workspace">
       <header className="bar">
         <form onSubmit={(event) => { event.preventDefault(); execute(command); }}>
@@ -159,24 +176,27 @@ export function App() {
         </form>
         <ActivityBadge activity={activity} error={activityState.error} onOpen={(page) => go(page)} />
         <span className={`px ${stale ? "down" : "up"}`} title="Fecha del precio más reciente guardado">
-          precios {day(latestPrice)}{stale ? " · atrasados" : ""}
+          {frozen ? "TES · fuentes pendientes" : <>precios {day(latestPrice)}{stale ? " · atrasados" : ""}</>}
         </span>
       </header>
       {message ? <div className={`command-message ${message.bad ? "down" : ""}`} role="status">{message.text}<button aria-label="Cerrar mensaje" onClick={() => setMessage(null)}>×</button></div> : null}
       <main>
-        <header className="page-heading"><div><h1>{currentPage.label}</h1><p>{currentPage.description}</p></div>{route.page === "library" ? <button onClick={() => window.history.length > 1 ? window.history.back() : go("monitor")}>Volver</button> : <a href={`#/library?module=${route.page}`}>Ver fundamentos ↗</a>}</header>
-        {route.page === "monitor" ? <MonitorScreen monitor={monitor} activity={activity} onOpen={(symbol) => go("company", symbol)} onRun={runJob} /> : null}
-        {route.page === "company" ? <CompanyScreen ticker={activeTicker} rows={rows} onSelect={(symbol) => go("company", symbol)} /> : null}
+        <header className="page-heading"><div><h1>{frozen && route.page === "monitor" ? "Monitor TES" : currentPage.label}</h1><p>{frozen && route.page === "monitor" ? "Renta fija colombiana · monitor semanal y pronósticos verificables." : currentPage.description}</p></div>{route.page === "library" ? <button onClick={() => window.history.length > 1 ? window.history.back() : go("monitor")}>Volver</button> : <a href={`#/library?module=${route.page}`}>Ver fundamentos ↗</a>}</header>
+        {route.page === "monitor" && frozen ? <FocusHome focus={focusState.data} /> : null}
+        {blocked ? <section className="panel"><p role="status">Módulo congelado durante ocho semanas. Se conservan código, pruebas e historial.</p><a href="#/monitor">Volver al monitor TES</a></section> : null}
+        {route.page === "postmaker" ? <PostmakerScreen /> : null}
+        {route.page === "monitor" && !frozen ? <MonitorScreen monitor={monitor} activity={activity} onOpen={(symbol) => go("company", symbol)} onRun={runJob} /> : null}
+        {route.page === "company" && !blocked ? <CompanyScreen ticker={activeTicker} rows={rows} onSelect={(symbol) => go("company", symbol)} /> : null}
         {route.page === "quant" ? <QuantScreen reloadKey={reloadKey} /> : null}
-        {route.page === "lab" ? <LabScreen lab={activity?.lab ?? null} reloadKey={reloadKey} /> : null}
+        {route.page === "lab" && !blocked ? <LabScreen lab={activity?.lab ?? null} reloadKey={reloadKey} /> : null}
         {route.page === "phase4" ?<Phase4Screen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
-        {route.page === "world" ? <WorldScreen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
-        {route.page === "jobs" ? <JobsScreen activity={activity} onRun={runJob} reloadKey={reloadKey} /> : null}
-        {route.page === "economic-brain" ? <EconomicBrainScreen reloadKey={reloadKey} /> : null}
+        {route.page === "world" && !blocked ? <WorldScreen reloadKey={reloadKey} canRun={canRun} onRun={runJob} /> : null}
+        {route.page === "jobs" ? <JobsScreen activity={frozen && activity ? {...activity, jobs_enabled: false} : activity} onRun={runJob} reloadKey={reloadKey} /> : null}
+        {route.page === "economic-brain" && !blocked ? <EconomicBrainScreen reloadKey={reloadKey} /> : null}
         {route.page === "library" ? <LibraryScreen paperId={route.paperId} versionHash={route.versionHash} page={route.pdfPage} moduleFilter={route.moduleFilter} onNavigate={openPaper} /> : null}
-        {route.page !== "library" ? <MethodReferences module={route.page} /> : null}
+        {!frozen && route.page !== "library" && route.page !== "postmaker" ? <MethodReferences module={route.page} /> : null}
       </main>
-      <footer>Solo investigación: sin bróker, sin órdenes, sin recomendaciones · Atlas v0.27</footer>
+      <footer>Análisis educativo, no asesoría de inversión · Sin bróker ni órdenes · Atlas v0.27.1</footer>
       </div>
     </div>
   );

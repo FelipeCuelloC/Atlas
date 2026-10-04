@@ -1,4 +1,4 @@
-export type PageId = "monitor" | "company" | "quant" | "lab" | "phase4" | "world" | "jobs" | "library" | "economic-brain";
+export type PageId = "monitor" | "company" | "quant" | "lab" | "phase4" | "world" | "jobs" | "library" | "economic-brain" | "postmaker";
 export const PAGES: {id: PageId; label: string; aliases: string[]; shortcut: string; group: string; description: string}[] = [
   {id:"monitor",label:"Monitor",aliases:["mon","monitor","inicio"],shortcut:"1",group:"Inicio",description:"Salud de datos, empresas y actividad de investigación."},
   {id:"company",label:"Empresa",aliases:["emp","empresa","eq"],shortcut:"2",group:"Investigación",description:"Estados, escenarios y evidencia de cada empresa."},
@@ -8,6 +8,7 @@ export const PAGES: {id: PageId; label: string; aliases: string[]; shortcut: str
   {id:"economic-brain",label:"Economic Brain",aliases:["brain","economia"],shortcut:"9",group:"Investigación",description:"Eventos macro y horizontes 6, 12, 24 y 48 meses; estimación pendiente."},
   {id:"library",label:"Biblioteca",aliases:["biblioteca","papers","lib"],shortcut:"8",group:"Conocimiento",description:"Papers, PDFs locales y fundamentos de los métodos de Atlas."},
   {id:"phase4",label:"Fase 4",aliases:["f4","fase4","fase","paper"],shortcut:"5",group:"Operación",description:"Continuidad, riesgo y evidencia prospectiva de la cartera sombra."},
+  {id:"postmaker",label:"Postmaker",aliases:["postmaker","linkedin"],shortcut:"0",group:"Publicación",description:"Imagen para LinkedIn basada en el monitor semanal; pendiente del Hito 2."},
   {id:"jobs",label:"Trabajos",aliases:["job","jobs","trabajos","trab"],shortcut:"7",group:"Operación",description:"Ejecuciones locales, progreso y errores accionables."},
 ];
 export interface Route {
