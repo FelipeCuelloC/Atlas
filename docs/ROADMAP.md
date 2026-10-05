@@ -4,8 +4,8 @@ Inicio aprobado: 4 de octubre de 2026. Ocho semanas de foco; revisión el 29 de 
 Cada hito necesita evidencia y aprobación de su plan antes de escribir código.
 Aviso obligatorio: **Análisis educativo, no asesoría de inversión.** Sin trading real.
 
-Estado al 4-oct-2026: Hito 0 cerrado. Hito 1 implementado parcialmente, con datos reales,
-pruebas y fuentes documentadas; aún pendiente por índice IPC total y calendario IPC vigente.
+Estado al 4-oct-2026: Hito 0 cerrado. Base del Hito 1 implementada, con datos reales,
+índice IPC total, calendario IPC vigente, pruebas y fuentes documentadas.
 Subastas restringidas: vacío aceptado/documentado, no cargadas. No se declara cobertura completa.
 Detalle: `docs/MILESTONE_1.md`. Hitos 2 y 3 siguen sin implementar ni publicar.
 

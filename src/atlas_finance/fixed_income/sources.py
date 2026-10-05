@@ -16,6 +16,10 @@ IPC_HISTORY = (
     "https://www.dane.gov.co/index.php/estadisticas-por-tema/precios-y-costos/"
     "indice-de-precios-al-consumidor-ipc/ipc-historico"
 )
+IPC_TECHNICAL = (
+    "https://www.dane.gov.co/index.php/estadisticas-por-tema/precios-y-costos/"
+    "indice-de-precios-al-consumidor-ipc/ipc-informacion-tecnica"
+)
 SOURCE_IDS = {
     "tes",
     "policy",
@@ -75,12 +79,17 @@ def require_source(source_id: str, url: str, registry=None) -> dict:
         raise FixedIncomeError("URL de fuente no permitida")
     allowed = url.rstrip("/") == source["url"].rstrip("/")
     if source_id == "ipc":
-        allowed = allowed or bool(
-            re.fullmatch(
-                r"https://www\.dane\.gov\.co/files/operaciones/IPC/"
-                r"(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\d{4}/"
-                r"anex-IPC-(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\d{4}\.xlsx",
-                url,
+        allowed = (
+            allowed
+            or url == IPC_TECHNICAL
+            or bool(
+                re.fullmatch(
+                    r"https://www\.dane\.gov\.co/files/operaciones/IPC/"
+                    r"(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\d{4}/"
+                    r"anex-IPC-(?:Indices-)?"
+                    r"(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\d{4}\.xlsx",
+                    url,
+                )
             )
         )
     if source_id == "policy":

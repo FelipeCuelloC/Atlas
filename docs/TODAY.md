@@ -1,7 +1,7 @@
 # Objetivo activo · Hito 1: datos oficiales y procedencia
 
-Plan aprobado el 4 de octubre de 2026. Implementación integrada con cobertura parcial;
-el hito permanece pendiente mientras no estén acreditados los componentes obligatorios.
+Plan aprobado el 4 de octubre de 2026. Base implementada con cobertura incompleta
+documentada: subastas restringidas. No se afirma que las cuatro familias estén cargadas.
 
 Definición de terminado:
 
@@ -14,8 +14,9 @@ Definición de terminado:
 7. Mostrar eventos explícitos y revisiones oficiales; fechas/horas desconocidas quedan pendientes.
 8. Superar suite completa, Ruff, TypeScript, build, navegador y revisión; correr datos reales y verificar integridad previa.
 
-Pendientes: índice IPC total, próxima fecha IPC vigente, calendario de sesiones TES,
-permiso de subastas y comprobación del uso público de Banrep. No iniciar Hito 2 sin plan aprobado.
+Datos IPC total y fecha oficial de publicación ya acreditados. Pendientes: calendario
+de sesiones TES, permiso de subastas y comprobación del uso público de Banrep.
+No iniciar Hito 2 sin plan aprobado.
 Detalle de cantidades, controles y errores: `docs/MILESTONE_1.md`.
 
 ---

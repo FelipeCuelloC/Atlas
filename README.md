@@ -25,7 +25,7 @@ Corte: 4 de octubre de 2026. v0.27 incorpora Biblioteca; v0.27.1 aplica el reenf
 | Capacidad | Estado |
 |---|---|
 | Biblioteca local | 13 papers candidatos, 16 fichas de métodos y ocho PDFs en la instalación principal; evaluaciones integrales pendientes |
-| Monitor TES | Hito 1 integrado parcialmente: TES COP 1/5/10 años, tasa de política, variaciones IPC y calendario Banrep; vacíos visibles |
+| Monitor TES | Base del Hito 1: TES COP 1/5/10 años, tasa de política, IPC total/variaciones y calendarios Banrep/DANE; subastas restringidas |
 | Pronósticos TES y Brier | Pendientes del Hito 2; cero resultados que atribuir al nuevo producto |
 | Postmaker LinkedIn | Espacio preparado; exportación PNG pendiente del monitor real del Hito 2 |
 | Archivo público | Pendiente del Hito 3; nada publicado en esta etapa |
@@ -59,7 +59,7 @@ La instalación de desarrollo está descrita en `docs/DEVELOPMENT.md`.
 .\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-status
 ```
 
-La actualización automática busca anexos IPC del año actual y calendario Banrep,
+La actualización automática busca anexos IPC del año actual, índice total y calendarios Banrep/DANE,
 y prueba el servicio SDMX documentado de política. Si falla una fuente conserva sus datos
 anteriores, registra el error y sale con código 2. TES necesita exportación CSV oficial;
 política admite esa misma alternativa. No se descargan subastas sin permiso acreditado.
@@ -70,8 +70,9 @@ Para importar exportaciones oficiales, crear un manifiesto **local, fuera de Git
 {"schema_version":1,"files":[{"source_id":"tes","source_url":"https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/","format":"tes_csv","path":"tes.csv"}]}
 ```
 
-El archivo se ubica junto al manifiesto; formatos adicionales: `policy_csv`, `ipc_xlsx`
-y `banrep_calendar_html`, con URL oficial revisada en `config/fixed_income_sources.json`.
+El archivo se ubica junto al manifiesto; formatos adicionales: `policy_csv`, `ipc_xlsx`,
+`ipc_index_xlsx`, `banrep_calendar_html` y `dane_calendar_html`, con URL oficial revisada
+en `config/fixed_income_sources.json`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-update --manifest C:\ruta\local\manifest.json
@@ -85,9 +86,10 @@ ahora: **no** representa lo conocido históricamente ni permite validar un backt
 La pantalla consulta sin descargar. Datos nuevos viven en `.atlas-runtime/fixed-income/`,
 en una DuckDB separada de los almacenes financieros heredados.
 
-Evidencia inicial: 27.939 observaciones únicas en el entorno aislado, con TES hasta
-25-sep-2026 y alerta de atraso. Índice IPC total y próxima publicación oficial siguen
-pendientes: **Hito 1 aún no cerrado**. Fuentes y derechos: `docs/SOURCES_FIXED_INCOME.md`.
+Evidencia: 28.223 observaciones únicas, con TES hasta 25-sep-2026 y alerta de atraso.
+IPC total hasta agosto2026; calendario oficial confirma publicación el 7 de octubre.
+Subastas restringidas y continuidad TES no acreditada: cobertura incompleta documentada.
+Fuentes y derechos: `docs/SOURCES_FIXED_INCOME.md`; pruebas y corridas: `docs/MILESTONE_1.md`.
 
 ## Capturas
 

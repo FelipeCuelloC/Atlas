@@ -9,9 +9,10 @@ from urllib.parse import urlencode, urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from atlas_finance.fixed_income import FixedIncomeError
-from atlas_finance.fixed_income.calendar import parse_banrep_calendar
+from atlas_finance.fixed_income.calendar import parse_banrep_calendar, parse_dane_calendar
 from atlas_finance.fixed_income.parsers import (
     parse_ipc,
+    parse_ipc_index,
     parse_policy_csv,
     parse_policy_xml,
     parse_tes,
@@ -19,6 +20,7 @@ from atlas_finance.fixed_income.parsers import (
 from atlas_finance.fixed_income.quality import validate
 from atlas_finance.fixed_income.sources import (
     IPC_HISTORY,
+    IPC_TECHNICAL,
     POLICY_SDMX,
     load_sources,
     require_source,
@@ -31,7 +33,9 @@ PARSERS = {
     "policy_csv": ("policy", parse_policy_csv),
     "policy_sdmx": ("policy", parse_policy_xml),
     "ipc_xlsx": ("ipc", parse_ipc),
+    "ipc_index_xlsx": ("ipc", parse_ipc_index),
     "banrep_calendar_html": ("banrep_calendar", parse_banrep_calendar),
+    "dane_calendar_html": ("dane_calendar", parse_dane_calendar),
 }
 PARSER_VERSION = "h1-v1"
 
@@ -206,14 +210,29 @@ def update(runtime: Path, fetcher=fetch) -> dict:
         FixedIncomeStore(runtime).record_error("ipc", datetime.now(UTC), str(exc))
         errors.append({"source_id": "ipc", "error": str(exc)})
     get_and_import("banrep_calendar", registry["banrep_calendar"]["url"], "banrep_calendar_html")
+    try:
+        links = AnnexLinks()
+        links.feed(fetcher("ipc", IPC_TECHNICAL).decode("utf-8"))
+        urls = sorted({u for u in links.urls if "anex-IPC-Indices-" in u})
+        if len(urls) != 1:
+            raise FixedIncomeError("Página técnica DANE sin un índice IPC inequívoco")
+        require_source("ipc", urls[0])
+        get_and_import("ipc", urls[0], "ipc_index_xlsx")
+    except (FixedIncomeError, UnicodeError, OSError) as exc:
+        FixedIncomeStore(runtime).record_error("ipc", datetime.now(UTC), str(exc))
+        errors.append({"source_id": "ipc", "error": str(exc)})
+    get_and_import("dane_calendar", registry["dane_calendar"]["url"], "dane_calendar_html")
+    # The family receipt reflects the entire run: index success cannot conceal
+    # a failed IPC variations annex. Individual attempt receipts stay immutable.
+    for sid in sorted({e["source_id"] for e in errors}):
+        detail = " | ".join(e["error"] for e in errors if e["source_id"] == sid)
+        FixedIncomeStore(runtime).record_error(sid, datetime.now(UTC), detail)
     return {
         "status": "partial" if errors else "updated_with_documented_gaps",
         "batches": results,
         "errors": errors,
         "gaps": [
             "TES requiere exportación CSV oficial e importación explícita",
-            "Índice IPC total pendiente; no sustituido por subíndices",
             "Subastas y su calendario bloqueados por permiso pendiente",
-            "Fecha IPC futura aún no confirmada",
         ],
     }

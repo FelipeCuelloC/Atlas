@@ -1,6 +1,6 @@
-# Hito 1 · implementación con cobertura parcial
+# Hito 1 · base de datos oficial con cobertura incompleta
 
-Fecha de comprobación: 4 de octubre de 2026. **Hito pendiente**, no cierre artificial.
+Fecha de comprobación: 4 de octubre de 2026. Subastas restringidas, vacío documentado.
 Análisis educativo, no asesoría de inversión.
 
 ## Qué cambió
@@ -26,8 +26,11 @@ En la instalación aislada de revisión:
 | Política monetaria | 10.460 | 13-feb-1998–04-oct-2026 | 12,25 % |
 | IPC mensual | 80 | Ene–ago de 2017–2026 | 0,39 % agosto2026 |
 | IPC anual | 80 | Ene–ago de 2017–2026 | 6,24 % agosto2026 |
+| IPC índice total | 284 | Ene2003–ago2026 | 160,42; base diciembre2018=100 |
 
-Total 27.939 observaciones, 12 originales/versiones; 36 eventos Banrep en calendario.
+Total 28.223 observaciones únicas. En la revisión aislada: 14 originales/versiones;
+36 eventos Banrep y un evento IPC DANE, 37 registros de calendario. Próxima publicación IPC:
+7-oct-2026, fecha explícita del calendario oficial. Sin hora en el original mensual.
 Las variaciones IPC son muestras enero–agosto de cada año, no una serie mensual completa.
 Se muestran 36 meses ausentes dentro del rango. TES presenta 419 ausencias candidatas por
 serie sin calendario oficial acreditado; no equivalen a sesiones omitidas demostradas.
@@ -40,12 +43,13 @@ la alerta pide revisión, no declara un incumplimiento probado de publicación.
 ## Corridas y fallos
 
 Importación real de cuatro archivos oficiales por manifiesto: exit 0. Actualización posterior
-IPC descargó ocho anexos publicados del año, sin inventar rutas futuras. Servicios SDMX
+IPC descargó ocho anexos publicados del año, índice total y calendario vigente, sin inventar
+rutas futuras. Servicios SDMX
 HIST/LATEST devolvieron HTTP500 inicialmente y HIST HTTP404 en la corrida final. Calendario
 tuvo una consulta válida y otra rechazó una redirección no revisada. Resultado del actualizador:
 exit 2, estado parcial; se conservan datos previos y recibos de error.
 
-Reproducción offline sobre doce lotes: exit 0, cero peticiones de red; misma cantidad de
+Reproducción offline sobre originales conservados: exit 0, cero peticiones de red; misma cantidad de
 observaciones/versiones, valores y hashes. No se agrega un recibo oficial exitoso.
 Las primeras consultas son actuales: estos históricos no acreditan evidencia prospectiva.
 
@@ -54,15 +58,15 @@ Las primeras consultas son actuales: estos históricos no acreditan evidencia pr
 Pruebas deterministas de parsers, permisos, calidad, transacciones, procedencia, integridad,
 revisiones temporales, CLI/API, calendarios e idempotencia. Revisión independiente encontró
 dos defectos: selección A→B→A y recibos falsos en replay; se reprodujeron con pruebas fallidas
-y se corrigieron. Suite final: **474 pruebas Python, todas aprobadas**. Ruff y formato
+y se corrigieron. La ampliación final verifica índice total, fecha IPC y que un éxito del
+índice no esconda un error de variaciones de la misma corrida. Suite final: **479 pruebas
+Python aprobadas en 336,47 segundos**. Ruff y formato
 limpios; TypeScript y build limpios; **5 pruebas frontend aprobadas**. Navegador comprobado
 con datos reales parciales, runtime vacío y desconexión visible sin inventar datos.
 La verificación de instalación principal se registra tras su corrida, sin anticipar resultados.
 
 ## Pendientes y riesgos
 
-- Índice IPC total nacional aún no disponible en los archivos comprobados; subíndices no lo reemplazan.
-- Próxima publicación IPC vigente no acreditada. No se infiere fecha ni hora por recurrencia.
 - Subastas y calendario MinHacienda/IRC bloqueados por permiso pendiente; ninguna descarga automática.
 - Calendario oficial de sesiones TES pendiente; continuidad se limita a candidatos.
 - Publicación LinkedIn/Pages necesita revisión del uso concreto de Banrep y atribución DANE.

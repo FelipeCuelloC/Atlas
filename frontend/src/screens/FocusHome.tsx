@@ -34,7 +34,7 @@ export function FocusHome({ focus }: {focus: ProjectFocus}) {
           <td>{row.last_value === null ? "Pendiente" : `${row.last_value.toLocaleString("es-CO", {maximumFractionDigits: 2})}${row.unit === "percent" ? " %" : ""}`}</td>
           <td>{row.last_date ?? "Sin datos"}{row.age_days !== null ? <div className="note">Hace {row.age_days} días</div> : null}</td>
           <td>{row.count ? `${row.first_date} → ${row.last_date}` : "Sin carga"}<div className="note">{row.count.toLocaleString("es-CO")} observaciones</div></td>
-          <td>{row.freshness === "age_alert" ? <span className="warn">Revisar atraso</span> : row.freshness === "empty" ? "Pendiente" : row.freshness === "publication_calendar_unverified" ? "Fecha de publicación pendiente" : "Observación reciente"}
+          <td>{row.freshness === "age_alert" ? <span className="warn">Revisar atraso</span> : row.freshness === "empty" ? "Pendiente" : row.freshness === "publication_calendar_unverified" ? "Fecha de publicación pendiente" : row.freshness === "next_release_scheduled" ? "Próxima publicación registrada" : "Observación reciente"}
             {row.continuity.status === "calendar_unverified" ? <div className="note">Calendario no verificado · {row.continuity.missing_count} ausencias candidatas</div> : row.continuity.missing_count > 0 ? <div className="warn">{row.continuity.missing_count} periodos sin datos en el rango</div> : null}
           </td>
         </tr>)}</tbody></table></div>

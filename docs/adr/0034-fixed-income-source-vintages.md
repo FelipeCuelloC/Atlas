@@ -72,3 +72,13 @@ excluyen recibos posteriores al corte. `first_seen` nunca se retrasa artificialm
 La reproducción offline es de solo lectura: no agrega recibos de consulta ni borra errores.
 Eventos retirados del último calendario se marcan como ausentes de esa versión, conservando
 su antecedente; no se infiere que hayan sido cancelados.
+
+El índice total IPC se importa de su archivo oficial separado, tras comprobar identidad,
+hoja `IndicesIPC` y base diciembre2018=100. No se deriva de variaciones redondeadas.
+Los meses sin valores quedan ausentes. El calendario DANE usa fechas del enlace explícito
+de IPC total en el calendario mensual; excluye IPC sin alimentos/regulados. Ese original
+no incluye hora, así que no se añade por suposición. El estado mensual señala próxima
+publicación registrada, sin certificar que el último dato satisfaga un plazo no acreditado.
+Un fallo de cualquier componente de una familia deja un recibo final de error de la corrida:
+el éxito del índice no puede ocultar un fallo de las variaciones. Los recibos de cada intento
+se conservan; no se mutan los anteriores.

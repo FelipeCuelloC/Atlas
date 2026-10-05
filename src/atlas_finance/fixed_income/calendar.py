@@ -1,12 +1,70 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 from atlas_finance.fixed_income import FixedIncomeError
 from atlas_finance.fixed_income.parsers import text
+
+
+class DaneCalendar(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.link = None
+        self.parts = []
+        self.events = {}
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "a" and "cal_titlelink" in values.get("class", "").split():
+            self.link = values.get("href", "")
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.link is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag != "a" or self.link is None:
+            return
+        title = " ".join("".join(self.parts).split())
+        if text(title) == "indice de precios al consumidor (ipc)":
+            match = re.fullmatch(
+                r"/index.php/calendario/icalrepeat.detail/(\d{4})/(\d{2})/(\d{2})/(\d+)/-/"
+                r"indice-de-precios-al-consumidor-ipc",
+                self.link,
+            )
+            if not match:
+                raise FixedIncomeError("Calendario DANE: enlace IPC no reconocido")
+            year, month, day, eid = match.groups()
+            event = {
+                "event_id": "dane_" + eid,
+                "title": title,
+                "kind": "ipc_release",
+                "event_date": date(int(year), int(month), int(day)).isoformat(),
+                "event_time": None,
+                "timezone": "America/Bogota",
+                "event_url": "https://www.dane.gov.co" + self.link,
+                "status": "scheduled",
+            }
+            if eid in self.events and self.events[eid] != event:
+                raise FixedIncomeError("Calendario DANE: evento contradictorio")
+            self.events[eid] = event
+        self.link = None
+
+
+def parse_dane_calendar(raw: bytes) -> list[dict]:
+    parser = DaneCalendar()
+    try:
+        parser.feed(raw.decode("utf-8"))
+        if not parser.events:
+            raise FixedIncomeError("Calendario DANE sin evento IPC confirmado; revisar vigencia")
+        return sorted(parser.events.values(), key=lambda e: (e["event_date"], e["event_id"]))
+    except (UnicodeError, ValueError) as exc:
+        raise FixedIncomeError(f"Calendario DANE inválido: {exc}") from exc
 
 
 class DrupalSettings(HTMLParser):

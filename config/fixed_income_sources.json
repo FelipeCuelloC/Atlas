@@ -3,70 +3,113 @@
   "reviewed_on": "2026-10-04",
   "sources": [
     {
-      "source_id": "tes", "label": "Curva TES COP · estimación Banrep",
+      "source_id": "tes",
+      "label": "Curva TES COP · estimación Banrep",
       "publisher": "Banco de la República",
       "origin": "SEN y MEC; estimación Nelson-Siegel del Banco de la República",
       "url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
       "terms_url": "https://www.banrep.gov.co/es/aviso-legal",
-      "status": "available", "format": "official_ui_csv",
+      "status": "available",
+      "format": "official_ui_csv",
       "rights_basis": "Estadística calculada y publicada por Banrep; originales sin alterar, atribución y fecha de consulta. No cotizaciones brutas SEN/MEC.",
       "public_use": "review_required_before_publication",
-      "method": "manual_export", "series": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y"]
+      "method": "manual_export",
+      "series": [
+        "tes_cop_1y",
+        "tes_cop_5y",
+        "tes_cop_10y"
+      ]
     },
     {
-      "source_id": "policy", "label": "Tasa de política Banrep",
-      "publisher": "Banco de la República", "origin": "Banco de la República",
+      "source_id": "policy",
+      "label": "Tasa de política Banrep",
+      "publisher": "Banco de la República",
+      "origin": "Banco de la República",
       "url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/59/tasas_interes_politica_monetaria",
       "terms_url": "https://www.banrep.gov.co/es/aviso-legal",
-      "status": "available", "format": "official_ui_csv_or_sdmx",
+      "status": "available",
+      "format": "official_ui_csv_or_sdmx",
       "rights_basis": "Estadística propia; atribución y fecha de consulta. Servicio SDMX documentado v3.0.",
       "public_use": "review_required_before_publication",
-      "method": "sdmx_with_manual_export", "series": ["policy_rate"]
+      "method": "sdmx_with_manual_export",
+      "series": [
+        "policy_rate"
+      ]
     },
     {
-      "source_id": "ipc", "label": "IPC nacional DANE",
-      "publisher": "Departamento Administrativo Nacional de Estadística", "origin": "DANE",
+      "source_id": "ipc",
+      "label": "IPC nacional DANE",
+      "publisher": "Departamento Administrativo Nacional de Estadística",
+      "origin": "DANE",
       "url": "https://www.dane.gov.co/index.php/estadisticas-por-tema/precios-y-costos/indice-de-precios-al-consumidor-ipc/ipc-historico",
       "terms_url": "https://www.dane.gov.co/index.php/en/terrminos-y-condiciones-dane",
-      "status": "available", "format": "xlsx",
+      "status": "available",
+      "format": "xlsx",
       "rights_basis": "Términos de uso DANE, numeral 2; cita obligatoria.",
       "attribution": "Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co",
       "public_use": "attribution_required",
-      "method": "official_annex", "series": ["ipc_monthly", "ipc_annual", "ipc_index"]
+      "method": "official_annex",
+      "series": [
+        "ipc_monthly",
+        "ipc_annual",
+        "ipc_index"
+      ]
     },
     {
-      "source_id": "auctions", "label": "Subastas TES MinHacienda",
-      "publisher": "Ministerio de Hacienda y Crédito Público", "origin": "MinHacienda",
+      "source_id": "auctions",
+      "label": "Subastas TES MinHacienda",
+      "publisher": "Ministerio de Hacienda y Crédito Público",
+      "origin": "MinHacienda",
       "url": "https://www.minhacienda.gov.co/informes-tes-2026",
       "terms_url": "https://www.minhacienda.gov.co/documents/d/portal/politicas-de-privacidad-y-condiciones-de-uso",
-      "status": "restricted", "format": "pdf",
+      "status": "restricted",
+      "format": "pdf",
       "rights_basis": "Sección 3.1: permiso de reutilización no acreditado para Atlas público.",
-      "public_use": "blocked", "method": "blocked", "series": []
+      "public_use": "blocked",
+      "method": "blocked",
+      "series": []
     },
     {
-      "source_id": "banrep_calendar", "label": "Calendario Junta Banrep",
-      "publisher": "Banco de la República", "origin": "Banco de la República",
+      "source_id": "banrep_calendar",
+      "label": "Calendario Junta Banrep",
+      "publisher": "Banco de la República",
+      "origin": "Banco de la República",
       "url": "https://www.banrep.gov.co/es/calendario-junta-directiva",
       "terms_url": "https://www.banrep.gov.co/es/aviso-legal",
-      "status": "available", "format": "html", "rights_basis": "Información pública general con atribución y consulta.",
-      "public_use": "review_required_before_publication", "method": "official_calendar", "series": []
+      "status": "available",
+      "format": "html",
+      "rights_basis": "Información pública general con atribución y consulta.",
+      "public_use": "review_required_before_publication",
+      "method": "official_calendar",
+      "series": []
     },
     {
-      "source_id": "dane_calendar", "label": "Calendario IPC DANE",
-      "publisher": "Departamento Administrativo Nacional de Estadística", "origin": "DANE",
-      "url": "https://www.dane.gov.co/index.php/calendario/year.listevents/2026/01/05/-?catids=3",
+      "source_id": "dane_calendar",
+      "label": "Calendario IPC DANE",
+      "publisher": "Departamento Administrativo Nacional de Estadística",
+      "origin": "DANE",
+      "url": "https://www.dane.gov.co/index.php/calendario",
       "terms_url": "https://www.dane.gov.co/index.php/en/terrminos-y-condiciones-dane",
-      "status": "not_found", "format": "html_or_pdf",
-      "rights_basis": "Permiso DANE identificado; fecha futura IPC vigente aún no verificada.",
-      "public_use": "attribution_required", "method": "pending", "series": []
+      "status": "available",
+      "format": "official_month_calendar_html",
+      "rights_basis": "Calendario público DANE, fechas explícitas del enlace oficial IPC y atribución obligatoria conforme al numeral 2 de términos DANE.",
+      "public_use": "attribution_required",
+      "method": "official_month_calendar",
+      "series": []
     },
     {
-      "source_id": "auction_calendar", "label": "Calendario subastas IRC",
-      "publisher": "Ministerio de Hacienda y Crédito Público", "origin": "IRC",
+      "source_id": "auction_calendar",
+      "label": "Calendario subastas IRC",
+      "publisher": "Ministerio de Hacienda y Crédito Público",
+      "origin": "IRC",
       "url": "https://www.irc.gov.co/",
       "terms_url": "https://www.minhacienda.gov.co/politicas-de-privacidad-y-condiciones-de-uso",
-      "status": "restricted", "format": "pdf", "rights_basis": "Pendiente verificar permiso particular y documento vigente.",
-      "public_use": "blocked", "method": "blocked", "series": []
+      "status": "restricted",
+      "format": "pdf",
+      "rights_basis": "Pendiente verificar permiso particular y documento vigente.",
+      "public_use": "blocked",
+      "method": "blocked",
+      "series": []
     }
   ]
 }

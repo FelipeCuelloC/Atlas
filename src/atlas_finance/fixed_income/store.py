@@ -220,7 +220,7 @@ class FixedIncomeStore:
             )
             return [
                 json.loads(payload)
-                | {"source_url": url, "raw_sha256": digest, "first_seen": seen}
+                | {"source_url": url, "raw_sha256": digest, "first_seen": seen, "source_id": sid}
                 | ({"status": "not_in_latest_calendar"} if latest.get(sid) != bid else {})
                 for payload, url, digest, seen, sid, bid in rows.fetchall()
             ]

@@ -188,6 +188,38 @@ MONTHS = {
 }
 
 
+def parse_ipc_index(raw: bytes) -> list[Observation]:
+    rows = xlsx_sheet(raw, "IndicesIPC")
+    cells = [text(v) for row in rows for v in row.values()]
+    if "total, indice de precios al consumidor (ipc)" not in cells:
+        raise FixedIncomeError("Índice IPC: identidad total nacional no acreditada")
+    if "base diciembre de 2018 = 100,00" not in cells:
+        raise FixedIncomeError("Índice IPC: base diciembre2018=100 no acreditada")
+    headers = [r for r in rows if text(r.get("A", "")) == "mes"]
+    if len(headers) != 1:
+        raise FixedIncomeError("Índice IPC: cabecera Mes no inequívoca")
+    years = {k: int(v) for k, v in headers[0].items() if k != "A" and re.fullmatch(r"\d{4}", v)}
+    if not years or len(set(years.values())) != len(years):
+        raise FixedIncomeError("Índice IPC: años faltantes o duplicados")
+    result = []
+    seen = set()
+    for row in rows:
+        month = MONTHS.get(text(row.get("A", "")))
+        if month is None:
+            continue
+        if month in seen:
+            raise FixedIncomeError("Índice IPC: mes duplicado")
+        seen.add(month)
+        for column, year in years.items():
+            value = row.get(column, "").strip()
+            if value:
+                day = date(year, month, calendar.monthrange(year, month)[1])
+                result.append(Observation("ipc_index", day, number(value), "index_2018_100"))
+    if not result:
+        raise FixedIncomeError("Índice IPC sin observaciones")
+    return sorted(result, key=lambda r: r.observed_on)
+
+
 def parse_ipc(raw: bytes) -> list[Observation]:
     rows = xlsx_sheet(raw, "1")
     titles = [text(row.get("A", "")) for row in rows]

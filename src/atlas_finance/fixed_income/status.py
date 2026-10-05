@@ -20,7 +20,7 @@ def fixed_income_status(runtime: Path, as_of: date | None = None) -> dict:
     for sid, source in load_sources().items():
         source_rows = [r for r in rows if r["source_id"] == sid]
         queries = [r for r in receipts if r["source_id"] == sid]
-        source_events = calendar_events if sid == "banrep_calendar" else []
+        source_events = [e for e in calendar_events if e["source_id"] == sid]
         sources.append(
             source
             | {
@@ -49,6 +49,13 @@ def fixed_income_status(runtime: Path, as_of: date | None = None) -> dict:
                 if age > (7 if spec[4] == "daily_business" else 2)
                 else "recent_observation"
             )
+            if spec[4] == "monthly" and any(
+                e["kind"] == "ipc_release"
+                and e["status"] == "scheduled"
+                and e["event_date"] >= cutoff.isoformat()
+                for e in calendar_events
+            ):
+                freshness = "next_release_scheduled"
         series.append(
             {
                 "series": name,
@@ -83,10 +90,18 @@ def fixed_income_status(runtime: Path, as_of: date | None = None) -> dict:
         "forecast_count": 0,
         "gaps": [
             "Subastas y calendario IRC: permiso pendiente",
-            "Índice IPC total: no disponible en los anexos cargados",
-            "Próxima publicación IPC: fecha oficial pendiente de verificar",
             "Continuidad TES: calendario oficial de sesiones no acreditado",
-        ],
+        ]
+        + (
+            ["Índice IPC total: carga pendiente"]
+            if not any(r["series"] == "ipc_index" for r in rows)
+            else []
+        )
+        + (
+            ["Próxima publicación IPC: fecha oficial pendiente de verificar"]
+            if not any(e["kind"] == "ipc_release" and e["status"] == "scheduled" for e in events)
+            else []
+        ),
         "disclaimer": DISCLAIMER,
         "recommendation": None,
         "investment_ready": False,
