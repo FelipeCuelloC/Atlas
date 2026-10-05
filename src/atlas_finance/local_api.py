@@ -73,6 +73,14 @@ class AtlasApiRouter:
     def dispatch(self, path: str, query: dict[str, list[str]] | None = None) -> ApiResponse:
         query = query or {}
         segments = [segment for segment in path.split("/") if segment]
+        if segments == ["api", "fixed-income", "status"]:
+            from atlas_finance.fixed_income import FixedIncomeError
+            from atlas_finance.fixed_income.status import fixed_income_status
+
+            try:
+                return ApiResponse(HTTPStatus.OK, fixed_income_status(self.model.runtime_root))
+            except (FixedIncomeError, OSError) as exc:
+                return self._error(HTTPStatus.SERVICE_UNAVAILABLE, "fixed_income_error", str(exc))
         if segments == ["api", "project-focus"]:
             from atlas_finance import project_focus
 

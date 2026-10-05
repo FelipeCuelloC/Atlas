@@ -984,6 +984,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="runtime data directory; defaults to ATLAS_HOME or .atlas-runtime",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    income_update = subparsers.add_parser(
+        "fixed-income-update", help="cargar fuentes TES públicas permitidas con procedencia"
+    )
+    income_mode = income_update.add_mutually_exclusive_group()
+    income_mode.add_argument("--offline", action="store_true", help="reproducir originales sin red")
+    income_mode.add_argument(
+        "--manifest", type=Path, help="importar exportaciones oficiales locales"
+    )
+    income_status = subparsers.add_parser(
+        "fixed-income-status", help="consultar cobertura, calidad y fuentes TES sin escrituras"
+    )
+    income_status.add_argument("--as-of", type=date.fromisoformat, help="corte de observación ISO")
     subparsers.add_parser("doctor", help="check the local runtime")
     subparsers.add_parser("demo", help="run the audited offline demonstration")
     subparsers.add_parser(
@@ -1656,6 +1668,25 @@ def main() -> None:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
         raise SystemExit(2) from exc
     runtime_root = resolve_runtime_root(args.runtime)
+    if args.command in {"fixed-income-update", "fixed-income-status"}:
+        from atlas_finance.fixed_income import FixedIncomeError
+        from atlas_finance.fixed_income.ingest import import_manifest, replay, update
+        from atlas_finance.fixed_income.status import fixed_income_status
+
+        try:
+            if args.command == "fixed-income-status":
+                result = fixed_income_status(runtime_root, args.as_of)
+            elif args.offline:
+                result = replay(runtime_root)
+            elif args.manifest:
+                result = import_manifest(runtime_root, args.manifest)
+            else:
+                result = update(runtime_root)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            raise SystemExit(2 if result["status"] == "partial" and result.get("errors") else 0)
+        except (FixedIncomeError, OSError) as exc:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+            raise SystemExit(2) from exc
     if args.command in {"library-import", "library-status"}:
         from atlas_finance.academic import AcademicError, load_catalog
         from atlas_finance.academic_library import MAX_PDF_BYTES, LibraryError, LibraryStore
