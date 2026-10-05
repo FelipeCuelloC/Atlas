@@ -1,6 +1,7 @@
 # Hito 1 · base de datos oficial con cobertura incompleta
 
-Fecha de comprobación: 4 de octubre de 2026. Subastas restringidas, vacío documentado.
+Fecha de comprobación: 4 de octubre de 2026. **Cerrado con cobertura incompleta documentada**:
+subastas restringidas, conforme al plan aprobado; no se afirma cobertura de las cuatro familias.
 Análisis educativo, no asesoría de inversión.
 
 ## Qué cambió
@@ -63,7 +64,12 @@ y se corrigieron. La ampliación final verifica índice total, fecha IPC y que u
 Python aprobadas en 336,47 segundos**. Ruff y formato
 limpios; TypeScript y build limpios; **5 pruebas frontend aprobadas**. Navegador comprobado
 con datos reales parciales, runtime vacío y desconexión visible sin inventar datos.
-La verificación de instalación principal se registra tras su corrida, sin anticipar resultados.
+Instalación principal: código integrado localmente, build limpio y 39 pruebas nuevas aprobadas.
+Carga real: 28.223 observaciones, 13 originales/versiones y 37 eventos. Repetir los trece
+archivos agregó cero versiones y conservó exactamente las observaciones. Replay no cambió
+recibos y verificó trece originales; cero solicitudes de red. Nueva consulta de red agregó
+cero versiones y conservó los dos errores externos visibles. Los 12 archivos financieros
+protegidos mantienen tamaño y SHA-256. No se hizo push ni publicación.
 
 ## Pendientes y riesgos
 

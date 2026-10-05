@@ -1,6 +1,6 @@
 # Objetivo activo · Hito 1: datos oficiales y procedencia
 
-Plan aprobado el 4 de octubre de 2026. Base implementada con cobertura incompleta
+Plan aprobado el 4 de octubre de 2026. Hito cerrado con cobertura incompleta
 documentada: subastas restringidas. No se afirma que las cuatro familias estén cargadas.
 
 Definición de terminado:
