@@ -25,7 +25,7 @@ Corte: 4 de octubre de 2026. v0.27 incorpora Biblioteca; v0.27.1 aplica el reenf
 | Capacidad | Estado |
 |---|---|
 | Biblioteca local | 13 papers candidatos, 16 fichas de métodos y ocho PDFs en la instalación principal; evaluaciones integrales pendientes |
-| Monitor TES | Pendiente: fuentes oficiales aún no verificadas ni series cargadas |
+| Monitor TES | Hito 1 integrado parcialmente: TES COP 1/5/10 años, tasa de política, variaciones IPC y calendario Banrep; vacíos visibles |
 | Pronósticos TES y Brier | Pendientes del Hito 2; cero resultados que atribuir al nuevo producto |
 | Postmaker LinkedIn | Espacio preparado; exportación PNG pendiente del monitor real del Hito 2 |
 | Archivo público | Pendiente del Hito 3; nada publicado en esta etapa |
@@ -52,11 +52,48 @@ También se conserva el acceso directo existente que utiliza Python firmado. La 
 reutiliza `.atlas-runtime`; no crea otra instalación financiera ni inicia el laboratorio.
 La instalación de desarrollo está descrita en `docs/DEVELOPMENT.md`.
 
+## Actualizar y consultar los datos
+
+```powershell
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-update
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-status
+```
+
+La actualización automática busca anexos IPC del año actual y calendario Banrep,
+y prueba el servicio SDMX documentado de política. Si falla una fuente conserva sus datos
+anteriores, registra el error y sale con código 2. TES necesita exportación CSV oficial;
+política admite esa misma alternativa. No se descargan subastas sin permiso acreditado.
+
+Para importar exportaciones oficiales, crear un manifiesto **local, fuera de Git**:
+
+```json
+{"schema_version":1,"files":[{"source_id":"tes","source_url":"https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/","format":"tes_csv","path":"tes.csv"}]}
+```
+
+El archivo se ubica junto al manifiesto; formatos adicionales: `policy_csv`, `ipc_xlsx`
+y `banrep_calendar_html`, con URL oficial revisada en `config/fixed_income_sources.json`.
+
+```powershell
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-update --manifest C:\ruta\local\manifest.json
+.\.venv\Scripts\python.exe -m atlas_finance --runtime .atlas-runtime fixed-income-update --offline
+```
+
+La reproducción offline verifica los originales y recalcula sus valores sin consultas de
+red ni nuevos recibos. Nunca convierte una reproducción local en consulta oficial reciente.
+`fixed-income-status --as-of AAAA-MM-DD` filtra fechas económicas sobre versiones conocidas
+ahora: **no** representa lo conocido históricamente ni permite validar un backtest temporal.
+La pantalla consulta sin descargar. Datos nuevos viven en `.atlas-runtime/fixed-income/`,
+en una DuckDB separada de los almacenes financieros heredados.
+
+Evidencia inicial: 27.939 observaciones únicas en el entorno aislado, con TES hasta
+25-sep-2026 y alerta de atraso. Índice IPC total y próxima publicación oficial siguen
+pendientes: **Hito 1 aún no cerrado**. Fuentes y derechos: `docs/SOURCES_FIXED_INCOME.md`.
+
 ## Capturas
 
-Las capturas del Hito 0 muestran el estado real: fuentes y monitor pendientes, sin datos de muestra.
+Captura de la consulta real del Hito 1 y espacio LinkedIn pendiente del Hito 2.
 
-![Inicio TES](docs/assets/hito0-monitor.png)
+![Inicio TES](docs/assets/hito1-monitor.png)
 ![Espacio LinkedIn](docs/assets/hito0-postmaker.png)
 
 ## Cómo se usará
@@ -83,6 +120,6 @@ Su implementación y las protecciones del historial corresponden al Hito 2.
 
 ## Hitos y decisiones
 
-Roadmap activo: `docs/ROADMAP.md`. Cierre y evidencia: `docs/MILESTONE_0.md`.
+Roadmap activo: `docs/ROADMAP.md`. Evidencia: `docs/MILESTONE_0.md` y `docs/MILESTONE_1.md`.
 Decisión del reenfoque: `docs/adr/0033-colombian-fixed-income-focus.md`.
 Biblioteca: `docs/STAGE_27.md` y ADR 0032. El historial previo sigue en Git y sus documentos de etapa.

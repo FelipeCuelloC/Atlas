@@ -176,7 +176,7 @@ export function App() {
         </form>
         <ActivityBadge activity={activity} error={activityState.error} onOpen={(page) => go(page)} />
         <span className={`px ${stale ? "down" : "up"}`} title="Fecha del precio más reciente guardado">
-          {frozen ? "TES · fuentes pendientes" : <>precios {day(latestPrice)}{stale ? " · atrasados" : ""}</>}
+          {frozen ? "TES · cobertura parcial" : <>precios {day(latestPrice)}{stale ? " · atrasados" : ""}</>}
         </span>
       </header>
       {message ? <div className={`command-message ${message.bad ? "down" : ""}`} role="status">{message.text}<button aria-label="Cerrar mensaje" onClick={() => setMessage(null)}>×</button></div> : null}

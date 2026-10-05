@@ -1,4 +1,26 @@
-# Objetivo activo · Hito 0
+# Objetivo activo · Hito 1: datos oficiales y procedencia
+
+Plan aprobado el 4 de octubre de 2026. Implementación integrada con cobertura parcial;
+el hito permanece pendiente mientras no estén acreditados los componentes obligatorios.
+
+Definición de terminado:
+
+1. Registrar siete familias de fuentes, términos, formato y estado; bloquear fuentes restringidas.
+2. Cargar TES COP 1/5/10 años, tasa de política e IPC nacional con formatos oficiales comprobados.
+3. Conservar por observación fuente, URL, fecha económica, consulta, unidad y hash del original.
+4. Preservar revisiones y consultas por adición, incluidas reversiones A→B→A; repetir no duplica datos.
+5. Verificar originales y valores sin red y sin simular consultas oficiales nuevas.
+6. Rechazar duplicados, conflictos, unidades/valores inválidos y futuro; mostrar cobertura y antigüedad.
+7. Mostrar eventos explícitos y revisiones oficiales; fechas/horas desconocidas quedan pendientes.
+8. Superar suite completa, Ruff, TypeScript, build, navegador y revisión; correr datos reales y verificar integridad previa.
+
+Pendientes: índice IPC total, próxima fecha IPC vigente, calendario de sesiones TES,
+permiso de subastas y comprobación del uso público de Banrep. No iniciar Hito 2 sin plan aprobado.
+Detalle de cantidades, controles y errores: `docs/MILESTONE_1.md`.
+
+---
+
+# Hito 0 · cerrado
 
 Definición de terminado:
 
@@ -11,7 +33,7 @@ Definición de terminado:
 7. Conservar pruebas heredadas y verificar configuración activa e inválida.
 8. Confirmar integridad de datos existentes y registrar commits de cierre.
 
-Detalle y resultados: `docs/MILESTONE_0.md`. No comenzar Hito 1 sin aprobar su plan.
+Detalle y resultados: `docs/MILESTONE_0.md`.
 
 ---
 
