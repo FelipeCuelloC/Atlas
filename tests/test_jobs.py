@@ -159,6 +159,96 @@ def test_real_catalogue_never_offers_owner_identity_actions() -> None:
             assert step.argv[0] in {"{python}", "{powershell}"}
 
 
+def _subcommands(job_id: str) -> list[str]:
+    return [step.argv[5] for step in JOB_CATALOG[job_id].steps]
+
+
+def test_tes_jobs_and_their_steps() -> None:
+    assert _subcommands("tes-update") == ["tes-update"]
+    assert _subcommands("tes-build") == ["tes-analytics", "tes-catalog-build"]
+    assert _subcommands("tes-monitor") == ["tes-monitor"]
+    assert _subcommands("tes-export") == ["tes-export"]
+    assert _subcommands("tes-weekly") == [
+        "tes-update",
+        "tes-analytics",
+        "tes-catalog-build",
+        "tes-forecast-resolve",
+        "tes-monitor",
+        "tes-export",
+    ]
+    assert JOB_CATALOG["tes-update"].network and JOB_CATALOG["tes-weekly"].network
+    assert not JOB_CATALOG["tes-build"].network
+    # A stale-data refusal must fail the job, so nothing may bypass it.
+    for spec in JOB_CATALOG.values():
+        for step in spec.steps:
+            assert "--allow-stale" not in step.argv
+    # The five legacy jobs stay in the catalogue.
+    assert {"prices", "ops", "phase4", "cycle", "world"} <= set(JOB_CATALOG)
+
+
+def test_forecast_issuance_is_not_a_job() -> None:
+    assert "tes-forecast-add" not in JOB_CATALOG
+    for spec in JOB_CATALOG.values():
+        for step in spec.steps:
+            assert "tes-forecast-add" not in " ".join(step.argv)
+    assert not any("forecast" in job_id for job_id in JOB_CATALOG)
+
+
+def test_activity_marks_frozen_and_groups(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from atlas_finance import project_focus
+
+    manager = JobManager(
+        tmp_path / "runtime", source_root=tmp_path, enabled=True, python=Path(sys.executable)
+    )
+    monkeypatch.setattr(
+        project_focus, "load_focus", lambda: project_focus.Focus(True, "2026-10-04", "2026-11-29")
+    )
+    rows = {row["job_id"]: row for row in manager.activity()["catalog"]}
+    assert {j for j, row in rows.items() if row["frozen"]} == project_focus.FROZEN_JOBS
+    assert {j for j, row in rows.items() if row["group"] == "tes"} == {
+        "tes-update",
+        "tes-build",
+        "tes-monitor",
+        "tes-export",
+        "tes-weekly",
+    }
+    assert all(rows[j]["group"] == "legacy" for j in project_focus.FROZEN_JOBS)
+    monkeypatch.setattr(
+        project_focus, "load_focus", lambda: project_focus.Focus(False, "2026-10-04", "2026-11-29")
+    )
+    assert not any(row["frozen"] for row in manager.activity()["catalog"])
+
+    def broken() -> object:
+        raise project_focus.FocusError("invalida")
+
+    monkeypatch.setattr(project_focus, "load_focus", broken)
+    failed_closed = {row["job_id"]: row["frozen"] for row in manager.activity()["catalog"]}
+    assert failed_closed["prices"] is True and failed_closed["tes-weekly"] is False
+
+
+def test_tes_jobs_start_while_the_freeze_is_active(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from atlas_finance import project_focus
+
+    monkeypatch.setattr(
+        project_focus, "load_focus", lambda: project_focus.Focus(True, "2026-10-04", "2026-11-29")
+    )
+    harmless = JobSpec(
+        "tes-update", "TES", "test", (JobStep("one", _python("print('tes')")),), False, "-", 1
+    )
+    manager = _manager(tmp_path, catalog={"tes-update": harmless})
+    assert "tes-update" not in project_focus.FROZEN_JOBS
+    finished = _wait(manager, str(manager.start("tes-update")["run_id"]))
+    assert finished["status"] == "succeeded"
+    # The real ids are all outside the frozen set, so the same gate lets them through.
+    for job_id in ("tes-update", "tes-build", "tes-monitor", "tes-export", "tes-weekly"):
+        assert job_id not in project_focus.FROZEN_JOBS
+    # Legacy jobs stay blocked, and before anything is written.
+    with pytest.raises(JobsDisabled, match="congelado"):
+        _manager(tmp_path).start("prices")
+
+
 def _dist(root: Path) -> Path:
     dist = root / "dist"
     dist.mkdir()

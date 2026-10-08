@@ -2,7 +2,7 @@
 
 ### Monitor semanal de renta fija colombiana
 
-![Version](https://img.shields.io/badge/version-0.27.1-35d0aa)
+![Version](https://img.shields.io/badge/version-0.28.0-35d0aa)
 ![Estado](https://img.shields.io/badge/estado-hito_1_cobertura_parcial-f4c95d)
 ![Trading real](https://img.shields.io/badge/trading_real-deshabilitado-e66b6b)
 
@@ -20,7 +20,7 @@ humano por semana. Añadir funciones no sustituye resultados prospectivos.
 
 ## Dónde estamos
 
-Corte: 4 de octubre de 2026. v0.27 incorpora Biblioteca; v0.27.1 aplica el reenfoque del Hito 0.
+Corte: 4 de octubre de 2026. v0.27 incorpora Biblioteca; v0.28.0 aplica el reenfoque del Hito 0.
 Hito 1 integrado y verificado, con subastas restringidas como vacío documentado.
 
 | Capacidad | Estado |

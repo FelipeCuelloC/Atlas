@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from atlas_finance.academic import AcademicError
 from atlas_finance.academic_api import AcademicApi
 from atlas_finance.academic_library import MAX_PDF_BYTES, LibraryError
+from atlas_finance.fixed_income import api as tes_api
 from atlas_finance.frontend_data import (
     AtlasReadModel,
     FrontendDataError,
@@ -78,16 +79,24 @@ class AtlasApiRouter:
             from atlas_finance.fixed_income.status import fixed_income_status
 
             try:
-                return ApiResponse(HTTPStatus.OK, fixed_income_status(self.model.runtime_root))
+                return ApiResponse(
+                    HTTPStatus.OK, fixed_income_status(self.model.runtime_root, verify=False)
+                )
             except (FixedIncomeError, OSError) as exc:
                 return self._error(HTTPStatus.SERVICE_UNAVAILABLE, "fixed_income_error", str(exc))
         if segments == ["api", "project-focus"]:
             from atlas_finance import project_focus
 
             try:
-                return ApiResponse(HTTPStatus.OK, project_focus.load_focus().payload())
+                return ApiResponse(
+                    HTTPStatus.OK, project_focus.load_focus().payload(self.model.runtime_root)
+                )
             except project_focus.FocusError as exc:
                 return self._error(HTTPStatus.SERVICE_UNAVAILABLE, "focus_error", str(exc))
+        if segments[:2] == ["api", "tes"]:
+            tes = tes_api.dispatch(self.model.runtime_root, segments, query)
+            if tes is not None:
+                return ApiResponse(*tes)
         if segments[:2] == ["api", "library"]:
             try:
                 return ApiResponse(HTTPStatus.OK, self.library.project(segments, query))
@@ -282,6 +291,7 @@ class AtlasApiRouter:
                 "GET /api/draft-preflight/latest",
                 "GET /api/draft-reviews/runs",
                 "GET /api/draft-reviews/latest",
+                *tes_api.CONTRACT_ENDPOINTS,
             ],
             "company_resources": [
                 "market",
@@ -385,12 +395,40 @@ class AtlasRequestHandler(BaseHTTPRequestHandler):
         ):
             self._send_pdf(segments[3], segments[5])
             return
+        if tes_api.is_monitor_file_route(segments):
+            self._send_tes_monitor_file(segments[4])
+            return
         is_api = parsed.path == "/api" or parsed.path.startswith("/api/")
         if self.static_root is not None and not is_api:
             self._send_static(parsed.path)
             return
         response = self.router.dispatch(parsed.path, parse_qs(parsed.query))
         self._send_json(response.status, response.payload)
+
+    def _send_tes_monitor_file(self, name: str) -> None:
+        """Sealed monitor page/card bytes, under their own self-contained-page CSP."""
+        sealed = tes_api.monitor_file(self.router.model.runtime_root, name)
+        if sealed is None:
+            self._send_json(
+                HTTPStatus.NOT_FOUND,
+                {"status": "error", "error": {"code": "not_found"}, "live_trading": False},
+            )
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Length", str(len(sealed.body)))
+        self.send_header("Content-Type", sealed.content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", sealed.csp)
+        origin = self.headers.get("Origin")
+        if origin in self.allowed_origins:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.end_headers()
+        try:
+            self.wfile.write(sealed.body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            return
 
     def _send_static(self, request_path: str) -> None:
         """Serve the built terminal; never a path outside the bundle, never a listing."""

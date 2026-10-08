@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "comment": "Registro de TES individuales. Se entrega vacío a propósito: ningún instrumento se llena de memoria. Cada entrada debe copiarse de la fuente oficial (ficha de emisión del Ministerio de Hacienda, Banco de la República o boletín de la BVC) y verificarla una persona.",
+  "fields": {
+    "isin": "Código ISIN del instrumento (o nemotécnico, p. ej. el de la BVC), tal como figura en la fuente",
+    "nemotecnico": "Nemotécnico de negociación, si la fuente lo publica",
+    "coupon": "Cupón anual en porcentaje, tal como lo publica la fuente (número)",
+    "maturity": "Fecha de vencimiento ISO (AAAA-MM-DD)",
+    "currency": "COP o UVR",
+    "source_url": "URL https del documento oficial de donde se copió la ficha",
+    "consulted_on": "Fecha ISO en que se consultó la fuente",
+    "verified_by": "Nombre de la persona que comparó la ficha con la fuente"
+  },
+  "instruments": []
+}

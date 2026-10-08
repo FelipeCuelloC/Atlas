@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "builders": [
+    "curve_slice",
+    "forwards_slice",
+    "bei_slice",
+    "real_slice",
+    "percentiles_slice",
+    "pca_slice",
+    "par_bonds_slice",
+    "scenarios_slice",
+    "events_slice",
+    "monitor",
+    "forecasts"
+  ],
+  "attributions": {
+    "banrep": "Fuente: Banco de la República, curva cero cupón TES, consultado en la fecha del análisis. Cálculos propios.",
+    "dane": "Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co",
+    "propio": "Cálculos propios de Atlas, no son datos oficiales ni cierres negociados."
+  },
+  "products": [
+    {
+      "product_id": "curva",
+      "title": "Curva cero cupón TES en pesos y UVR",
+      "question": "¿Dónde está hoy la curva de rendimientos TES (1, 5 y 10 años) y cómo se movió frente a hace una semana, un mes y un año?",
+      "method_ref": "docs/METHODS_TES.md#curva",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y", "policy_rate"],
+      "cadence": "daily",
+      "builder": "curve_slice",
+      "exactness": "Los tres nodos por curva son datos publicados; pendientes y spreads son aritmética exacta; las tasas entre nodos son un modelo Nelson-Siegel de ajuste exacto (sin grados de libertad).",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "forwards",
+      "title": "Tasas forward implícitas en pesos",
+      "question": "¿Qué tasa a futuro está implícita en los nodos publicados de la curva en pesos (1a x 4a, 5a x 5a, 1a x 9a)?",
+      "method_ref": "docs/METHODS_TES.md#forwards",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y"],
+      "cadence": "daily",
+      "builder": "forwards_slice",
+      "exactness": "Aritmética exacta sobre nodos publicados, dada la capitalización supuesta (sin verificar). Es una tasa implícita, no un pronóstico ni incluye prima por plazo.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "inflacion-implicita",
+      "title": "Inflación implícita (breakeven) TES pesos frente a UVR",
+      "question": "¿Qué inflación hace indiferente tener un TES en pesos o uno en UVR al mismo plazo?",
+      "method_ref": "docs/METHODS_TES.md#inflacion-implicita",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y"],
+      "cadence": "daily",
+      "builder": "bei_slice",
+      "exactness": "Aritmética exacta (Fisher) sobre nodos publicados. Como lectura de expectativas depende de supuestos: incluye primas de liquidez y de riesgo de inflación y el rezago de indexación de la UVR.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "tasa-real",
+      "title": "Tasa real de política monetaria",
+      "question": "¿Cuál es la tasa de política descontada la inflación, esperada (BEI 1a) y ya observada (IPC anual)?",
+      "method_ref": "docs/METHODS_TES.md#tasa-real",
+      "inputs": ["policy_rate", "ipc_index", "tes_cop_1y", "tes_uvr_1y"],
+      "cadence": "daily",
+      "builder": "real_slice",
+      "exactness": "Aritmética exacta sobre datos publicados. La versión ex ante compara una tasa a un día con una expectativa a un año; la ex post usa el IPC anual ya publicado, con rezago.",
+      "attribution_ids": ["banrep", "dane", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "percentiles",
+      "title": "Percentiles históricos de las métricas",
+      "question": "¿Qué tan alto o bajo está cada métrica frente a su propia historia (1 año, 5 años, toda la muestra)?",
+      "method_ref": "docs/METHODS_TES.md#percentiles",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y", "policy_rate", "ipc_index"],
+      "cadence": "daily",
+      "builder": "percentiles_slice",
+      "exactness": "Rango percentil y z-score exactos sobre la muestra cargada (versión actual de la serie, no la vista en su momento).",
+      "attribution_ids": ["banrep", "dane", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "pca",
+      "title": "Componentes principales de la curva en pesos",
+      "question": "¿Cuánto de los movimientos diarios de la curva (1a, 5a, 10a) se explica por nivel, pendiente y curvatura?",
+      "method_ref": "docs/METHODS_TES.md#pca",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y"],
+      "cadence": "daily",
+      "builder": "pca_slice",
+      "exactness": "Descomposición exacta de la covarianza de cambios diarios. Con tres nodos, tres componentes explican el 100 % por construcción.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "carry-roll",
+      "title": "Bonos par hipotéticos: riesgo, carry y roll",
+      "question": "Para un bono par hipotético sobre la curva, ¿cuál es su duración, DV01 y cuánto aportarían carry y roll a 3 y 12 meses si la curva no cambia?",
+      "method_ref": "docs/METHODS_TES.md#carry-roll",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y"],
+      "cadence": "daily",
+      "builder": "par_bonds_slice",
+      "exactness": "Modelo: bonos hipotéticos sobre una curva interpolada, no un TES en circulación. El carry es cupón devengado, sin tasa de fondeo.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "sensibilidad",
+      "title": "Sensibilidad de precios a choques de curva",
+      "question": "¿Cuánto cambiaría el precio de un bono par a 1, 5 y 10 años ante choques paralelos y de pendiente de 25 a 100 pb?",
+      "method_ref": "docs/METHODS_TES.md#sensibilidad",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y"],
+      "cadence": "daily",
+      "builder": "scenarios_slice",
+      "exactness": "Modelo: reprecio completo sobre la curva Nelson-Siegel de tres nodos; incluye la sensibilidad al parámetro tau.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "eventos-banrep",
+      "title": "Calendario de eventos y estudio de eventos de la tasa de política",
+      "question": "¿Qué eventos vienen (Junta, minutas, IPC) y cómo se movió históricamente la curva alrededor de los cambios de la tasa de política?",
+      "method_ref": "docs/METHODS_TES.md#eventos-banrep",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "policy_rate"],
+      "cadence": "daily",
+      "builder": "events_slice",
+      "exactness": "Fechas del calendario publicado. El estudio de eventos usa solo fechas efectivas de cambio (no de anuncio) y no implica causalidad.",
+      "attribution_ids": ["banrep", "dane", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "monitor-semanal",
+      "title": "Monitor semanal TES",
+      "question": "¿Cuál es el resumen de una página de la curva, sus métricas clave, sus riesgos y los pronósticos de la semana?",
+      "method_ref": "docs/METHODS_TES.md#monitor-semanal",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "tes_uvr_1y", "tes_uvr_5y", "tes_uvr_10y", "policy_rate", "ipc_index"],
+      "cadence": "weekly",
+      "builder": "monitor",
+      "exactness": "Compone los demás productos y conserva la etiqueta de exactitud de cada cifra (publicado, exacto o modelo).",
+      "attribution_ids": ["banrep", "dane", "propio"],
+      "public": true
+    },
+    {
+      "product_id": "pronosticos",
+      "title": "Registro de pronósticos propios",
+      "question": "¿Qué probabilidades asignó el autor a eventos de la curva y qué tan bien calibradas resultaron (Brier)?",
+      "method_ref": "docs/METHODS_TES.md#pronosticos",
+      "inputs": ["tes_cop_1y", "tes_cop_5y", "tes_cop_10y", "policy_rate"],
+      "cadence": "on_event",
+      "builder": "forecasts",
+      "exactness": "Las probabilidades las escribe una persona; Atlas solo las registra, las resuelve con datos publicados y las puntúa. Con pocas resoluciones el puntaje no dice nada sobre habilidad.",
+      "attribution_ids": ["banrep", "propio"],
+      "public": true
+    }
+  ]
+}

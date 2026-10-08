@@ -23,6 +23,10 @@ import type { LibraryResponse, LibraryVersion, AcademicMethod } from "./academic
 
 import type { ProjectFocus } from "./projectFocus";
 import type { FixedIncomeStatus } from "./fixedIncomeTypes";
+import type {
+  TesBondParams, TesBondResponse, TesCatalogResponse, TesEnvelope, TesForecastsResponse,
+  TesSeriesResponse, TesSnapshot, TesSummary,
+} from "./tesTypes";
 
 const configuredBase = import.meta.env.VITE_ATLAS_API_URL as string | undefined;
 // A production build is served by the Atlas API itself, so it talks to its own origin.
@@ -66,6 +70,25 @@ const getJson = <T,>(path: string, signal?: AbortSignal) =>
 export const atlasApi = {
   projectFocus: (signal?: AbortSignal) => getJson<ProjectFocus>("/project-focus", signal),
   fixedIncome: (signal?: AbortSignal) => getJson<FixedIncomeStatus>("/fixed-income/status", signal),
+  tesSummary: (signal?: AbortSignal) => getJson<TesSummary>("/tes/summary", signal),
+  tesAnalytics: (signal?: AbortSignal) => getJson<TesSnapshot>("/tes/analytics/latest", signal),
+  tesSeries: (ids: string[], signal?: AbortSignal) =>
+    getJson<TesSeriesResponse>(`/tes/series?ids=${ids.map(encodeURIComponent).join(",")}`, signal),
+  tesBond: (params: TesBondParams, signal?: AbortSignal) => {
+    const query = new URLSearchParams({
+      coupon: String(params.coupon), maturity_years: String(params.maturity_years), frequency: String(params.frequency),
+    });
+    if (params.yield !== undefined) query.set("yield", String(params.yield));
+    else if (params.price !== undefined) query.set("price", String(params.price));
+    return getJson<TesBondResponse>(`/tes/bond?${query.toString()}`, signal);
+  },
+  tesCatalog: (signal?: AbortSignal) => getJson<TesCatalogResponse>("/tes/catalog", signal),
+  tesCatalogInstance: (product: string, instance: string, signal?: AbortSignal) =>
+    getJson<TesEnvelope>(`/tes/catalog/${encodeURIComponent(product)}/${encodeURIComponent(instance)}`, signal),
+  tesForecasts: (signal?: AbortSignal) => getJson<TesForecastsResponse>("/tes/forecasts", signal),
+  tesMonitorPageUrl: () => `${API_BASE}/tes/monitor/latest/page.html`,
+  tesMonitorCardSvgUrl: () => `${API_BASE}/tes/monitor/latest/card.svg`,
+  tesMonitorCardPngUrl: () => `${API_BASE}/tes/monitor/latest/card.png`,
   library: (signal?: AbortSignal) => getJson<LibraryResponse>("/library", signal),
   academicMethods: (module: string, signal?: AbortSignal) =>
     getJson<{methods: AcademicMethod[]}>(`/library/methods?module=${encodeURIComponent(module)}`, signal),

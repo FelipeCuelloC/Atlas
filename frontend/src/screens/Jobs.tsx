@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { atlasApi } from "../api";
-import { ago, duration, stamp, words } from "../format";
+import { ago, duration, stamp } from "../format";
 import { useApi } from "../hooks";
-import type { ActivityResponse, JobRun } from "../types";
+import type { ActivityResponse, JobRun, JobSpec } from "../types";
 import { Loadable, Panel } from "../ui";
 import { taskResult } from "./Monitor";
 
@@ -14,18 +14,39 @@ export function runStatus(run: JobRun) {
 }
 
 const STEP_MARK: Record<string, string> = { ok: "✓", failed: "✗", running: "▶", pending: "·", skipped: "–", interrupted: "✗" };
+const FROZEN_REASON = "Congelado: el foco del proyecto es la renta fija colombiana.";
+const isTes = (job: JobSpec) => (job.group ? job.group === "tes" : job.job_id.startsWith("tes-"));
 
-export function JobsScreen({ activity, onRun, reloadKey }: {
+function JobTable({ jobs, disabled, onRun }: { jobs: JobSpec[]; disabled: boolean; onRun: (jobId: string) => void }) {
+  return (
+    <table className="data">
+      <thead><tr><th className="left">Trabajo</th><th className="left">Qué hace</th><th>Dura</th><th>Red</th><th /></tr></thead>
+      <tbody>
+        {jobs.map((job) => (
+          <tr key={job.job_id} className={job.frozen ? "dim" : ""}>
+            <td className="left"><b>{job.label}</b><br /><span className="dim mono">run {job.job_id}</span></td>
+            <td className="left wrap">{job.description}<br /><span className="dim">Escribe: {job.writes}</span>
+              {job.frozen ? <><br /><span className="warn">{job.frozen_reason ?? FROZEN_REASON}</span></> : null}</td>
+            <td>~{job.typical_minutes} min</td>
+            <td>{job.network ? "sí" : "no"}</td>
+            <td>{job.frozen ? <span className="tag">congelado</span> : <button className="primary" disabled={disabled} onClick={() => onRun(job.job_id)}>Correr</button>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function JobsScreen({ activity, onRun, frozen }: {
   activity: ActivityResponse | null;
   onRun: (jobId: string) => void;
-  reloadKey: number;
+  frozen: boolean;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const shownId = picked ?? activity?.running?.run_id ?? activity?.recent[0]?.run_id ?? "";
   const shown = activity?.recent.find((run) => run.run_id === shownId) ?? null;
   const live = shown?.status === "running";
   const log = useApi((signal) => atlasApi.jobLog(shownId, signal), `${shownId}:${shown?.status ?? ""}`, live ? 1500 : 0, shownId !== "");
-  const work = useApi(atlasApi.latestWork, reloadKey);
   const logBox = useRef<HTMLPreElement>(null);
   useEffect(() => {
     if (live && logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight;
@@ -35,24 +56,13 @@ export function JobsScreen({ activity, onRun, reloadKey }: {
 
   if (!activity) return <div className="empty error">Sin conexión con el servidor local.</div>;
   const busy = activity.state !== "idle";
+  const tes = activity.catalog.filter(isTes);
+  const legacy = activity.catalog.filter((job) => !isTes(job));
 
   return (
     <div className="grid two-grid">
-      <Panel title="Qué puedo pedirle a Atlas" aside={!activity.jobs_enabled ? <span className="down">{activity.jobs_disabled_reason}</span> : busy ? <span className="warn">ocupado: un trabajo a la vez</span> : null}>
-        <table className="data">
-          <thead><tr><th className="left">Trabajo</th><th className="left">Qué hace</th><th>Dura</th><th>Red</th><th /></tr></thead>
-          <tbody>
-            {activity.catalog.map((job) => (
-              <tr key={job.job_id}>
-                <td className="left"><b>{job.label}</b><br /><span className="dim mono">run {job.job_id}</span></td>
-                <td className="left wrap">{job.description}<br /><span className="dim">Escribe: {job.writes}</span></td>
-                <td>~{job.typical_minutes} min</td>
-                <td>{job.network ? "sí" : "no"}</td>
-                <td><button className="primary" disabled={busy || !activity.jobs_enabled} onClick={() => onRun(job.job_id)}>Correr</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Panel title="Trabajos TES" aside={!activity.jobs_enabled ? <span className="down">{activity.jobs_disabled_reason}</span> : busy ? <span className="warn">ocupado: un trabajo a la vez</span> : null}>
+        <JobTable jobs={tes} disabled={busy || !activity.jobs_enabled} onRun={onRun} />
         <p className="note">Ninguno envía órdenes ni toca dinero. Las aprobaciones y cuarentenas no están aquí: van por consola con tu identidad.</p>
       </Panel>
 
@@ -101,22 +111,15 @@ export function JobsScreen({ activity, onRun, reloadKey }: {
         </table>
       </Panel>
 
-      <Panel title="Pendientes de investigación">
-        <Loadable state={work} empty="Sin cola de trabajo.">{(data) => data.tasks.length ? (
-          <table className="data">
-            <thead><tr><th className="left">Tarea</th><th>Ticker</th><th>Prioridad</th><th className="left">Quién</th></tr></thead>
-            <tbody>
-              {data.tasks.map((task) => (
-                <tr key={task.task_id}>
-                  <td className="left wrap">{task.title}</td><td>{task.ticker ?? "—"}</td>
-                  <td className={task.priority === "high" ? "down" : task.priority === "medium" ? "warn" : "dim"}>{words(task.priority)}</td>
-                  <td className="left dim">{task.capability === "human_review" ? "tú" : task.capability === "local_llm_cited_draft" ? "Ollama (borrador)" : "esperar"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : <div className="empty">Sin tareas propuestas.</div>}</Loadable>
-      </Panel>
+      {legacy.length ? (
+        <Panel className="span-2" title="Trabajos heredados">
+          <JobTable jobs={legacy} disabled={busy || !activity.jobs_enabled} onRun={onRun} />
+        </Panel>
+      ) : null}
+
+      {frozen ? (
+        <p className="legacy-link span-2 dim">Historial heredado (solo lectura): <a href="#/quant">Quant</a> · <a href="#/phase4">Fase 4</a></p>
+      ) : null}
     </div>
   );
 }

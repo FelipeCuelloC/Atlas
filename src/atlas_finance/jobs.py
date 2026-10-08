@@ -80,9 +80,74 @@ _OPS = JobStep("Quant y operación de investigación", _module("research-ops"))
 _PHASE4 = JobStep("Ciclo paper de Fase 4", _module("phase4-run"))
 _REFERENCE = JobStep("Referencia prospectiva de igual peso", _module("reference-run"))
 
+_TES_UPDATE = JobStep("Actualizar fuentes TES", _module("tes-update"))
+_TES_ANALYTICS = JobStep("Analítica TES", _module("tes-analytics"))
+_TES_CATALOG = JobStep("Catálogo de productos", _module("tes-catalog-build"))
+_TES_FORECAST_RESOLVE = JobStep("Resolver pronósticos vencidos", _module("tes-forecast-resolve"))
+# No --allow-stale: a refusal over stale data must fail the job visibly.
+_TES_MONITOR = JobStep("Monitor semanal", _module("tes-monitor"))
+_TES_EXPORT = JobStep("Paquete para ColPulse", _module("tes-export"))
+
+# Forecast issuance (tes-forecast-add) is deliberately not a job: a human issues forecasts.
+TES_JOB_IDS = frozenset({"tes-update", "tes-build", "tes-monitor", "tes-export", "tes-weekly"})
+
 JOB_CATALOG: dict[str, JobSpec] = {
     spec.job_id: spec
     for spec in (
+        JobSpec(
+            "tes-update",
+            "Actualizar TES",
+            "Importa la bandeja de exportaciones oficiales y consulta las fuentes públicas "
+            "TES; tolera fuentes caídas y lo reporta.",
+            (_TES_UPDATE,),
+            network=True,
+            writes="almacén de renta fija",
+            typical_minutes=1,
+        ),
+        JobSpec(
+            "tes-build",
+            "Construir analítica TES",
+            "Sella la analítica y el catálogo de productos desde los datos guardados.",
+            (_TES_ANALYTICS, _TES_CATALOG),
+            network=False,
+            writes="analítica y catálogo sellados",
+            typical_minutes=1,
+        ),
+        JobSpec(
+            "tes-monitor",
+            "Monitor semanal TES",
+            "Sella el monitor semanal (página y tarjeta); rechaza datos desactualizados.",
+            (_TES_MONITOR,),
+            network=False,
+            writes="monitor semanal sellado",
+            typical_minutes=1,
+        ),
+        JobSpec(
+            "tes-export",
+            "Exportar a ColPulse",
+            "Escribe el paquete de archivos que ColPulse ingiere; no publica nada por sí solo.",
+            (_TES_EXPORT,),
+            network=False,
+            writes="paquete de exportación",
+            typical_minutes=1,
+        ),
+        JobSpec(
+            "tes-weekly",
+            "Ciclo semanal TES",
+            "Actualiza, construye analítica y catálogo, resuelve pronósticos vencidos, sella "
+            "el monitor y exporta el paquete.",
+            (
+                _TES_UPDATE,
+                _TES_ANALYTICS,
+                _TES_CATALOG,
+                _TES_FORECAST_RESOLVE,
+                _TES_MONITOR,
+                _TES_EXPORT,
+            ),
+            network=True,
+            writes="almacén, analítica, catálogo, pronósticos, monitor, exportación",
+            typical_minutes=4,
+        ),
         JobSpec(
             "prices",
             "Actualizar datos",
@@ -434,6 +499,7 @@ class JobManager:
         external = [task for task in scheduled if task.get("state") == "Running"]
         state = "running" if running else "external" if external else "idle"
         history = self.history()
+        frozen_jobs = self._frozen_job_ids()
         return {
             "schema_version": 1,
             "observed_at": _now().isoformat(),
@@ -454,11 +520,24 @@ class JobManager:
                     "network": spec.network,
                     "writes": spec.writes,
                     "typical_minutes": spec.typical_minutes,
+                    "frozen": spec.job_id in frozen_jobs,
+                    "group": "tes" if spec.job_id in TES_JOB_IDS else "legacy",
                 }
                 for spec in self.catalog.values()
             ],
             "live_trading": False,
         }
+
+    @staticmethod
+    def _frozen_job_ids() -> frozenset[str]:
+        """Legacy jobs blocked right now; an unreadable policy fails closed (frozen)."""
+        from atlas_finance import project_focus
+
+        try:
+            active = project_focus.load_focus().freeze_legacy
+        except project_focus.FocusError:
+            active = True
+        return project_focus.FROZEN_JOBS if active else frozenset()
 
     @staticmethod
     def _public(record: Mapping[str, Any]) -> dict[str, object]:

@@ -35,6 +35,30 @@ FROZEN_COMMANDS = frozenset(
 FROZEN_JOBS = frozenset({"prices", "cycle", "world", "ops", "phase4"})
 
 
+def tes_progress(runtime_root: Path | None) -> tuple[str, str]:
+    """(monitor_status, postmaker_status) from file presence only; cheap, never writes.
+
+    Without a runtime nothing can be known, so the original pending values are kept."""
+    if runtime_root is None:
+        return "pending_official_sources", "pending_monitor"
+    base = runtime_root / "fixed-income"
+    try:
+        has_monitor = next(base.glob("catalog/monitor-semanal/*/*/artifact.json"), None) is not None
+        if has_monitor:
+            monitor = "monitor_ready"
+        elif (base / "analytics" / "latest.json").is_file():
+            monitor = "analytics_ready"
+        elif (base / "fixed_income.duckdb").is_file():
+            monitor = "data_loaded"
+        else:
+            monitor = "pending_official_sources"
+        if (base / "export" / "colpulse" / "manifest.json").is_file():
+            return monitor, "export_ready"
+    except OSError:
+        return "pending_official_sources", "pending_monitor"
+    return monitor, "pending_export" if has_monitor else "pending_monitor"
+
+
 class FocusError(ValueError):
     """Invalid policy or an action blocked by the approved freeze."""
 
@@ -45,7 +69,8 @@ class Focus:
     started_on: str
     review_on: str
 
-    def payload(self) -> dict[str, object]:
+    def payload(self, runtime_root: Path | None = None) -> dict[str, object]:
+        monitor_status, postmaker_status = tes_progress(runtime_root)
         return {
             "focus": "colombian_fixed_income",
             "freeze_legacy": self.freeze_legacy,
@@ -53,8 +78,8 @@ class Focus:
             "review_on": self.review_on,
             "automatic_unfreeze": False,
             "disclaimer": DISCLAIMER,
-            "monitor_status": "pending_official_sources",
-            "postmaker_status": "pending_monitor",
+            "monitor_status": monitor_status,
+            "postmaker_status": postmaker_status,
             "recommendation": None,
             "investment_ready": False,
             "live_trading": False,

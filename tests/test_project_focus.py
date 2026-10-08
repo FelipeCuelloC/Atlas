@@ -139,3 +139,33 @@ def test_legacy_download_script_checks_policy_before_loading_credentials():
     text = (repository_root() / "scripts/run-stage2-free-data.ps1").read_text(encoding="utf-8")
     assert text.index("Assert-AtlasProjectFocus") < text.index("local-secrets.ps1")
     assert text.index("Assert-AtlasProjectFocus") < text.index("Import-AtlasLocalSecrets")
+
+
+def test_payload_statuses_follow_the_runtime_files(tmp_path):
+    focus = project_focus.load_focus(config(tmp_path))
+    legacy = focus.payload()
+    assert legacy["monitor_status"] == "pending_official_sources"
+    assert legacy["postmaker_status"] == "pending_monitor"
+    runtime = tmp_path / "rt"
+    base = runtime / "fixed-income"
+    empty = focus.payload(runtime)
+    assert (empty["monitor_status"], empty["postmaker_status"]) == (
+        "pending_official_sources",
+        "pending_monitor",
+    )
+    assert not runtime.exists()
+    (base / "analytics").mkdir(parents=True)
+    (base / "analytics" / "latest.json").write_text("{}")
+    assert focus.payload(runtime)["monitor_status"] == "analytics_ready"
+    monitor = base / "catalog" / "monitor-semanal" / "2026-09-25" / "abc"
+    monitor.mkdir(parents=True)
+    (monitor / "artifact.json").write_text("{}")
+    ready = focus.payload(runtime)
+    assert (ready["monitor_status"], ready["postmaker_status"]) == (
+        "monitor_ready",
+        "pending_export",
+    )
+    (base / "export" / "colpulse").mkdir(parents=True)
+    (base / "export" / "colpulse" / "manifest.json").write_text("{}")
+    assert focus.payload(runtime)["postmaker_status"] == "export_ready"
+    assert focus.payload(runtime)["freeze_legacy"] is True

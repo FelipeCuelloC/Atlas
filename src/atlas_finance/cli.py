@@ -996,6 +996,9 @@ def build_parser() -> argparse.ArgumentParser:
         "fixed-income-status", help="consultar cobertura, calidad y fuentes TES sin escrituras"
     )
     income_status.add_argument("--as-of", type=date.fromisoformat, help="corte de observación ISO")
+    from atlas_finance.fixed_income import cli as tes_cli
+
+    tes_cli.register(subparsers)
     subparsers.add_parser("doctor", help="check the local runtime")
     subparsers.add_parser("demo", help="run the audited offline demonstration")
     subparsers.add_parser(
@@ -1668,6 +1671,11 @@ def main() -> None:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
         raise SystemExit(2) from exc
     runtime_root = resolve_runtime_root(args.runtime)
+    from atlas_finance.fixed_income import cli as tes_cli
+
+    tes_code = tes_cli.dispatch(args, runtime_root)
+    if tes_code is not None:
+        raise SystemExit(tes_code)
     if args.command in {"fixed-income-update", "fixed-income-status"}:
         from atlas_finance.fixed_income import FixedIncomeError
         from atlas_finance.fixed_income.ingest import import_manifest, replay, update

@@ -1,0 +1,1294 @@
+{
+ "schema": "tes.analytics.snapshot.v1",
+ "as_of": "2026-09-25",
+ "build_id": "a89311e22299e6c9",
+ "vintage": "current_known_versions",
+ "conventions": {
+  "zero_compounding": "effective_annual",
+  "day_count": "365_no_leap",
+  "verified": false
+ },
+ "inputs": [
+  {
+   "series": "tes_cop_1y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5773,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "tes_cop_5y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5773,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "tes_cop_10y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5773,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "tes_uvr_1y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5225,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "tes_uvr_5y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5225,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "tes_uvr_10y",
+   "source_id": "tes",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/640001/deuda_publica_tasas_cero_cupon_tes/",
+   "last_observed_on": "2026-09-25",
+   "rows": 5223,
+   "raw_sha256": "f271a3b5d88501c3115c8cf124a20666577deac907a3a275ffed0c179db4da46"
+  },
+  {
+   "series": "policy_rate",
+   "source_id": "policy",
+   "source_url": "https://suameca.banrep.gov.co/estadisticas-economicas/informacionSerie/59/tasas_interes_politica_monetaria",
+   "last_observed_on": "2026-10-04",
+   "rows": 10460,
+   "raw_sha256": "87bbac38b46d92899ecc1de2d5707516b8f343be730eb131a68c96a2f82ccc66"
+  },
+  {
+   "series": "ipc_index",
+   "source_id": "ipc",
+   "source_url": "https://www.dane.gov.co/files/operaciones/IPC/ago2026/anex-IPC-Indices-ago2026.xlsx",
+   "last_observed_on": "2026-08-31",
+   "rows": 284,
+   "raw_sha256": "bd622e4c35b80c83085cbd24b6fdc282e578c0c2b15ac6f9eae332ddff52e264"
+  }
+ ],
+ "nodes": {
+  "cop": {
+   "1": 12.42,
+   "5": 12.9,
+   "10": 13.06
+  },
+  "uvr": {
+   "1": 4.99,
+   "5": 6.48,
+   "10": 6.64
+  }
+ },
+ "policy_rate": {
+  "value": 12.0,
+  "date": "2026-09-25"
+ },
+ "ipc": {
+  "index": 160.42,
+  "date": "2026-08-31",
+  "annual_pct": 6.2454,
+  "monthly_pct": 0.3943
+ },
+ "metrics": [
+  {
+   "id": "cop_1y",
+   "label": "TES cero cupon COP 1a",
+   "group": "curva",
+   "value": 12.42,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 65.4762,
+   "pctile_5y": 91.5873,
+   "pctile_all": 98.1639,
+   "z_1y": 0.4739,
+   "n_all": 5773,
+   "change_1w": 4.0,
+   "change_1m": 27.0,
+   "change_1y": 315.0
+  },
+  {
+   "id": "cop_5y",
+   "label": "TES cero cupon COP 5a",
+   "group": "curva",
+   "value": 12.9,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 69.0476,
+   "pctile_5y": 90.2381,
+   "pctile_all": 90.6981,
+   "z_1y": 0.3644,
+   "n_all": 5773,
+   "change_1w": 11.0,
+   "change_1m": 61.0,
+   "change_1y": 187.0
+  },
+  {
+   "id": "cop_10y",
+   "label": "TES cero cupon COP 10a",
+   "group": "curva",
+   "value": 13.06,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 72.619,
+   "pctile_5y": 88.4921,
+   "pctile_all": 86.8872,
+   "z_1y": 0.4999,
+   "n_all": 5773,
+   "change_1w": 15.0,
+   "change_1m": 73.0,
+   "change_1y": 103.0
+  },
+  {
+   "id": "uvr_1y",
+   "label": "TES cero cupon UVR 1a",
+   "group": "curva",
+   "value": 4.99,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 30.5556,
+   "pctile_5y": 82.381,
+   "pctile_all": 92.0,
+   "z_1y": -0.6087,
+   "n_all": 5225,
+   "change_1w": -17.0,
+   "change_1m": -53.0,
+   "change_1y": -32.0
+  },
+  {
+   "id": "uvr_5y",
+   "label": "TES cero cupon UVR 5a",
+   "group": "curva",
+   "value": 6.48,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 71.8254,
+   "pctile_5y": 94.2857,
+   "pctile_all": 92.5167,
+   "z_1y": 0.3615,
+   "n_all": 5225,
+   "change_1w": 13.0,
+   "change_1m": 39.0,
+   "change_1y": 21.0
+  },
+  {
+   "id": "uvr_10y",
+   "label": "TES cero cupon UVR 10a",
+   "group": "curva",
+   "value": 6.64,
+   "unit": "pct",
+   "exactness": "published",
+   "pctile_1y": 82.1429,
+   "pctile_5y": 96.3492,
+   "pctile_all": 88.3783,
+   "z_1y": 1.0889,
+   "n_all": 5223,
+   "change_1w": 13.0,
+   "change_1m": 59.0,
+   "change_1y": 27.0
+  },
+  {
+   "id": "slope_10_1",
+   "label": "Pendiente 10a - 1a",
+   "group": "curva",
+   "value": 64.0,
+   "unit": "bp",
+   "exactness": "exact",
+   "pctile_1y": 56.746,
+   "pctile_5y": 25.873,
+   "pctile_all": 10.2027,
+   "z_1y": -0.3068,
+   "n_all": 5773,
+   "change_1w": 11.0,
+   "change_1m": 46.0,
+   "change_1y": -212.0
+  },
+  {
+   "id": "slope_10_5",
+   "label": "Pendiente 10a - 5a",
+   "group": "curva",
+   "value": 16.0,
+   "unit": "bp",
+   "exactness": "exact",
+   "pctile_1y": 65.873,
+   "pctile_5y": 14.9206,
+   "pctile_all": 13.8923,
+   "z_1y": 0.0153,
+   "n_all": 5773,
+   "change_1w": 4.0,
+   "change_1m": 12.0,
+   "change_1y": -84.0
+  },
+  {
+   "id": "slope_5_1",
+   "label": "Pendiente 5a - 1a",
+   "group": "curva",
+   "value": 48.0,
+   "unit": "bp",
+   "exactness": "exact",
+   "pctile_1y": 46.0317,
+   "pctile_5y": 28.0952,
+   "pctile_all": 12.0908,
+   "z_1y": -0.4406,
+   "n_all": 5773,
+   "change_1w": 7.0,
+   "change_1m": 34.0,
+   "change_1y": -128.0
+  },
+  {
+   "id": "butterfly",
+   "label": "Mariposa 2x5a - 1a - 10a",
+   "group": "curva",
+   "value": 32.0,
+   "unit": "bp",
+   "exactness": "exact",
+   "pctile_1y": 29.7619,
+   "pctile_5y": 41.1111,
+   "pctile_all": 30.7119,
+   "z_1y": -0.6894,
+   "n_all": 5773,
+   "change_1w": 3.0,
+   "change_1m": 22.0,
+   "change_1y": -44.0
+  },
+  {
+   "id": "spread_1y_policy",
+   "label": "Cero 1a - tasa de politica",
+   "group": "curva",
+   "value": 42.0,
+   "unit": "bp",
+   "exactness": "exact",
+   "pctile_1y": 38.0952,
+   "pctile_5y": 60.3968,
+   "pctile_all": 47.0639,
+   "z_1y": -0.7915,
+   "n_all": 5773,
+   "change_1w": 4.0,
+   "change_1m": 27.0,
+   "change_1y": 40.0
+  },
+  {
+   "id": "fwd_1y4y",
+   "label": "Forward 1a x 4a (1a a 5a)",
+   "group": "forwards",
+   "value": 13.02031989,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 64.2857,
+   "pctile_5y": 87.7778,
+   "pctile_all": 88.3596,
+   "z_1y": 0.285,
+   "n_all": 5773,
+   "change_1w": 12.758638,
+   "change_1m": 69.529259,
+   "change_1y": 154.59082
+  },
+  {
+   "id": "fwd_5y5y",
+   "label": "Forward 5a x 5a (5a a 10a)",
+   "group": "forwards",
+   "value": 13.22022675,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 73.4127,
+   "pctile_5y": 75.3175,
+   "pctile_all": 83.3535,
+   "z_1y": 0.5691,
+   "n_all": 5773,
+   "change_1w": 19.009908,
+   "change_1m": 85.02125,
+   "change_1y": 18.122017
+  },
+  {
+   "id": "fwd_1y9y",
+   "label": "Forward 1a x 9a (1a a 10a)",
+   "group": "forwards",
+   "value": 13.13133564,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 68.6508,
+   "pctile_5y": 84.3651,
+   "pctile_all": 85.5015,
+   "z_1y": 0.4512,
+   "n_all": 5773,
+   "change_1w": 16.229267,
+   "change_1m": 78.131781,
+   "change_1y": 79.039749
+  },
+  {
+   "id": "bei_1y",
+   "label": "Inflacion implicita 1a",
+   "group": "inflacion",
+   "value": 7.07686446,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 89.6825,
+   "pctile_5y": 76.746,
+   "pctile_all": 93.3206,
+   "z_1y": 1.053,
+   "n_all": 5225,
+   "change_1w": 21.113605,
+   "change_1m": 79.36954,
+   "change_1y": 332.603358
+  },
+  {
+   "id": "bei_5y",
+   "label": "Inflacion implicita 5a",
+   "group": "inflacion",
+   "value": 6.02930128,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 60.3175,
+   "pctile_5y": 68.1746,
+   "pctile_all": 82.6411,
+   "z_1y": 0.2771,
+   "n_all": 5225,
+   "change_1w": -2.617592,
+   "change_1m": 18.520664,
+   "change_1y": 141.84045
+  },
+  {
+   "id": "bei_10y",
+   "label": "Inflacion implicita 10a",
+   "group": "inflacion",
+   "value": 6.02025506,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 44.8413,
+   "pctile_5y": 55.2381,
+   "pctile_all": 78.6713,
+   "z_1y": -0.112,
+   "n_all": 5223,
+   "change_1w": 1.14296,
+   "change_1m": 9.852003,
+   "change_1y": 34.196231
+  },
+  {
+   "id": "bei_fwd_5y5y",
+   "label": "Inflacion implicita forward 5a x 5a",
+   "group": "inflacion",
+   "value": 6.01120962,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 28.9683,
+   "pctile_5y": 37.9365,
+   "pctile_all": 73.1955,
+   "z_1y": -0.6024,
+   "n_all": 5223,
+   "change_1w": 4.901537,
+   "change_1m": 1.177725,
+   "change_1y": -51.631947
+  },
+  {
+   "id": "real_policy_ex_ante",
+   "label": "Tasa real politica ex ante (vs BEI 1a)",
+   "group": "real",
+   "value": 4.59775841,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 55.5556,
+   "pctile_5y": 54.127,
+   "pctile_all": 86.1244,
+   "z_1y": 0.3186,
+   "n_all": 5225,
+   "change_1w": -20.665519,
+   "change_1m": -78.110918,
+   "change_1y": -70.260312,
+   "note": "Compara una tasa de politica (overnight) con la inflacion implicita a 1 ano."
+  },
+  {
+   "id": "real_policy_ex_post",
+   "label": "Tasa real politica ex post (vs IPC anual)",
+   "group": "real",
+   "value": 5.41628226,
+   "unit": "pct",
+   "exactness": "exact",
+   "pctile_1y": 76.9841,
+   "pctile_5y": 95.3968,
+   "pctile_all": 98.9453,
+   "z_1y": 0.8922,
+   "n_all": 5499,
+   "change_1w": 0.0,
+   "change_1m": -21.936453,
+   "change_1y": 126.959325
+  }
+ ],
+ "curve": {
+  "tenors": [
+   1,
+   1.5,
+   2,
+   2.5,
+   3,
+   3.5,
+   4,
+   4.5,
+   5,
+   5.5,
+   6,
+   6.5,
+   7,
+   7.5,
+   8,
+   8.5,
+   9,
+   9.5,
+   10
+  ],
+  "tau": 2.0,
+  "cop_ns": [
+   12.42,
+   12.522636,
+   12.607968,
+   12.679242,
+   12.73906,
+   12.789516,
+   12.832295,
+   12.868756,
+   12.9,
+   12.926919,
+   12.950238,
+   12.97055,
+   12.988336,
+   13.003995,
+   13.017851,
+   13.030175,
+   13.041189,
+   13.05108,
+   13.06
+  ],
+  "cop_linear": [
+   12.42,
+   12.48,
+   12.54,
+   12.6,
+   12.66,
+   12.72,
+   12.78,
+   12.84,
+   12.9,
+   12.916,
+   12.932,
+   12.948,
+   12.964,
+   12.98,
+   12.996,
+   13.012,
+   13.028,
+   13.044,
+   13.06
+  ],
+  "uvr_ns": [
+   4.99,
+   5.383145,
+   5.68612,
+   5.919216,
+   6.098192,
+   6.23528,
+   6.339976,
+   6.419645,
+   6.48,
+   6.525469,
+   6.559481,
+   6.584693,
+   6.603159,
+   6.616468,
+   6.625846,
+   6.632239,
+   6.636377,
+   6.638821,
+   6.64
+  ],
+  "uvr_linear": [
+   4.99,
+   5.17625,
+   5.3625,
+   5.54875,
+   5.735,
+   5.92125,
+   6.1075,
+   6.29375,
+   6.48,
+   6.496,
+   6.512,
+   6.528,
+   6.544,
+   6.56,
+   6.576,
+   6.592,
+   6.608,
+   6.624,
+   6.64
+  ],
+  "history": {
+   "1w": {
+    "date": "2026-09-18",
+    "cop": {
+     "1": 12.38,
+     "5": 12.79,
+     "10": 12.91
+    },
+    "uvr": {
+     "1": 5.16,
+     "5": 6.35,
+     "10": 6.51
+    }
+   },
+   "1m": {
+    "date": "2026-08-27",
+    "cop": {
+     "1": 12.15,
+     "5": 12.29,
+     "10": 12.33
+    },
+    "uvr": {
+     "1": 5.52,
+     "5": 6.09,
+     "10": 6.05
+    }
+   },
+   "1y": {
+    "date": "2025-09-10",
+    "cop": {
+     "1": 9.27,
+     "5": 11.03,
+     "10": 12.03
+    },
+    "uvr": {
+     "1": 5.23,
+     "5": 6.23,
+     "10": 6.3
+    }
+   }
+  },
+  "tau_sensitivity_bp": {
+   "1": 1.1159,
+   "2": 0.0,
+   "3": 0.7814
+  }
+ },
+ "par_bonds": [
+  {
+   "tenor": 1,
+   "curve": "cop",
+   "par_yield": 12.42,
+   "macaulay": 1.0,
+   "modified": 0.889521,
+   "convexity": 1.582497,
+   "dv01": 0.00889521,
+   "dv01_bump": 0.00889521,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": null,
+     "roll_bp": null,
+     "total_bp": null,
+     "flag": "aged_maturity_below_1y"
+    },
+    "12m": {
+     "carry_bp": null,
+     "roll_bp": null,
+     "total_bp": null,
+     "flag": "aged_maturity_below_1y"
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  },
+  {
+   "tenor": 5,
+   "curve": "cop",
+   "par_yield": 12.855099,
+   "macaulay": 3.983449,
+   "modified": 3.529702,
+   "convexity": 17.262392,
+   "dv01": 0.03529702,
+   "dv01_bump": 0.03529702,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": 321.3775,
+     "roll_bp": -9.9065,
+     "total_bp": 311.471
+    },
+    "12m": {
+     "carry_bp": 1285.5099,
+     "roll_bp": 17.2342,
+     "total_bp": 1302.7442
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  },
+  {
+   "tenor": 10,
+   "curve": "cop",
+   "par_yield": 12.982405,
+   "macaulay": 6.135014,
+   "modified": 5.430061,
+   "convexity": 43.422085,
+   "dv01": 0.05430061,
+   "dv01_bump": 0.05430062,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": 324.5601,
+     "roll_bp": -12.6251,
+     "total_bp": 311.9351
+    },
+    "12m": {
+     "carry_bp": 1298.2405,
+     "roll_bp": 7.2387,
+     "total_bp": 1305.4792
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  },
+  {
+   "tenor": 1,
+   "curve": "uvr",
+   "par_yield": 4.99,
+   "macaulay": 1.0,
+   "modified": 0.952472,
+   "convexity": 1.814405,
+   "dv01": 0.00952472,
+   "dv01_bump": 0.00952472,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": null,
+     "roll_bp": null,
+     "total_bp": null,
+     "flag": "aged_maturity_below_1y"
+    },
+    "12m": {
+     "carry_bp": null,
+     "roll_bp": null,
+     "total_bp": null,
+     "flag": "aged_maturity_below_1y"
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  },
+  {
+   "tenor": 5,
+   "curve": "uvr",
+   "par_yield": 6.418701,
+   "macaulay": 4.43214,
+   "modified": 4.164813,
+   "convexity": 22.509412,
+   "dv01": 0.04164813,
+   "dv01_bump": 0.04164814,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": 160.4675,
+     "roll_bp": 7.1308,
+     "total_bp": 167.5984
+    },
+    "12m": {
+     "carry_bp": 641.8701,
+     "roll_bp": 45.532,
+     "total_bp": 687.4021
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  },
+  {
+   "tenor": 10,
+   "curve": "uvr",
+   "par_yield": 6.581898,
+   "macaulay": 7.632712,
+   "modified": 7.161359,
+   "convexity": 66.891178,
+   "dv01": 0.07161359,
+   "dv01_bump": 0.0716136,
+   "exactness": "model",
+   "carry_roll": {
+    "3m": {
+     "carry_bp": 164.5474,
+     "roll_bp": -2.5893,
+     "total_bp": 161.9581
+    },
+    "12m": {
+     "carry_bp": 658.1898,
+     "roll_bp": 4.7695,
+     "total_bp": 662.9593
+    }
+   },
+   "carry_roll_unit": "bp of starting dirty price; unchanged curve; model"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "parallel_up_25",
+   "label": "Paralelo +25 pb",
+   "shocks_bp": {
+    "1": 25,
+    "5": 25,
+    "10": 25
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": -0.221887,
+    "5": -0.876246,
+    "10": -1.340046
+   }
+  },
+  {
+   "id": "parallel_down_25",
+   "label": "Paralelo -25 pb",
+   "shocks_bp": {
+    "1": -25,
+    "5": -25,
+    "10": -25
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.222876,
+    "5": 0.887017,
+    "10": 1.367048
+   }
+  },
+  {
+   "id": "parallel_up_50",
+   "label": "Paralelo +50 pb",
+   "shocks_bp": {
+    "1": 50,
+    "5": 50,
+    "10": 50
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": -0.442791,
+    "5": -1.741878,
+    "10": -2.653728
+   }
+  },
+  {
+   "id": "parallel_down_50",
+   "label": "Paralelo -50 pb",
+   "shocks_bp": {
+    "1": -50,
+    "5": -50,
+    "10": -50
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.446748,
+    "5": 1.784967,
+    "10": 2.761753
+   }
+  },
+  {
+   "id": "parallel_up_100",
+   "label": "Paralelo +100 pb",
+   "shocks_bp": {
+    "1": 100,
+    "5": 100,
+    "10": 100
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": -0.881679,
+    "5": -3.441925,
+    "10": -5.20446
+   }
+  },
+  {
+   "id": "parallel_down_100",
+   "label": "Paralelo -100 pb",
+   "shocks_bp": {
+    "1": -100,
+    "5": -100,
+    "10": -100
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.897505,
+    "5": 3.614325,
+    "10": 5.636838
+   }
+  },
+  {
+   "id": "steepener_pivot_5y",
+   "label": "Empinamiento con pivote en 5a (1a -50, 10a +50 pb)",
+   "shocks_bp": {
+    "1": -50,
+    "5": 0,
+    "10": 50
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.446748,
+    "5": 0.234035,
+    "10": -1.576537
+   }
+  },
+  {
+   "id": "flattener_pivot_5y",
+   "label": "Aplanamiento con pivote en 5a (1a +50, 10a -50 pb)",
+   "shocks_bp": {
+    "1": 50,
+    "5": 0,
+    "10": -50
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": -0.442791,
+    "5": -0.231825,
+    "10": 1.660464
+   }
+  },
+  {
+   "id": "node_1_up_100",
+   "label": "Solo nodo 1a +100 pb",
+   "shocks_bp": {
+    "1": 100,
+    "5": 0,
+    "10": 0
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": -0.881679,
+    "5": -0.261798,
+    "10": -0.228216
+   }
+  },
+  {
+   "id": "node_5_up_100",
+   "label": "Solo nodo 5a +100 pb",
+   "shocks_bp": {
+    "1": 0,
+    "5": 100,
+    "10": 0
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.0,
+    "5": -3.379414,
+    "10": -1.681987
+   }
+  },
+  {
+   "id": "node_10_up_100",
+   "label": "Solo nodo 10a +100 pb",
+   "shocks_bp": {
+    "1": 0,
+    "5": 0,
+    "10": 100
+   },
+   "curve": "cop",
+   "price_change_pct": {
+    "1": 0.0,
+    "5": 0.203394,
+    "10": -3.307949
+   }
+  }
+ ],
+ "pca": {
+  "window": "all",
+  "n": 5772,
+  "labels": [
+   "1a",
+   "5a",
+   "10a"
+  ],
+  "explained": [
+   0.614691,
+   0.254028,
+   0.131281
+  ],
+  "loadings": [
+   [
+    0.119339,
+    0.354446,
+    0.92743
+   ],
+   [
+    0.992568,
+    -0.065005,
+    -0.102877
+   ],
+   [
+    0.023823,
+    0.932814,
+    -0.359569
+   ]
+  ],
+  "unit": "daily change in bp",
+  "note": "Tres nodos: tres componentes explican el 100% de la varianza por construccion."
+ },
+ "events": {
+  "upcoming": [
+   {
+    "date": "2026-09-30",
+    "kind": "policy_decision",
+    "label": "Reunión de la Junta Directiva de septiembre de 2026 - Decisión sobre la tasa de interés de intervención",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   },
+   {
+    "date": "2026-10-05",
+    "kind": "minutes_release",
+    "label": "Publicación de las minutas de la reunión de la Junta Directiva de septiembre de 2026",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   },
+   {
+    "date": "2026-10-07",
+    "kind": "ipc_release",
+    "label": "Índice de Precios al Consumidor (IPC)",
+    "status": "scheduled",
+    "source_id": "dane_calendar"
+   },
+   {
+    "date": "2026-10-30",
+    "kind": "policy_decision",
+    "label": "Reunión de la Junta Directiva de octubre de 2026 - Decisión sobre la tasa de interés de intervención",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   },
+   {
+    "date": "2026-11-05",
+    "kind": "minutes_release",
+    "label": "Publicación de las minutas de la reunión de la Junta Directiva de octubre de 2026",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   },
+   {
+    "date": "2026-12-18",
+    "kind": "policy_decision",
+    "label": "Reunión de la Junta Directiva de diciembre de 2026 - Decisión sobre la tasa de interés de intervención",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   },
+   {
+    "date": "2026-12-23",
+    "kind": "minutes_release",
+    "label": "Publicación de las minutas de la reunión de la Junta Directiva de diciembre de 2026",
+    "status": "scheduled",
+    "source_id": "banrep_calendar"
+   }
+  ],
+  "banrep_changes": {
+   "n": 137,
+   "n_hikes": 62,
+   "n_cuts": 75,
+   "first_change": "1998-02-16",
+   "last_change": "2026-07-01",
+   "windows": [
+    {
+     "window_days": 1,
+     "series": "tes_cop_1y",
+     "direction": "hike",
+     "mean_bp": 4.833333333333338,
+     "t_stat": 2.0922621784974327,
+     "n": 60
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_1y",
+     "direction": "cut",
+     "mean_bp": -16.679999999999996,
+     "t_stat": -1.58964138877848,
+     "n": 50
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_1y",
+     "direction": "all",
+     "mean_bp": -4.945454545454541,
+     "t_stat": -0.9269534199749766,
+     "n": 110
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_5y",
+     "direction": "hike",
+     "mean_bp": 0.983333333333339,
+     "t_stat": 0.718678178801851,
+     "n": 60
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_5y",
+     "direction": "cut",
+     "mean_bp": -5.400000000000005,
+     "t_stat": -2.1688251201018325,
+     "n": 50
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_5y",
+     "direction": "all",
+     "mean_bp": -1.918181818181817,
+     "t_stat": -1.5700479791959991,
+     "n": 110
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_10y",
+     "direction": "hike",
+     "mean_bp": 5.449999999999992,
+     "t_stat": 1.089539539856615,
+     "n": 60
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_10y",
+     "direction": "cut",
+     "mean_bp": -4.340000000000006,
+     "t_stat": -1.8649059950081606,
+     "n": 50
+    },
+    {
+     "window_days": 1,
+     "series": "tes_cop_10y",
+     "direction": "all",
+     "mean_bp": 0.9999999999999932,
+     "t_stat": 0.3580331592645425,
+     "n": 110
+    },
+    {
+     "window_days": 1,
+     "series": "slope_10_1",
+     "direction": "hike",
+     "mean_bp": 0.6166666666666638,
+     "t_stat": 0.166846686721308,
+     "n": 60
+    },
+    {
+     "window_days": 1,
+     "series": "slope_10_1",
+     "direction": "cut",
+     "mean_bp": 12.339999999999996,
+     "t_stat": 1.0353657769535785,
+     "n": 50
+    },
+    {
+     "window_days": 1,
+     "series": "slope_10_1",
+     "direction": "all",
+     "mean_bp": 5.945454545454545,
+     "t_stat": 1.0020995994210398,
+     "n": 110
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_1y",
+     "direction": "hike",
+     "mean_bp": 7.883333333333327,
+     "t_stat": 2.7341646330610927,
+     "n": 60
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_1y",
+     "direction": "cut",
+     "mean_bp": -9.259999999999984,
+     "t_stat": -3.4037537496220005,
+     "n": 50
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_1y",
+     "direction": "all",
+     "mean_bp": 0.09090909090909427,
+     "t_stat": 0.041475230778486104,
+     "n": 110
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_5y",
+     "direction": "hike",
+     "mean_bp": 2.133333333333341,
+     "t_stat": 0.5776089903744038,
+     "n": 60
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_5y",
+     "direction": "cut",
+     "mean_bp": -11.82,
+     "t_stat": -1.3664636590741492,
+     "n": 50
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_5y",
+     "direction": "all",
+     "mean_bp": -4.2090909090909046,
+     "t_stat": -0.9903966635000387,
+     "n": 110
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_10y",
+     "direction": "hike",
+     "mean_bp": 4.316666666666653,
+     "t_stat": 0.750822082308672,
+     "n": 60
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_10y",
+     "direction": "cut",
+     "mean_bp": -12.759999999999991,
+     "t_stat": -1.0465699136337112,
+     "n": 50
+    },
+    {
+     "window_days": 5,
+     "series": "tes_cop_10y",
+     "direction": "all",
+     "mean_bp": -3.4454545454545484,
+     "t_stat": -0.6606528071580624,
+     "n": 110
+    },
+    {
+     "window_days": 5,
+     "series": "slope_10_1",
+     "direction": "hike",
+     "mean_bp": -3.5666666666666567,
+     "t_stat": -0.8540769993953917,
+     "n": 60
+    },
+    {
+     "window_days": 5,
+     "series": "slope_10_1",
+     "direction": "cut",
+     "mean_bp": -3.500000000000006,
+     "t_stat": -0.3049010692749293,
+     "n": 50
+    },
+    {
+     "window_days": 5,
+     "series": "slope_10_1",
+     "direction": "all",
+     "mean_bp": -3.536363636363634,
+     "t_stat": -0.6775649528001141,
+     "n": 110
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_1y",
+     "direction": "hike",
+     "mean_bp": 23.433333333333334,
+     "t_stat": 3.6682438328765867,
+     "n": 60
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_1y",
+     "direction": "cut",
+     "mean_bp": -28.13999999999999,
+     "t_stat": -4.164962543453393,
+     "n": 50
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_1y",
+     "direction": "all",
+     "mean_bp": -0.009090909090906507,
+     "t_stat": -0.0013269141987259367,
+     "n": 110
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_5y",
+     "direction": "hike",
+     "mean_bp": 5.916666666666665,
+     "t_stat": 0.8833983646695246,
+     "n": 60
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_5y",
+     "direction": "cut",
+     "mean_bp": -16.340000000000003,
+     "t_stat": -2.552227367011616,
+     "n": 50
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_5y",
+     "direction": "all",
+     "mean_bp": -4.200000000000003,
+     "t_stat": -0.7573641042877219,
+     "n": 110
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_10y",
+     "direction": "hike",
+     "mean_bp": 6.966666666666665,
+     "t_stat": 0.9259419321582614,
+     "n": 60
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_10y",
+     "direction": "cut",
+     "mean_bp": -11.94,
+     "t_stat": -1.8137620566913621,
+     "n": 50
+    },
+    {
+     "window_days": 21,
+     "series": "tes_cop_10y",
+     "direction": "all",
+     "mean_bp": -1.6272727272727279,
+     "t_stat": -0.3250205825372159,
+     "n": 110
+    },
+    {
+     "window_days": 21,
+     "series": "slope_10_1",
+     "direction": "hike",
+     "mean_bp": -16.466666666666658,
+     "t_stat": -3.7971024135755673,
+     "n": 60
+    },
+    {
+     "window_days": 21,
+     "series": "slope_10_1",
+     "direction": "cut",
+     "mean_bp": 16.199999999999992,
+     "t_stat": 2.4166456601548854,
+     "n": 50
+    },
+    {
+     "window_days": 21,
+     "series": "slope_10_1",
+     "direction": "all",
+     "mean_bp": -1.6181818181818168,
+     "t_stat": -0.3101775565255176,
+     "n": 110
+    }
+   ],
+   "note": "Muestra solo de cambios, con fechas efectivas de la serie diaria de tasa de politica; no incluye reuniones sin cambio ni mide el anuncio previo."
+  }
+ },
+ "flags": [
+  "conventions_unverified",
+  "exact_given_assumed_compounding",
+  "carry_roll_null:cop_1y_3m:aged_maturity_below_1y",
+  "carry_roll_null:cop_1y_12m:aged_maturity_below_1y",
+  "carry_roll_null:uvr_1y_3m:aged_maturity_below_1y",
+  "carry_roll_null:uvr_1y_12m:aged_maturity_below_1y",
+  "event_study_changes_only_effective_dates"
+ ],
+ "attribution": [
+  "Fuente: Banco de la Republica, curva cero cupon TES, datos al 2026-09-25. Calculos propios.",
+  "Fuente: Departamento Administrativo Nacional de Estadistica: www.dane.gov.co"
+ ],
+ "disclaimer": "Análisis educativo, no asesoría de inversión.",
+ "recommendation": null,
+ "investment_ready": false,
+ "live_trading": false
+}

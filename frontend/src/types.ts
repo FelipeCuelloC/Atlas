@@ -1181,6 +1181,10 @@ export interface JobSpec {
   network: boolean;
   writes: string;
   typical_minutes: number;
+  /** El servidor decide: true si el trabajo está congelado por el foco del proyecto. */
+  frozen?: boolean;
+  group?: "tes" | "legacy";
+  frozen_reason?: string | null;
 }
 
 export interface ScheduledTask {
