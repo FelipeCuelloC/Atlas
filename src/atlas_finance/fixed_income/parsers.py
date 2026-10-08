@@ -48,6 +48,36 @@ def parse_tes(raw: bytes) -> list[Observation]:
         raise FixedIncomeError(f"No se puede leer CSV TES oficial: {exc}") from exc
 
 
+def parse_tes_uvr(raw: bytes) -> list[Observation]:
+    """UVR columns of the same Banrep export. Separate from parse_tes so stored
+    tes_csv batches keep replaying byte-for-byte under PARSER_VERSION h1-v1."""
+    try:
+        table = csv.reader(io.StringIO(raw.decode("utf-8-sig")), delimiter=";")
+        headers = next(table)
+        if headers[0] != "Periodo(MMM DD, AAAA)":
+            raise FixedIncomeError("Exportación TES: cabecera de fecha no reconocida")
+        prefix = "Tasa de interés Cero Cupón, Títulos de Tesorería (TES), UVR - "
+        names = {1: prefix + "1 año", 5: prefix + "5 años", 10: prefix + "10 años"}
+        columns = {}
+        for term, name in names.items():
+            if headers.count(name) != 1:
+                raise FixedIncomeError(f"Exportación TES: falta columna UVR {term} años")
+            columns[term] = headers.index(name)
+        result = []
+        for line, values in enumerate(table, 2):
+            if not values:
+                continue
+            if len(values) != len(headers):
+                raise FixedIncomeError(f"Exportación TES: fila {line} incompleta")
+            day = datetime.strptime(values[0], "%Y/%m/%d").date()
+            for term, column in columns.items():
+                if values[column].strip():
+                    result.append(Observation(f"tes_uvr_{term}y", day, number(values[column])))
+        return result
+    except (UnicodeError, StopIteration, ValueError, csv.Error) as exc:
+        raise FixedIncomeError(f"No se puede leer CSV TES oficial (UVR): {exc}") from exc
+
+
 def xml_root(raw: bytes):
     if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
         raise FixedIncomeError("XML con entidades no permitido")

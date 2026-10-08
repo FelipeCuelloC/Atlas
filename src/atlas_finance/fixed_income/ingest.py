@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -16,6 +18,8 @@ from atlas_finance.fixed_income.parsers import (
     parse_policy_csv,
     parse_policy_xml,
     parse_tes,
+    parse_tes_uvr,
+    xlsx_sheet,
 )
 from atlas_finance.fixed_income.quality import validate
 from atlas_finance.fixed_income.sources import (
@@ -30,6 +34,7 @@ from atlas_finance.fixed_income.store import BOGOTA, FixedIncomeStore, normalize
 MAX_BYTES = 16 * 1024 * 1024
 PARSERS = {
     "tes_csv": ("tes", parse_tes),
+    "tes_uvr_csv": ("tes", parse_tes_uvr),
     "policy_csv": ("policy", parse_policy_csv),
     "policy_sdmx": ("policy", parse_policy_xml),
     "ipc_xlsx": ("ipc", parse_ipc),
@@ -45,7 +50,12 @@ class SourceRedirect(HTTPRedirectHandler):
         self.source_id = source_id
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        require_source(self.source_id, newurl)
+        try:
+            require_source(self.source_id, newurl)
+        except FixedIncomeError as exc:
+            raise FixedIncomeError(
+                f"{exc}; redirección rechazada hacia {newurl} (HTTP {code}); revisar destino"
+            ) from exc
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -167,9 +177,122 @@ def import_manifest(runtime: Path, manifest: Path) -> dict:
         raise FixedIncomeError(f"Importación local falló: {exc}") from exc
 
 
+TES_COP = "Títulos de Tesorería (TES), pesos - "
+TES_UVR = "Títulos de Tesorería (TES), UVR - "
+
+
+def sniff(raw: bytes) -> list[tuple[str, str]]:
+    """(source_id, format_id) pairs a dropped file qualifies for; empty when unrecognised."""
+    if raw[:2] == b"PK":
+        for sheet, fmt in (("IndicesIPC", "ipc_index_xlsx"), ("1", "ipc_xlsx")):
+            try:
+                xlsx_sheet(raw, sheet)
+                return [("ipc", fmt)]
+            except FixedIncomeError:
+                continue
+        return []
+    try:
+        head = raw.decode("utf-8-sig").split("\n", 1)[0].strip().split(";")
+    except UnicodeError:
+        return []
+    head = [h.strip().strip('"') for h in head]
+    if not head or head[0] != "Periodo(MMM DD, AAAA)":
+        return []
+    if head == ["Periodo(MMM DD, AAAA)", "Tasa de política monetaria"]:
+        return [("policy", "policy_csv")]
+    found = []
+    if any(TES_COP in h for h in head):
+        found.append(("tes", "tes_csv"))
+    if any(TES_UVR in h for h in head):
+        found.append(("tes", "tes_uvr_csv"))
+    return found
+
+
+def import_inbox(runtime: Path, now=None) -> dict:
+    """Import manual exports dropped in <runtime>/fixed-income/inbox/.
+
+    Each file goes through import_source (and so require_source) with the registered
+    reviewed URL of its family. Processed files move to inbox/processed/<sha256>_<name>;
+    unrecognised files stay in place. Re-dropping identical bytes is a no-op for the
+    store: a (raw sha, source, parser) batch that already exists is not imported again."""
+    inbox = runtime / "fixed-income" / "inbox"
+    inbox.mkdir(parents=True, exist_ok=True)
+    registry = load_sources()
+    stamp = now or datetime.now(UTC)
+    store = FixedIncomeStore(runtime)
+    imported, skipped, errors = [], [], []
+    for path in sorted(p for p in inbox.iterdir() if p.is_file()):
+        name = path.name
+        if name.startswith(".") or "secrets" in name.lower():
+            skipped.append({"file": name, "reason": "nombre protegido; no se lee"})
+            continue
+        try:
+            if path.stat().st_size > MAX_BYTES:
+                raise FixedIncomeError("Original local supera 16 MiB")
+            raw = path.read_bytes()
+        except (OSError, FixedIncomeError) as exc:
+            errors.append({"file": name, "error": str(exc)})
+            continue
+        targets = sniff(raw)
+        if not targets:
+            skipped.append({"file": name, "reason": "formato no reconocido; archivo sin tocar"})
+            continue
+        digest = sha256(raw).hexdigest()
+        known = {(b["source_id"], b["parser"], b["raw_sha256"]) for b in store.batches()}
+        failed = False
+        for sid, fmt in targets:
+            if (sid, fmt + ":" + PARSER_VERSION, digest) in known:
+                imported.append(
+                    {
+                        "file": name,
+                        "source_id": sid,
+                        "format": fmt,
+                        "inserted": False,
+                        "already_imported": True,
+                    }
+                )
+                continue
+            try:
+                result = import_source(runtime, sid, registry[sid]["url"], raw, fmt, stamp)
+                imported.append(
+                    {
+                        "file": name,
+                        "source_id": sid,
+                        "format": fmt,
+                        "inserted": result["inserted"],
+                        "already_imported": False,
+                        "batch_id": result["batch_id"],
+                        "observations": result["observations"],
+                    }
+                )
+            except FixedIncomeError as exc:
+                failed = True
+                errors.append({"file": name, "source_id": sid, "format": fmt, "error": str(exc)})
+        if not failed:
+            target = inbox / "processed" / f"{digest}_{name}"
+            try:
+                target.parent.mkdir(exist_ok=True)
+                os.replace(path, target)
+            except OSError as exc:
+                errors.append({"file": name, "error": f"importado, pero no se pudo mover: {exc}"})
+    return {"imported": imported, "skipped": skipped, "errors": errors}
+
+
+class _Skipped(Exception):
+    """Control flow only: the source is disabled with auto=false."""
+
+
 def update(runtime: Path, fetcher=fetch) -> dict:
     registry = load_sources()
-    errors, results = [], []
+    errors, results, degraded = [], [], []
+
+    def skip(sid):
+        """`auto: false` sources are not fetched and leave no error receipt."""
+        if registry[sid].get("auto", True):
+            return False
+        if not any(d["source_id"] == sid for d in degraded):
+            degraded.append({"source_id": sid, "reason": "auto_disabled"})
+        return True
 
     def get_and_import(sid, url, fmt):
         try:
@@ -194,8 +317,11 @@ def update(runtime: Path, fetcher=fetch) -> dict:
             }
         )
     )
-    get_and_import("policy", url, "policy_sdmx")
+    if not skip("policy"):
+        get_and_import("policy", url, "policy_sdmx")
     try:
+        if skip("ipc"):
+            raise _Skipped
         page = fetcher("ipc", IPC_HISTORY)
         links = AnnexLinks()
         links.feed(page.decode("utf-8"))
@@ -206,11 +332,18 @@ def update(runtime: Path, fetcher=fetch) -> dict:
         for url in urls:
             require_source("ipc", url)
             get_and_import("ipc", url, "ipc_xlsx")
+    except _Skipped:
+        pass
     except (FixedIncomeError, UnicodeError, OSError) as exc:
         FixedIncomeStore(runtime).record_error("ipc", datetime.now(UTC), str(exc))
         errors.append({"source_id": "ipc", "error": str(exc)})
-    get_and_import("banrep_calendar", registry["banrep_calendar"]["url"], "banrep_calendar_html")
+    if not skip("banrep_calendar"):
+        get_and_import(
+            "banrep_calendar", registry["banrep_calendar"]["url"], "banrep_calendar_html"
+        )
     try:
+        if skip("ipc"):
+            raise _Skipped
         links = AnnexLinks()
         links.feed(fetcher("ipc", IPC_TECHNICAL).decode("utf-8"))
         urls = sorted({u for u in links.urls if "anex-IPC-Indices-" in u})
@@ -218,19 +351,31 @@ def update(runtime: Path, fetcher=fetch) -> dict:
             raise FixedIncomeError("Página técnica DANE sin un índice IPC inequívoco")
         require_source("ipc", urls[0])
         get_and_import("ipc", urls[0], "ipc_index_xlsx")
+    except _Skipped:
+        pass
     except (FixedIncomeError, UnicodeError, OSError) as exc:
         FixedIncomeStore(runtime).record_error("ipc", datetime.now(UTC), str(exc))
         errors.append({"source_id": "ipc", "error": str(exc)})
-    get_and_import("dane_calendar", registry["dane_calendar"]["url"], "dane_calendar_html")
+    if not skip("dane_calendar"):
+        get_and_import("dane_calendar", registry["dane_calendar"]["url"], "dane_calendar_html")
     # The family receipt reflects the entire run: index success cannot conceal
     # a failed IPC variations annex. Individual attempt receipts stay immutable.
     for sid in sorted({e["source_id"] for e in errors}):
         detail = " | ".join(e["error"] for e in errors if e["source_id"] == sid)
         FixedIncomeStore(runtime).record_error(sid, datetime.now(UTC), detail)
+    for sid in sorted({e["source_id"] for e in errors}):
+        degraded.append(
+            {
+                "source_id": sid,
+                "reason": "error",
+                "detail": " | ".join(e["error"] for e in errors if e["source_id"] == sid)[:300],
+            }
+        )
     return {
         "status": "partial" if errors else "updated_with_documented_gaps",
         "batches": results,
         "errors": errors,
+        "degraded": degraded,
         "gaps": [
             "TES requiere exportación CSV oficial e importación explícita",
             "Subastas y su calendario bloqueados por permiso pendiente",

@@ -17,7 +17,10 @@
       "series": [
         "tes_cop_1y",
         "tes_cop_5y",
-        "tes_cop_10y"
+        "tes_cop_10y",
+        "tes_uvr_1y",
+        "tes_uvr_5y",
+        "tes_uvr_10y"
       ]
     },
     {
@@ -32,6 +35,8 @@
       "rights_basis": "Estadística propia; atribución y fecha de consulta. Servicio SDMX documentado v3.0.",
       "public_use": "review_required_before_publication",
       "method": "sdmx_with_manual_export",
+      "auto": false,
+      "auto_note": "El servicio SDMX totoro.banrep.gov.co devuelve 404 (2026-10); la actualizacion automatica queda desactivada para no registrar errores en cada corrida. Se conservan la entrada, el parser policy_sdmx y la importacion manual (CSV de Suameca por la bandeja inbox). Reactivar con auto=true cuando el servicio responda.",
       "series": [
         "policy_rate"
       ]

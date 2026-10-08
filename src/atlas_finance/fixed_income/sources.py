@@ -49,6 +49,8 @@ def load_sources(path: Path | None = None) -> dict[str, dict]:
                     raise ValueError(f"falta {key}")
             if r["status"] not in {"available", "restricted", "not_found"}:
                 raise ValueError("estado no reconocido")
+            if not isinstance(r.get("auto", True), bool):
+                raise ValueError("auto debe ser booleano")
         return result
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise FixedIncomeError(

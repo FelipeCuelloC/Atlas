@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "zero_compounding": "effective_annual",
+  "policy_rate_convention": "effective_annual",
+  "coupon_frequency": 1,
+  "day_count": "365_no_leap",
+  "yield_convention": "effective_annual",
+  "ns_tau_years": 2.0,
+  "ns_tau_grid_years": [1.0, 2.0, 3.0],
+  "stale_business_days": 5,
+  "verified": false,
+  "note": "Supuestos pendientes de verificar contra metodologia oficial de Banrep y MinHacienda"
+}
