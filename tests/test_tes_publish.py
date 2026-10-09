@@ -1,7 +1,9 @@
 import json
 import re
+import shutil
 from datetime import date, timedelta
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
 from test_tes_catalog import make_runtime
@@ -18,8 +20,36 @@ from atlas_finance.fixed_income.publish import (
 from atlas_finance.fixed_income.publish import export as export_mod
 from atlas_finance.fixed_income.publish import monitor as monitor_mod
 from atlas_finance.fixed_income.publish import raster as raster_mod
+from atlas_finance.runtime import ATLAS_CONFIG_ENV, config_root
 
 REVIEWED = {"reviewed": True, "reviewed_on": "2026-11-01", "note": "ok"}
+
+
+@pytest.fixture(scope="module")
+def closed_gate_config(tmp_path_factory):
+    """Copy of config/ whose publication gate is closed.
+
+    The shipped ``config/tes_publication.json`` records the owner's current decision and may
+    legitimately say "reviewed"; these tests need the gate closed whatever it says."""
+    target = tmp_path_factory.mktemp("gate") / "config"
+    shutil.copytree(config_root(), target)
+    (target / "tes_publication.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "banrep_reuse_reviewed": False,
+                "reviewed_on": None,
+                "note": "prueba: revision no registrada",
+            }
+        ),
+        encoding="utf-8",
+    )
+    return target
+
+
+@pytest.fixture(autouse=True)
+def _closed_publication_gate(closed_gate_config: Path, monkeypatch):
+    monkeypatch.setenv(ATLAS_CONFIG_ENV, str(closed_gate_config))
 
 
 @pytest.fixture
