@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "banrep_reuse_reviewed": false,
-  "reviewed_on": null,
-  "note": "Pendiente respuesta de Banco de la Republica"
+  "banrep_reuse_reviewed": true,
+  "reviewed_on": "2026-10-08",
+  "note": "Decision del dueno (Felipe Cuello Castro, 2026-10-08): publicar metricas derivadas con atribucion y fecha de consulta, sin redistribuir la tabla original. Consulta escrita a Banco de la Republica pendiente de respuesta; revertir a false si la respuesta es negativa."
 }
