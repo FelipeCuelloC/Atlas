@@ -14,6 +14,7 @@ from atlas_finance.fixed_income.catalog.source import load_analytics
 from atlas_finance.fixed_income.forecasts import forecasts_payload
 from atlas_finance.fixed_income.publish.gate import publication_gate
 from atlas_finance.fixed_income.publish.monitor import latest_monitor
+from atlas_finance.fixed_income.store import BOGOTA, FixedIncomeStore
 from atlas_finance.project_focus import DISCLAIMER
 
 MANIFEST_SCHEMA = "atlas.tes.export.v1"
@@ -95,6 +96,26 @@ def _series(analytics) -> dict:
     return {"schema": SERIES_SCHEMA, "series": entries}
 
 
+def _source_consulted_on(runtime: Path, snapshot: dict) -> str | None:
+    """Bogota calendar day of the latest ``ok`` receipt for the raw files behind the TES curve.
+
+    The store records when each raw file was fetched or imported (``receipts.consulted_at``);
+    nothing else stands in for it. ``None`` when no such receipt exists."""
+    store = FixedIncomeStore(runtime)
+    digests = {
+        i["raw_sha256"]
+        for i in snapshot.get("inputs") or []
+        if str(i.get("series", "")).startswith("tes_") and i.get("raw_sha256")
+    }
+    batches = {b["batch_id"] for b in store.batches() if b["raw_sha256"] in digests}
+    stamps = [
+        datetime.fromisoformat(r["consulted_at"])
+        for r in store.receipts()
+        if r["status"] == "ok" and r["batch_id"] in batches
+    ]
+    return max(stamps).astimezone(BOGOTA).date().isoformat() if stamps else None
+
+
 def export_colpulse(runtime: Path, out_dir: Path | None = None, *, public: bool = False) -> dict:
     """Write the ColPulse package and return its manifest (plus ``dir``).
 
@@ -115,6 +136,7 @@ def export_colpulse(runtime: Path, out_dir: Path | None = None, *, public: bool 
         "status": "no_data",
         "exported_at": datetime.now(UTC).isoformat(),
         "as_of": None,
+        "source_consulted_on": None,
         "analytics_build_id": None,
         "publication": {"reviewed": gate["reviewed"], "reviewed_on": gate["reviewed_on"]},
         "files": {},
@@ -146,9 +168,15 @@ def export_colpulse(runtime: Path, out_dir: Path | None = None, *, public: bool 
             manifest["monitor_instance_id"] = monitor["instance_id"]
         for name, data in files.items():
             _write(folder, name, data)
+        consulted_on = _source_consulted_on(runtime, analytics.snapshot)
+        if consulted_on is None:
+            manifest["errors"].append(
+                "source_consulted_on: sin recibo de consulta de los originales TES"
+            )
         manifest.update(
             status="ok" if public else "draft",
             as_of=analytics.as_of,
+            source_consulted_on=consulted_on,
             analytics_build_id=analytics.build_id,
             files={name: sha256_bytes(data) for name, data in files.items()},
             attribution=list(analytics.snapshot.get("attribution") or []),

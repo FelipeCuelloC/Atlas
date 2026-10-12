@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
-from test_tes_catalog import make_runtime
+from test_tes_catalog import T3, URL, make_runtime, revise_last_day, weekdays
 
 from atlas_finance.fixed_income import FixedIncomeError
 from atlas_finance.fixed_income.catalog import verify_catalog
@@ -20,6 +20,8 @@ from atlas_finance.fixed_income.publish import (
 from atlas_finance.fixed_income.publish import export as export_mod
 from atlas_finance.fixed_income.publish import monitor as monitor_mod
 from atlas_finance.fixed_income.publish import raster as raster_mod
+from atlas_finance.fixed_income.quality import Observation
+from atlas_finance.fixed_income.store import FixedIncomeStore
 from atlas_finance.runtime import ATLAS_CONFIG_ENV, config_root
 
 REVIEWED = {"reviewed": True, "reviewed_on": "2026-11-01", "note": "ok"}
@@ -221,6 +223,37 @@ def test_export_no_data_never_raises_and_manifest_is_valid(tmp_path):
     assert manifest["recommendation"] is None and manifest["investment_ready"] is False
     assert manifest["live_trading"] is False and manifest["publication"]["reviewed"] is False
     assert sorted(p.name for p in out.iterdir()) == ["manifest.json"]
+
+
+def test_export_source_consulted_on_comes_from_tes_receipts(world, tmp_path):
+    runtime, _ = world
+    out = tmp_path / "pkg"
+    first = export_colpulse(runtime, out)
+    assert first["source_consulted_on"] == "2027-06-01"
+    on_disk = json.loads((out / "manifest.json").read_text(encoding="ascii"))
+    assert on_disk["source_consulted_on"] == "2027-06-01" and on_disk["errors"] == []
+    date.fromisoformat(on_disk["source_consulted_on"])
+    # A later consultation of a non-TES source (policy rate) must not move the date.
+    later_policy = [Observation("policy_rate", date(2025, 1, 1), 9.0)]
+    FixedIncomeStore(runtime).record("policy", b"pol-late", URL, "v1", later_policy, [], T3)
+    assert export_colpulse(runtime, out)["source_consulted_on"] == "2027-06-01"
+
+
+def test_export_source_consulted_on_follows_the_tes_revision(world, tmp_path):
+    runtime, _ = world
+    days = weekdays(date(2025, 1, 1), 420)
+    revise_last_day(runtime, days)
+    result = export_colpulse(runtime, tmp_path / "pkg")
+    assert result["source_consulted_on"] == "2027-06-03"
+    assert result["errors"] == []
+
+
+def test_export_source_consulted_on_is_null_without_data(tmp_path):
+    out = tmp_path / "out"
+    result = export_colpulse(tmp_path / "runtime", out)
+    assert result["source_consulted_on"] is None
+    manifest = json.loads((out / "manifest.json").read_text(encoding="ascii"))
+    assert manifest["source_consulted_on"] is None
 
 
 def test_public_export_is_refused_without_review(world, tmp_path):

@@ -192,10 +192,18 @@ vista previa privada es el `page.html` del monitor. `export_colpulse` escribe en
 `<runtime>/fixed-income/export/colpulse/` (o `out_dir`) siempre un paquete válido:
 
 - `manifest.json`: `{schema:"atlas.tes.export.v1", status:"ok"|"no_data"|"draft", exported_at,
-  as_of, analytics_build_id, publication:{reviewed, reviewed_on}, files:{nombre: sha256},
+  as_of, source_consulted_on, analytics_build_id, publication:{reviewed, reviewed_on}, files:{nombre: sha256},
   attribution:[…], disclaimer, recommendation:null, investment_ready:false, live_trading:false}`.
   Con `status:"no_data"` los demás archivos pueden faltar; nunca se lanza excepción por falta
   de datos (ColPulse no debe dejar de publicar porque Atlas no entregó).
+- `source_consulted_on` (fecha ISO `AAAA-MM-DD`, o `null` sin datos): día calendario de Bogotá
+  de la consulta más reciente (`receipts.consulted_at`, estado `ok`) de los archivos originales
+  de la curva TES (series `tes_*`, por su `raw_sha256` en `inputs`) que alimentan la analítica
+  exportada. Es la fecha en que Atlas descargó o importó el original del Banco de la República
+  (para la bandeja, la de importación, no la de descarga manual). No es `as_of` (fecha del dato)
+  ni `exported_at`. Es el "Fecha de consulta" de la condición de publicación. Cambio aditivo:
+  el esquema sigue siendo `atlas.tes.export.v1`. El campo vive solo en `manifest.json`, que no
+  se autohashea: ColPulse registra su sha256 al importar.
 - `snapshot.json`: el `snapshot.json` sellado, sin cambios.
 - `series.json`: `{schema:"atlas.tes.series.v1", series:[{indicator_id, label, unit,
   obs_status:"official"|"derived", exactness, source_url, source_hash, values:[[fecha ISO, número]…]}]}`
